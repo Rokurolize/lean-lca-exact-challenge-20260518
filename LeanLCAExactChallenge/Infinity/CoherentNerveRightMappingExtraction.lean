@@ -517,6 +517,28 @@ theorem rightMappingSpaceCoherentSimplex_forward
   rw [hz]
   exact overSliceSimplexCoherentSimplex_forward C h
 
+/-- Normalization of right mapping-space simplices is natural in the simplicial degree. -/
+theorem rightMappingSpaceCoherentSimplex_map
+    {m n : ℕ} {X Y : C}
+    (f : SimplexCategory.mk m ⟶ SimplexCategory.mk n)
+    (z : (rightMappingSpace (CategoryTheory.SimplicialNerve C)
+      (coherentNerveVertex C X) (coherentNerveVertex C Y)).obj
+        (op (SimplexCategory.mk n))) :
+    rightMappingSpaceCoherentSimplex C
+        ((rightMappingSpace (CategoryTheory.SimplicialNerve C)
+          (coherentNerveVertex C X) (coherentNerveVertex C Y)).map f.op z) =
+      (CategoryTheory.SimplicialNerve C).map (finalAdjoinHom f).op
+        (rightMappingSpaceCoherentSimplex C z) := by
+  unfold rightMappingSpaceCoherentSimplex
+  let p := rightMappingSpaceToOverSlice (CategoryTheory.SimplicialNerve C)
+    (coherentNerveVertex C X) (coherentNerveVertex C Y)
+  have hp := p.naturality_apply f.op z
+  change overSliceSimplexCoherentSimplex (p.app _
+      ((rightMappingSpace (CategoryTheory.SimplicialNerve C)
+        (coherentNerveVertex C X) (coherentNerveVertex C Y)).map f.op z)) = _
+  rw [hp]
+  exact overSliceSimplexCoherentSimplex_map f (p.app _ z)
+
 private lemma rightMappingExtraction_eqToHom_app_heq
     {A B : SSet.{u}} (e : A = B) (U : SimplexCategoryᵒᵖ) (x : A.obj U) :
     HEq ((eqToHom e).app U x) x := by
