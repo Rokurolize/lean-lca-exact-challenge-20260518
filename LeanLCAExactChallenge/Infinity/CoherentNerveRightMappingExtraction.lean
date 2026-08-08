@@ -165,6 +165,244 @@ theorem overSliceSimplexCoherentSimplex_map
   simp only [Quiver.Hom.unop_op, SimplexCategory.rev_map_rev_map]
   exact Equiv.apply_symm_apply _ _
 
+/-- A fixed augmented-degree value determines the left restriction of the underlying join map. -/
+theorem simplicialJoinLeftInclusion_forgetAugmentation_of_star
+    {X K Q : SSet.{u}}
+    (τ : let F := emptyAugmentation.{u}.obj X
+      let E := emptyAugmentation.{u}.obj K
+      let G := emptyAugmentation.{u}.obj Q
+      letI := augmentedDayConvolution F E
+      CategoryTheory.MonoidalCategory.DayConvolution.convolution F E ⟶ G)
+    (a : X ⟶ Q)
+    (hstar : let F := emptyAugmentation.{u}.obj X
+      let E := emptyAugmentation.{u}.obj K
+      let G := emptyAugmentation.{u}.obj Q
+      letI := augmentedDayConvolution F E
+      ((augmentedDayHomEquiv F E G τ).app
+        (Opposite.op WithInitial.star)) (emptyAugmentationStarPoint K) =
+        dayInternalHomStarOfMap (emptyAugmentation.map a)) :
+    let F := emptyAugmentation.{u}.obj X
+    let E := emptyAugmentation.{u}.obj K
+    letI := augmentedDayConvolution F E
+    simplicialJoinLeftInclusion X K ≫ forgetAugmentation.{u}.map τ = a := by
+  dsimp only at hstar ⊢
+  apply NatTrans.ext
+  funext U
+  rcases U with ⟨j⟩
+  apply ConcreteCategory.hom_ext
+  intro x
+  let F := emptyAugmentation.{u}.obj X
+  let E := emptyAugmentation.{u}.obj K
+  let G := emptyAugmentation.{u}.obj Q
+  letI := augmentedDayConvolution F E
+  have h := congrArg
+    (fun t : (augmentedDayInternalHom F G).obj
+        (Opposite.op WithInitial.star) ↦
+      t.1 (Opposite.op (WithInitial.of j))) hstar
+  let ℓFE := augmentedDayInternalHomStructure F
+    (CategoryTheory.MonoidalCategory.DayConvolution.convolution F E)
+  let ℓG := augmentedDayInternalHomStructure F G
+  change ConcreteCategory.hom
+    ((ℓFE.coev_app.app (Opposite.op WithInitial.star) ≫
+      (ℓFE.map τ ℓG).app (Opposite.op WithInitial.star)) ≫
+        ℓG.π (Opposite.op WithInitial.star) (Opposite.op (WithInitial.of j)))
+      (emptyAugmentationStarPoint K) = _ at h
+  rw [Category.assoc, ℓFE.map_app_comp_π] at h
+  rw [← Category.assoc, ℓFE.coev_app_π] at h
+  let unitMap :=
+    (CategoryTheory.MonoidalCategory.DayConvolution.unit F E).app
+      (Opposite.op (WithInitial.of j), Opposite.op WithInitial.star)
+  let targetMap := τ.app
+    (Opposite.op (WithInitial.of j) ⊗ Opposite.op WithInitial.star)
+  have hcurry := MonoidalClosed.curry_natural_right unitMap targetMap
+  have hcurryApp := ConcreteCategory.congr_hom hcurry
+    (emptyAugmentationStarPoint K)
+  change ConcreteCategory.hom
+    (MonoidalClosed.curry unitMap ≫
+      (ihom ((F, E).1.obj
+        (Opposite.op (WithInitial.of j), Opposite.op WithInitial.star).1)).map
+          targetMap)
+      (emptyAugmentationStarPoint K) = _ at h
+  rw [← hcurryApp] at h
+  letI : Unique (E.obj (Opposite.op WithInitial.star)) :=
+    (Limits.Types.isTerminalEquivUnique _)
+      (emptyAugmentationStarIsTerminal K)
+  have hp : emptyAugmentationStarPoint K =
+      (default : E.obj (Opposite.op WithInitial.star)) := Subsingleton.elim _ _
+  rw [hp] at h
+  change (simplicialJoinLeftInclusion X K).app (Opposite.op j) ≫
+      (forgetAugmentation.{u}.map τ).app (Opposite.op j) =
+    (dayInternalHomStarOfMap (emptyAugmentation.map a)).1
+      (Opposite.op (WithInitial.of j)) at h
+  have hx := ConcreteCategory.congr_hom h x
+  exact hx.trans (dayInternalHomStarOfMap_emptyAugmentation_apply a j x)
+
+/-- The reconstructed cone has the prescribed left-factor restriction. -/
+theorem overSliceSimplexJoinMap_left
+    {Q : SSet.{u}} {y : Q _⦋0⦌} {n : ℕ}
+    (z : (overSlice Q y).obj (op (SimplexCategory.mk n))) :
+    simplicialJoinLeftInclusion (Δ[0] : SSet.{u}) (Δ[n] : SSet.{u}) ≫
+        overSliceSimplexJoinMap z =
+      SSet.yonedaEquiv.symm (SSet.opObjEquiv.symm y) := by
+  unfold overSliceSimplexJoinMap
+  let F := emptyAugmentation.{u}.obj (Δ[0] : SSet.{u})
+  let E := emptyAugmentation.{u}.obj (Δ[n] : SSet.{u})
+  let G := emptyAugmentation.{u}.obj Q.op
+  let a := SSet.yonedaEquiv.symm (SSet.opObjEquiv.symm y)
+  let φ := (relativeDaySliceOverMapFixedBaseEquiv F G (Δ[n] : SSet.{u})
+    (emptyAugmentation.map a)) (overSliceSimplexUnderMap z)
+  exact simplicialJoinLeftInclusion_forgetAugmentation_of_star φ.1 a φ.2
+
+/-- The opposite zero vertex of the reconstructed cone is its fixed base. -/
+theorem overSliceSimplexCoherentSimplex_op_zero
+    {Q : SSet.{u}} {y : Q _⦋0⦌} {n : ℕ}
+    (z : (overSlice Q y).obj (op (SimplexCategory.mk n))) :
+    Q.op.map
+        (SimplexCategory.const (SimplexCategory.mk 0)
+          (SimplexCategory.mk (n + 1)) 0).op
+        (SSet.opObjEquiv.symm (overSliceSimplexCoherentSimplex z)) =
+      SSet.opObjEquiv.symm y := by
+  unfold overSliceSimplexCoherentSimplex
+  change Q.op.map
+      (SimplexCategory.const (SimplexCategory.mk 0)
+        (SimplexCategory.mk (n + 1)) 0).op
+      (SSet.yonedaEquiv
+        ((rightConeUnderStdSimplexIso n).inv ≫
+          overSliceSimplexJoinMap z)) = _
+  let v0 := SimplexCategory.const (SimplexCategory.mk 0)
+    (SimplexCategory.mk (n + 1)) 0
+  let b := (rightConeUnderStdSimplexIso n).inv ≫ overSliceSimplexJoinMap z
+  have hnat := SSet.yonedaEquiv_symm_naturality_left v0 (SSet.yonedaEquiv b)
+  rw [Equiv.symm_apply_apply] at hnat
+  have hmap := congrArg SSet.yonedaEquiv hnat
+  rw [Equiv.apply_symm_apply] at hmap
+  change Q.op.map v0.op (SSet.yonedaEquiv b) = _
+  rw [← hmap]
+  have hvertex := simplicialJoinLeftInclusion_rightConeUnderStdSimplexIso n
+  have hpre :
+      SSet.stdSimplex.map
+          (SimplexCategory.const (SimplexCategory.mk 0)
+            (SimplexCategory.mk (n + 1)) 0) ≫
+        (rightConeUnderStdSimplexIso n).inv =
+      simplicialJoinLeftInclusion (Δ[0] : SSet.{u}) (Δ[n] : SSet.{u}) := by
+    have h := congrArg
+      (fun k ↦ k ≫ (rightConeUnderStdSimplexIso n).inv) hvertex.symm
+    simpa only [Category.assoc, Iso.hom_inv_id, Category.comp_id] using h
+  dsimp only [b, v0]
+  rw [← Category.assoc, hpre, overSliceSimplexJoinMap_left]
+  exact Equiv.apply_symm_apply _ _
+
+/-- The final vertex of the normalized coherent simplex is the prescribed over-slice vertex. -/
+theorem overSliceSimplexCoherentSimplex_final_vertex
+    {Q : SSet.{u}} {y : Q _⦋0⦌} {n : ℕ}
+    (z : (overSlice Q y).obj (op (SimplexCategory.mk n))) :
+    Q.map
+        (SimplexCategory.const (SimplexCategory.mk 0)
+          (SimplexCategory.mk (n + 1)) (Fin.last (n + 1))).op
+        (overSliceSimplexCoherentSimplex z) = y := by
+  let v0 := SimplexCategory.const (SimplexCategory.mk 0)
+    (SimplexCategory.mk (n + 1)) 0
+  have h := overSliceSimplexCoherentSimplex_op_zero z
+  change Q.op.map v0.op
+      (SSet.opObjEquiv.symm (overSliceSimplexCoherentSimplex z)) =
+    SSet.opObjEquiv.symm y at h
+  rw [SSet.op_map] at h
+  have h' := congrArg SSet.opObjEquiv h
+  simp only [Equiv.apply_symm_apply] at h'
+  have hrev : SimplexCategory.rev.map v0 =
+      SimplexCategory.const (SimplexCategory.mk 0)
+        (SimplexCategory.mk (n + 1)) (Fin.last (n + 1)) := by
+    apply SimplexCategory.Hom.ext
+    ext i
+    have hi : i = 0 := Fin.eq_zero i
+    subst i
+    rfl
+  change Q.map (SimplexCategory.rev.map v0).op
+      (overSliceSimplexCoherentSimplex z) = y at h'
+  rw [hrev] at h'
+  exact h'
+
+/-- The reconstructed cone restricts on its right factor to the over-slice projection. -/
+theorem overSliceSimplexJoinMap_right
+    {Q : SSet.{u}} {y : Q _⦋0⦌} {n : ℕ}
+    (z : (overSlice Q y).obj (op (SimplexCategory.mk n))) :
+    simplicialJoinRightInclusion (Δ[0] : SSet.{u}) (Δ[n] : SSet.{u}) ≫
+        overSliceSimplexJoinMap z =
+      overSliceSimplexUnderMap z ≫
+        underSliceProjection Q.op (SSet.opObjEquiv.symm y) := by
+  unfold overSliceSimplexJoinMap
+  exact (underSliceProjection_comp_eq_fixedBaseCone
+    Q.op (SSet.opObjEquiv.symm y) (Δ[n] : SSet.{u})
+      (overSliceSimplexUnderMap z)).symm
+
+/-- Deleting the opposite zero vertex gives the underlying under-slice projection simplex. -/
+theorem overSliceSimplexCoherentSimplex_op_initial_face
+    {Q : SSet.{u}} {y : Q _⦋0⦌} {n : ℕ}
+    (z : (overSlice Q y).obj (op (SimplexCategory.mk n))) :
+    Q.op.map (SimplexCategory.δ (0 : Fin (n + 2))).op
+        (SSet.opObjEquiv.symm (overSliceSimplexCoherentSimplex z)) =
+      (underSliceProjection Q.op (SSet.opObjEquiv.symm y)).app
+        (op (SimplexCategory.mk n)) (SSet.opObjEquiv z) := by
+  unfold overSliceSimplexCoherentSimplex
+  change Q.op.map (SimplexCategory.δ (0 : Fin (n + 2))).op
+      (SSet.yonedaEquiv
+        ((rightConeUnderStdSimplexIso n).inv ≫
+          overSliceSimplexJoinMap z)) = _
+  let d0 := SimplexCategory.δ (0 : Fin (n + 2))
+  let b := (rightConeUnderStdSimplexIso n).inv ≫ overSliceSimplexJoinMap z
+  have hnat := SSet.yonedaEquiv_symm_naturality_left d0 (SSet.yonedaEquiv b)
+  rw [Equiv.symm_apply_apply] at hnat
+  have hmap := congrArg SSet.yonedaEquiv hnat
+  rw [Equiv.apply_symm_apply] at hmap
+  change Q.op.map d0.op (SSet.yonedaEquiv b) = _
+  rw [← hmap]
+  have hvertex := simplicialJoinRightInclusion_rightConeUnderStdSimplexIso n
+  have hpre :
+      SSet.stdSimplex.map d0 ≫ (rightConeUnderStdSimplexIso n).inv =
+        simplicialJoinRightInclusion (Δ[0] : SSet.{u}) (Δ[n] : SSet.{u}) := by
+    have h := congrArg
+      (fun k ↦ k ≫ (rightConeUnderStdSimplexIso n).inv) hvertex.symm
+    simpa only [d0, Category.assoc, Iso.hom_inv_id, Category.comp_id] using h
+  dsimp only [b]
+  rw [← Category.assoc, hpre, overSliceSimplexJoinMap_right]
+  rw [SSet.yonedaEquiv_comp]
+  unfold overSliceSimplexUnderMap
+  rw [Equiv.apply_symm_apply]
+
+/-- Deleting the final vertex of the normalized simplex gives the over-slice projection. -/
+theorem overSliceSimplexCoherentSimplex_initial_face
+    {Q : SSet.{u}} {y : Q _⦋0⦌} {n : ℕ}
+    (z : (overSlice Q y).obj (op (SimplexCategory.mk n))) :
+    Q.map (SimplexCategory.δ (Fin.last (n + 1))).op
+        (overSliceSimplexCoherentSimplex z) =
+      (overSliceProjection Q y).app (op (SimplexCategory.mk n)) z := by
+  have h := overSliceSimplexCoherentSimplex_op_initial_face z
+  rw [SSet.op_map] at h
+  have h' := congrArg SSet.opObjEquiv h
+  simp only [Equiv.apply_symm_apply] at h'
+  have hδ :
+      SimplexCategory.rev.map (SimplexCategory.δ (0 : Fin (n + 2))) =
+        SimplexCategory.δ (Fin.last (n + 1)) := by
+    calc
+      _ = SimplexCategory.δ (Fin.rev (0 : Fin (n + 2))) :=
+        SimplexCategory.rev_map_δ (0 : Fin (n + 2))
+      _ = _ := by
+        congr
+  change Q.map
+      (SimplexCategory.rev.map (SimplexCategory.δ (0 : Fin (n + 2)))).op
+      (overSliceSimplexCoherentSimplex z) =
+    SSet.opObjEquiv
+      ((underSliceProjection Q.op (SSet.opObjEquiv.symm y)).app
+        (op (SimplexCategory.mk n)) (SSet.opObjEquiv z)) at h'
+  rw [hδ] at h'
+  unfold overSliceProjection
+  change Q.map (SimplexCategory.δ (Fin.last (n + 1))).op
+      (overSliceSimplexCoherentSimplex z) =
+    SSet.opObjEquiv
+      ((underSliceProjection Q.op (SSet.opObjEquiv.symm y)).app
+        (op (SimplexCategory.mk n)) (SSet.opObjEquiv z))
+  exact h'
+
 /-- Reconstructing the represented under-slice simplex of a coherent right cone is strict. -/
 theorem overSliceSimplexUnderMap_forward {n : ℕ} {X Y : C}
     (h : (X ⟶[SSet] Y).obj (op (SimplexCategory.mk n))) :
@@ -211,5 +449,107 @@ theorem overSliceSimplexCoherentSimplex_forward {n : ℕ} {X Y : C}
   rw [Iso.inv_hom_id_assoc]
   rw [Equiv.apply_symm_apply]
   exact Equiv.apply_symm_apply _ _
+
+/-- Normalize the over-slice component of a right mapping-space simplex. -/
+noncomputable def rightMappingSpaceCoherentSimplex
+    {n : ℕ} {X Y : C}
+    (z : (rightMappingSpace (CategoryTheory.SimplicialNerve C)
+      (coherentNerveVertex C X) (coherentNerveVertex C Y)).obj
+        (op (SimplexCategory.mk n))) :
+    (CategoryTheory.SimplicialNerve C).obj
+      (op (SimplexCategory.mk (n + 1))) :=
+  overSliceSimplexCoherentSimplex
+    ((rightMappingSpaceToOverSlice (CategoryTheory.SimplicialNerve C)
+      (coherentNerveVertex C X) (coherentNerveVertex C Y)).app _ z)
+
+/-- The last object of a normalized right mapping-space simplex is its prescribed target. -/
+theorem rightMappingSpaceCoherentSimplex_last
+    {n : ℕ} {X Y : C}
+    (z : (rightMappingSpace (CategoryTheory.SimplicialNerve C)
+      (coherentNerveVertex C X) (coherentNerveVertex C Y)).obj
+        (op (SimplexCategory.mk n))) :
+    (rightMappingSpaceCoherentSimplex C z).obj (extractionLast n) = Y := by
+  let z' := (rightMappingSpaceToOverSlice (CategoryTheory.SimplicialNerve C)
+    (coherentNerveVertex C X) (coherentNerveVertex C Y)).app _ z
+  have h := overSliceSimplexCoherentSimplex_final_vertex z'
+  have hobj := congrArg
+    (fun s ↦ s.obj
+      (CategoryTheory.SimplicialThickening.mk (ULift.up 0))) h
+  exact hobj
+
+/-- The first object of a normalized right mapping-space simplex is its prescribed source. -/
+theorem rightMappingSpaceCoherentSimplex_first
+    {n : ℕ} {X Y : C}
+    (z : (rightMappingSpace (CategoryTheory.SimplicialNerve C)
+      (coherentNerveVertex C X) (coherentNerveVertex C Y)).obj
+        (op (SimplexCategory.mk n))) :
+    (rightMappingSpaceCoherentSimplex C z).obj (extractionFirst n) = X := by
+  let Q := CategoryTheory.SimplicialNerve C
+  let x := coherentNerveVertex C X
+  let y := coherentNerveVertex C Y
+  let z' := (rightMappingSpaceToOverSlice Q x y).app _ z
+  have hface := overSliceSimplexCoherentSimplex_initial_face z'
+  have hcondMap := rightMappingSpace_condition Q x y
+  have hcondApp := NatTrans.congr_app hcondMap (op (SimplexCategory.mk n))
+  have hcond := ConcreteCategory.congr_hom hcondApp z
+  have h := hface.trans hcond
+  have hobj := congrArg
+    (fun s ↦ s.obj
+      (CategoryTheory.SimplicialThickening.mk (ULift.up 0))) h
+  exact hobj
+
+/-- Normalizing a coherent right-cone comparison recovers its coherent cone simplex. -/
+theorem rightMappingSpaceCoherentSimplex_forward
+    {n : ℕ} {X Y : C}
+    (h : (X ⟶[SSet] Y).obj (op (SimplexCategory.mk n))) :
+    rightMappingSpaceCoherentSimplex C
+        ((coherentArrowRightMappingSpaceMap C).app _ h) =
+      coherentArrowRightConeSimplex C h := by
+  unfold rightMappingSpaceCoherentSimplex
+  have hmap := coherentArrowRightMappingSpaceMap_fst
+    (C := C) (X := X) (Y := Y)
+  have happ := NatTrans.congr_app hmap (op (SimplexCategory.mk n))
+  have hz := ConcreteCategory.congr_hom happ h
+  change (rightMappingSpaceToOverSlice (CategoryTheory.SimplicialNerve C)
+      (coherentNerveVertex C X) (coherentNerveVertex C Y)).app _
+        ((coherentArrowRightMappingSpaceMap C).app _ h) =
+      (coherentArrowRightConeOverSliceMap C).app _ h at hz
+  rw [hz]
+  exact overSliceSimplexCoherentSimplex_forward C h
+
+private lemma rightMappingExtraction_eqToHom_app_heq
+    {A B : SSet.{u}} (e : A = B) (U : SimplexCategoryᵒᵖ) (x : A.obj U) :
+    HEq ((eqToHom e).app U x) x := by
+  cases e
+  rfl
+
+/-- Extract the canonical first-to-last path from a right mapping-space simplex. -/
+noncomputable def rightMappingSpaceRawCoherentExtraction
+    {n : ℕ} {X Y : C}
+    (z : (rightMappingSpace (CategoryTheory.SimplicialNerve C)
+      (coherentNerveVertex C X) (coherentNerveVertex C Y)).obj
+        (op (SimplexCategory.mk n))) :
+    (X ⟶[SSet] Y).obj (op (SimplexCategory.mk n)) :=
+  (eqToHom (congrArg₂ (fun A B : C ↦ A ⟶[SSet] B)
+    (rightMappingSpaceCoherentSimplex_first C z)
+    (rightMappingSpaceCoherentSimplex_last C z))).app _
+      (((rightMappingSpaceCoherentSimplex C z).map
+        (extractionFirst n) (extractionLast n)).app _
+          (extractionPathSimplex n))
+
+/-- Dimensionwise path extraction is a strict left inverse to the right mapping comparison. -/
+theorem rightMappingSpaceRawCoherentExtraction_forward
+    {n : ℕ} {X Y : C}
+    (h : (X ⟶[SSet] Y).obj (op (SimplexCategory.mk n))) :
+    rightMappingSpaceRawCoherentExtraction C
+        ((coherentArrowRightMappingSpaceMap C).app _ h) = h := by
+  let z := (coherentArrowRightMappingSpaceMap C).app
+    (op (SimplexCategory.mk n)) h
+  change rightMappingSpaceRawCoherentExtraction C z = h
+  unfold rightMappingSpaceRawCoherentExtraction
+  apply eq_of_heq
+  refine HEq.trans (rightMappingExtraction_eqToHom_app_heq _ _ _) ?_
+  rw [rightMappingSpaceCoherentSimplex_forward]
+  exact rightConeExtraction_heq C h
 
 end LeanLCAExactChallenge.Infinity.CoherentNerveMappingComparison
