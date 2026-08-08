@@ -477,13 +477,21 @@ theorem rightMappingSpaceCoherentSimplex_last
       (CategoryTheory.SimplicialThickening.mk (ULift.up 0))) h
   exact hobj
 
-/-- The first object of a normalized right mapping-space simplex is its prescribed source. -/
-theorem rightMappingSpaceCoherentSimplex_first
+/-- Deleting the final vertex of a normalized right mapping-space simplex gives the
+constant source simplex selected by the pullback condition. -/
+theorem rightMappingSpaceCoherentSimplex_initial_face
     {n : ℕ} {X Y : C}
     (z : (rightMappingSpace (CategoryTheory.SimplicialNerve C)
       (coherentNerveVertex C X) (coherentNerveVertex C Y)).obj
         (op (SimplexCategory.mk n))) :
-    (rightMappingSpaceCoherentSimplex C z).obj (extractionFirst n) = X := by
+    (CategoryTheory.SimplicialNerve C).map
+        (SimplexCategory.δ (Fin.last (n + 1))).op
+        (rightMappingSpaceCoherentSimplex C z) =
+      (endpointVertex (CategoryTheory.SimplicialNerve C)
+        (coherentNerveVertex C X)).app (op (SimplexCategory.mk n))
+          ((rightMappingSpaceToPoint (CategoryTheory.SimplicialNerve C)
+            (coherentNerveVertex C X) (coherentNerveVertex C Y)).app
+              (op (SimplexCategory.mk n)) z) := by
   let Q := CategoryTheory.SimplicialNerve C
   let x := coherentNerveVertex C X
   let y := coherentNerveVertex C Y
@@ -492,7 +500,16 @@ theorem rightMappingSpaceCoherentSimplex_first
   have hcondMap := rightMappingSpace_condition Q x y
   have hcondApp := NatTrans.congr_app hcondMap (op (SimplexCategory.mk n))
   have hcond := ConcreteCategory.congr_hom hcondApp z
-  have h := hface.trans hcond
+  exact hface.trans hcond
+
+/-- The first object of a normalized right mapping-space simplex is its prescribed source. -/
+theorem rightMappingSpaceCoherentSimplex_first
+    {n : ℕ} {X Y : C}
+    (z : (rightMappingSpace (CategoryTheory.SimplicialNerve C)
+      (coherentNerveVertex C X) (coherentNerveVertex C Y)).obj
+        (op (SimplexCategory.mk n))) :
+    (rightMappingSpaceCoherentSimplex C z).obj (extractionFirst n) = X := by
+  have h := rightMappingSpaceCoherentSimplex_initial_face C z
   have hobj := congrArg
     (fun s ↦ s.obj
       (CategoryTheory.SimplicialThickening.mk (ULift.up 0))) h
