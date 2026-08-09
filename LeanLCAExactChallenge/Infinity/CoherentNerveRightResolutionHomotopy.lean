@@ -6,6 +6,7 @@ Authors: Rokurolize
 
 import LeanLCAExactChallenge.Infinity.CoherentNerveRightResolutionEquivalence
 import LeanLCAExactChallenge.Infinity.NerveNatTransHomotopy
+import LeanLCAExactChallenge.Infinity.ExplicitNerveNatTransHomotopy
 
 /-! # Objectwise homotopies of the right coherent-nerve resolution
 
@@ -81,7 +82,7 @@ noncomputable def rightResolutionFullClosureHomotopy (n : ℕ) :
       (pushout.inl (rightResolutionFactorComposition.{u} n)
         (rightResolutionFactorProjection.{u} n))
       (rightResolutionFullCoordinate.{u} n ≫ rightResolutionSection.{u} n) := by
-  let H := nerveNatTransHomotopy (extractionPathClosureNatTrans.{u} n)
+  let H := explicitNerveNatTransHomotopy (extractionPathClosureNatTrans.{u} n)
   refine
     { h := H.h ≫ pushout.inl (rightResolutionFactorComposition.{u} n)
         (rightResolutionFactorProjection.{u} n)

@@ -53,6 +53,32 @@ def quotientDGUnitGradedNatTransElement
     ((HomologicalComplex.singleObjXSelf (ComplexShape.up ℤ) 0
       (𝟙_ (ModuleCat.{1} QuotientCoefficientRing))).inv.hom 1)
 
+/-- Every component element of a unit-graded enriched transformation is a degree-zero
+cocycle. -/
+theorem quotientDGUnitGradedNatTransElement_d
+    {C D : Type*}
+    [EnrichedCategory QuotientDGCochain C]
+    [EnrichedCategory QuotientDGCochain D]
+    {F G : EnrichedFunctor QuotientDGCochain C D}
+    (α : QuotientDGUnitGradedNatTrans F G) (X : C) :
+    ((F.obj X ⟶[QuotientDGCochain] G.obj X).d 0 1).hom
+        (quotientDGUnitGradedNatTransElement α X) = 0 := by
+  let e := HomologicalComplex.singleObjXSelf (ComplexShape.up ℤ) 0
+    (𝟙_ (ModuleCat.{1} QuotientCoefficientRing))
+  let u := e.inv.hom (1 : QuotientCoefficientRing)
+  have hcomm := ConcreteCategory.congr_hom ((α.app X).comm 0 1) u
+  simp only [ModuleCat.comp_apply] at hcomm
+  change ((F.obj X ⟶[QuotientDGCochain] G.obj X).d 0 1).hom
+      (quotientDGUnitGradedNatTransElement α X) = 0
+  rw [show quotientDGUnitGradedNatTransElement α X = (α.app X).f 0 u by rfl]
+  rw [hcomm]
+  change ((α.app X).f 1).hom
+      ((((HomologicalComplex.single (ModuleCat QuotientCoefficientRing)
+        (ComplexShape.up ℤ) 0).obj
+          (𝟙_ (ModuleCat QuotientCoefficientRing))).d 0 1).hom u) = 0
+  rw [HomologicalComplex.single_obj_d]
+  simp
+
 /-- Homogeneous enriched composition in an arbitrary quotient-DG-enriched target. -/
 def quotientDGComposeElement
     {D : Type*} [EnrichedCategory QuotientDGCochain D]
@@ -65,6 +91,42 @@ def quotientDGComposeElement
       (Y ⟶[QuotientDGCochain] Z) p q n h ≫
     (eComp QuotientDGCochain X Y Z).f n).hom)
     (x ⊗ₜ[QuotientCoefficientRing] y)
+
+/-- The differential of homogeneous enriched composition satisfies the graded Leibniz
+rule in every quotient-DG-enriched target. -/
+theorem quotientDGComposeElement_d
+    {D : Type*} [EnrichedCategory QuotientDGCochain D]
+    (X Y Z : D) (p q : ℤ)
+    (x : (X ⟶[QuotientDGCochain] Y).X p)
+    (y : (Y ⟶[QuotientDGCochain] Z).X q) :
+    ((X ⟶[QuotientDGCochain] Z).d (p + q) ((p + q) + 1)).hom
+        (quotientDGComposeElement X Y Z p q (p + q) rfl x y) =
+      quotientDGComposeElement X Y Z (p + 1) q ((p + q) + 1)
+          (by omega)
+          (((X ⟶[QuotientDGCochain] Y).d p (p + 1)).hom x) y +
+        p.negOnePow •
+          quotientDGComposeElement X Y Z p (q + 1) ((p + q) + 1)
+            (by omega) x
+            (((Y ⟶[QuotientDGCochain] Z).d q (q + 1)).hom y) := by
+  let A := X ⟶[QuotientDGCochain] Y
+  let B := Y ⟶[QuotientDGCochain] Z
+  let T := X ⟶[QuotientDGCochain] Z
+  let μ := eComp QuotientDGCochain X Y Z
+  let ι := HomologicalComplex.ιTensorObj A B p q (p + q) rfl
+  have hcomm := μ.comm (p + q) ((p + q) + 1)
+  have hpre := congrArg (fun f ↦ ι ≫ f) hcomm
+  simp only [← Category.assoc] at hpre
+  have hd := AnnihilatingEnrichedFunctorData.tensorInclusion_comp_d A B p q
+  rw [hd, Preadditive.add_comp, Linear.units_smul_comp] at hpre
+  have happ := ConcreteCategory.congr_hom hpre
+    (x ⊗ₜ[QuotientCoefficientRing] y)
+  convert happ using 1 <;>
+    simp only [quotientDGComposeElement, A, B, μ, ι,
+      ModuleCat.Hom.hom,
+      ModuleCat.comp_apply, ModuleCat.MonoidalCategory.tensorHom_tmul,
+      ModuleCat.id_apply, ModuleCat.hom_add, LinearMap.add_apply,
+      ModuleCat.hom_smul, LinearMap.smul_apply]
+  all_goals with_reducible_and_instances rfl
 
 @[reassoc]
 theorem quotientDGTensorInclusion_comp_tensorHom
@@ -394,6 +456,67 @@ noncomputable def quotientDGUnitGradedNatTransPrecomp
           (G.map (J.obj X) (J.obj Y))
           (eComp QuotientDGCochain (F.obj (J.obj X))
             (G.obj (J.obj X)) (G.obj (J.obj Y)))
+
+/-- Postcompose a unit-graded enriched transformation by an enriched functor. -/
+noncomputable def quotientDGUnitGradedNatTransPostcomp
+    {C D E : Type*}
+    [EnrichedCategory QuotientDGCochain C]
+    [EnrichedCategory QuotientDGCochain D]
+    [EnrichedCategory QuotientDGCochain E]
+    {F G : EnrichedFunctor QuotientDGCochain C D}
+    (α : QuotientDGUnitGradedNatTrans F G)
+    (J : EnrichedFunctor QuotientDGCochain D E) :
+    QuotientDGUnitGradedNatTrans
+      (EnrichedFunctor.comp QuotientDGCochain F J)
+      (EnrichedFunctor.comp QuotientDGCochain G J) where
+  app X := α.app X ≫ J.map (F.obj X) (G.obj X)
+  naturality X Y := by
+    let A := X ⟶[QuotientDGCochain] Y
+    let μL := eComp QuotientDGCochain (F.obj X) (F.obj Y) (G.obj Y)
+    let μR := eComp QuotientDGCochain (F.obj X) (G.obj X) (G.obj Y)
+    let jL := J.map (F.obj X) (F.obj Y)
+    let jA := J.map (F.obj Y) (G.obj Y)
+    let jB := J.map (F.obj X) (G.obj X)
+    let jR := J.map (G.obj X) (G.obj Y)
+    let jT := J.map (F.obj X) (G.obj Y)
+    have hα := α.naturality X Y
+    have hα' := congrArg (fun q ↦ q ≫ jT) hα
+    have hJL := J.map_comp (F.obj X) (F.obj Y) (G.obj Y)
+    have hJR := J.map_comp (F.obj X) (G.obj X) (G.obj Y)
+    rw [Center.tensorUnit_β] at hα' ⊢
+    simp only [Iso.trans_hom, Iso.symm_hom,
+      EnrichedFunctor.comp_map]
+    simp only [Iso.trans_hom, Iso.symm_hom, Category.assoc] at hα'
+    change ((λ_ A).hom ≫ (ρ_ A).inv) ≫
+        ((F.map X Y ≫ jL) ⊗ₘ (α.app Y ≫ jA)) ≫
+          eComp QuotientDGCochain
+            (J.obj (F.obj X)) (J.obj (F.obj Y)) (J.obj (G.obj Y)) =
+      ((α.app X ≫ jB) ⊗ₘ (G.map X Y ≫ jR)) ≫
+        eComp QuotientDGCochain
+          (J.obj (F.obj X)) (J.obj (G.obj X)) (J.obj (G.obj Y))
+    calc
+      _ = ((λ_ A).hom ≫ (ρ_ A).inv) ≫
+          (F.map X Y ⊗ₘ α.app Y) ≫ (jL ⊗ₘ jA) ≫
+            eComp QuotientDGCochain
+              (J.obj (F.obj X)) (J.obj (F.obj Y)) (J.obj (G.obj Y)) := by
+        erw [← MonoidalCategory.tensorHom_comp_tensorHom]
+        simp only [Category.assoc]
+      _ = ((λ_ A).hom ≫ (ρ_ A).inv) ≫
+          (F.map X Y ⊗ₘ α.app Y) ≫ μL ≫ jT := by
+        rw [← hJL]
+      _ = (α.app X ⊗ₘ G.map X Y) ≫ μR ≫ jT := by
+        simpa only [A, μL, μR, jT, Category.assoc] using hα'
+      _ = (α.app X ⊗ₘ G.map X Y) ≫ (jB ⊗ₘ jR) ≫
+          eComp QuotientDGCochain
+            (J.obj (F.obj X)) (J.obj (G.obj X)) (J.obj (G.obj Y)) := by
+        rw [hJR]
+      _ = _ := by
+        have ht := MonoidalCategory.tensorHom_comp_tensorHom
+          (α.app X) (G.map X Y) jB jR
+        have ht' := congrArg (fun q ↦ q ≫
+          eComp QuotientDGCochain
+            (J.obj (F.obj X)) (J.obj (G.obj X)) (J.obj (G.obj Y))) ht
+        simpa only [Category.assoc] using ht'
 
 /-- The identity unit-graded enriched natural transformation. -/
 noncomputable def quotientDGUnitGradedNatTransId
