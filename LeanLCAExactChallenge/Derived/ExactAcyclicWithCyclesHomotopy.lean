@@ -52,7 +52,7 @@ theorem MorphismProperty.le_map_inverseImage_of_full_essSurj
     rw [Functor.map_preimage]
     simp
 
-variable (C : Type u) [Category.{v} C] [Preadditive C] [QuillenExactCategory C]
+variable (C : Type u) [Category.{v} C] [Preadditive C] [HasFiniteBiproducts C] [QuillenExactCategory C]
 
 /-- Corrected acyclic complexes as an object predicate on the homotopy category. -/
 def exactAcyclicWithCyclesHomotopyObject :

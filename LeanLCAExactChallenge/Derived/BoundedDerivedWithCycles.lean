@@ -27,7 +27,7 @@ namespace LeanLCAExactChallenge
 open CategoryTheory
 open CategoryTheory.Limits
 
-variable (C : Type u) [Category.{v} C] [Preadditive C] [QuillenExactCategory C]
+variable (C : Type u) [Category.{v} C] [Preadditive C] [HasFiniteBiproducts C] [QuillenExactCategory C]
 
 /-- The corrected bounded derived ordinary category, localizing bounded complexes at the
 cycle-object mapping-cone weak equivalences. -/
