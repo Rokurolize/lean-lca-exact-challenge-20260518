@@ -40,14 +40,14 @@ def pullbackSubgroup : AddSubgroup (A × B) where
   zero_mem' := by simp
   add_mem' := by
     intro x y hx hy
-    simp only [Set.mem_setOf_eq] at hx hy ⊢
+    simp only [Set.mem_ofPred_eq] at hx hy ⊢
     calc
       f (x.1 + y.1) = f x.1 + f y.1 := (f.hom : A →+ C).map_add x.1 y.1
       _ = g x.2 + g y.2 := by rw [hx, hy]
       _ = g (x.2 + y.2) := ((g.hom : B →+ C).map_add x.2 y.2).symm
   neg_mem' := by
     intro x hx
-    simp only [Set.mem_setOf_eq] at hx ⊢
+    simp only [Set.mem_ofPred_eq] at hx ⊢
     calc
       f (-x.1) = - f x.1 := (f.hom : A →+ C).map_neg x.1
       _ = - g x.2 := by rw [hx]
@@ -180,14 +180,14 @@ def equalizerSubgroup : AddSubgroup E where
   zero_mem' := by simp
   add_mem' := by
     intro x y hx hy
-    simp only [Set.mem_setOf_eq] at hx hy ⊢
+    simp only [Set.mem_ofPred_eq] at hx hy ⊢
     calc
       r (x + y) = r x + r y := (r.hom : E →+ T).map_add x y
       _ = s x + s y := by rw [hx, hy]
       _ = s (x + y) := ((s.hom : E →+ T).map_add x y).symm
   neg_mem' := by
     intro x hx
-    simp only [Set.mem_setOf_eq] at hx ⊢
+    simp only [Set.mem_ofPred_eq] at hx ⊢
     calc
       r (-x) = - r x := (r.hom : E →+ T).map_neg x
       _ = - s x := by rw [hx]
