@@ -249,7 +249,11 @@ theorem factorDifferential_tail_heq
     have hid := congr_arg_heq
       (fun M : ModuleCat.{0} ℤ ↦ 𝟙 M) (tailFactorModule d q).symm
     unfold factorModule at hid
-    simpa [factorDifferential, h, hs] using hid
+    simp only [factorDifferential, h, hs, ↓reduceDIte]
+    have heq_id : ∀ {A B : ModuleCat.{0} ℤ} (hAB : A = B), eqToHom hAB ≍ 𝟙 A := by
+      rintro A _ rfl
+      rfl
+    exact (heq_id _).trans (hid.trans (heq_id _).symm)
 
 def tailRaiseSuccFactorFamilyEq
     {X Y : ComplexCategory} {k : ℕ}
@@ -1334,7 +1338,11 @@ theorem singletonSummandIsoTensor_apply_headTail
       congrArg (fun Q : ModuleCat.{0} ℤ ↦ [Q])
         (tailFactorModule d 0) := by
     apply Subsingleton.elim
-  refine TensorProduct.induction_on t ?_ ?_ ?_
+  refine TensorProduct.induction_on
+    (motive := fun t : summandModule (tailDegreeProfile d) ↦
+      (singletonSummandIsoTensor X Y A d).hom.hom
+          ((eqToHom (summandModule_succ d).symm).hom (x ⊗ₜ[ℤ] t)) =
+        x ⊗ₜ[ℤ] singletonTailFactorElement X Y A d t) t ?_ ?_ ?_
   · have hzero : singletonTailFactorElement X Y A d 0 = 0 := by
       unfold singletonTailFactorElement
       rw [map_zero, map_zero]

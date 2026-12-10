@@ -317,11 +317,7 @@ theorem directDG_eHomWhiskerLeft_eq_postcomposition
         dgMappingDirectZModuleSSetComposition K L M at hcomp
   erw [hcomp]
   rw [← dgMappingDirectZModuleMorphismSSetMap_eq_eHomEquiv]
-  convert dgMappingDirectZModuleMorphismSSetMap_postcomposition K g using 1
-  · exact congrArg₂ (fun A B : SSet ↦ A ⟶ B)
-      (directDG_enrichedHom_eq K L) (directDG_enrichedHom_eq K M)
-  · rfl
-  · rfl
+  exact dgMappingDirectZModuleMorphismSSetMap_postcomposition K g
 
 /-- The Dold--Kan tensor-unit representative acts by chain precomposition. -/
 theorem dgMappingDirectZModuleMorphismSimplicialMap_precomposition
@@ -395,11 +391,7 @@ theorem directDG_eHomWhiskerRight_eq_precomposition
         dgMappingDirectZModuleSSetComposition K L M at hcomp
   erw [hcomp]
   rw [← dgMappingDirectZModuleMorphismSSetMap_eq_eHomEquiv]
-  convert dgMappingDirectZModuleMorphismSSetMap_precomposition M f using 1
-  · exact congrArg₂ (fun A B : SSet ↦ A ⟶ B)
-      (directDG_enrichedHom_eq L M) (directDG_enrichedHom_eq K M)
-  · rfl
-  · rfl
+  exact dgMappingDirectZModuleMorphismSSetMap_precomposition M f
 
 @[simp]
 theorem directDGMorphism_id (K : ComplexCategory) :

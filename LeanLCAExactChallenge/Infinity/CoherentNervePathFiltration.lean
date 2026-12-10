@@ -72,9 +72,7 @@ instance thickPathHomSubsingleton {J : Type u} [LinearOrder J] {i j : J}
     (P Q : ThickPath i j) : Subsingleton (P ⟶ Q) := by
   constructor
   intro f g
-  cases f
-  cases g
-  congr 1
+  apply InducedCategory.hom_ext
   exact Subsingleton.elim _ _
 
 /-- A thick path with equal endpoints is uniquely determined. -/

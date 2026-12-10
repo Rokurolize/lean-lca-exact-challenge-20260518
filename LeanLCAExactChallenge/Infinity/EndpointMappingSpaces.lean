@@ -6,6 +6,7 @@ Authors: Rokurolize
 
 import LeanLCAExactChallenge.Infinity.Basic
 import Mathlib.CategoryTheory.Limits.Types.Limits
+import Mathlib.CategoryTheory.Monoidal.Closed.FunctorToTypes
 
 /-! # Endpoint-fiber mapping-space contracts -/
 

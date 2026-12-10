@@ -17,6 +17,7 @@ simplex with vertex word `0, 1, 0, 1, ...` of length `n + 1`.
 -/
 
 set_option autoImplicit false
+set_option backward.isDefEq.respectTransparency false
 
 noncomputable section
 

@@ -11,6 +11,7 @@ import LeanLCAExactChallenge.Infinity.ThickSimplexFiltration
 /-! # Joyal special left outer horns by simplicial reversal -/
 
 set_option autoImplicit false
+set_option backward.isDefEq.respectTransparency false
 
 noncomputable section
 
@@ -220,7 +221,6 @@ lemma specialRightHornEdge_zero_eq_rightOuterHorn₂LastEdge
     specialRightHornEdge (n := 0) a = rightOuterHorn₂LastEdge a := by
   unfold specialRightHornEdge rightOuterHorn₂LastEdge
   rw [specialRightHornTrailingEdge_zero]
-  rfl
 
 /-- All-dimensional Joyal special-right-horn filling property. -/
 def HasAllSpecialRightHornFillers (Q : SSet.{u}) : Prop :=

@@ -8,6 +8,7 @@ import LeanLCAExactChallenge.Infinity.Basic
 import Mathlib.AlgebraicTopology.Quasicategory.Nerve
 import Mathlib.AlgebraicTopology.SimplicialSet.Finite
 import Mathlib.CategoryTheory.Monoidal.Closed.Cartesian
+import Mathlib.CategoryTheory.Monoidal.Closed.FunctorToTypes
 
 /-!
 # Infinity-categorical limits and pointedness

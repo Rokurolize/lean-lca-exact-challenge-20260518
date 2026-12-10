@@ -9,6 +9,7 @@ import LeanLCAExactChallenge.Infinity.QuotientAlexanderWhitneyNaturality
 /-! # Normalized Alexander--Whitney construction -/
 
 set_option autoImplicit false
+set_option backward.isDefEq.respectTransparency false
 
 noncomputable section
 
@@ -142,7 +143,7 @@ def normalizedAlexanderWhitneyUnit :
     (𝟙 (𝟙_ (QuotientModule))) _).mp hf
   rw [Category.comp_id] at hz
   exact (congrArg (fun t => (t ≫ inv (⊤ : Subobject (𝟙_ (QuotientModule))).arrow) ≫
-    (⊤ : Subobject (𝟙_ (QuotientModule))).arrow) hz).trans (by simp only [zero_comp]; rfl)
+    (⊤ : Subobject (𝟙_ (QuotientModule))).arrow) hz).trans (by simp only [zero_comp])
 
 @[simp]
 theorem normalizedAlexanderWhitneyUnit_f_zero :
@@ -172,7 +173,6 @@ theorem normalizedAlexanderWhitneyUnitViaEpsilon_eq :
       normalizedAlexanderWhitneyUnit := by
   apply HomologicalComplex.to_single_hom_ext
   simp [normalizedAlexanderWhitneyUnitViaEpsilon]
-  rfl
 
 /-- Retracting alternating chains and then applying the normalized unit map is the standard
 alternating-chain augmentation. -/

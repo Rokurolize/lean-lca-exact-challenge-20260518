@@ -115,7 +115,8 @@ theorem EquivalenceIntervalExtension.edgeIsEquivalence
   have hfm : EdgeIsEquivalence (forward.map h.map) := hf.map h.map
   have hedge : (forward.map h.map).edge = e.edge := by
     have hr := congrArg SSet.yonedaEquiv h.restrict
-    simpa [forward, equivalenceIntervalInclusion, SSet.yonedaEquiv_comp] using hr
+    simp only [equivalenceIntervalInclusion, SSet.yonedaEquiv_comp, Equiv.apply_symm_apply] at hr
+    exact hr
   let ea := forward.map h.map
   have hsrc :
       h.map.app (op ⦋0⦌)
@@ -228,7 +229,8 @@ def toEquivalenceForcingPresentation_weakEquivalenceExtension
             (toEquivalenceForcingPresentation R)).edge := by
         apply SSet.yonedaEquiv.injective
         simp only [weakArrowSimplex, SSet.yonedaEquiv_comp,
-          Equiv.apply_symm_apply, SSet.Edge.map_edge]
+          Equiv.apply_symm_apply]
+        rfl
 
 /-- Every selected weak arrow is an equivalence already in the pushout presentation. -/
 theorem toEquivalenceForcingPresentation_weakEquivalence
@@ -282,7 +284,8 @@ def equivalenceForcingMap_weakEquivalenceExtension
             (equivalenceForcingMap R)).edge := by
         apply SSet.yonedaEquiv.injective
         simp only [weakArrowSimplex, SSet.yonedaEquiv_comp,
-          Equiv.apply_symm_apply, SSet.Edge.map_edge]
+          Equiv.apply_symm_apply]
+        rfl
 
 theorem equivalenceForcingMap_weakEquivalence
     (a : WeakEquivalenceArrow C R) :
@@ -326,6 +329,7 @@ theorem invertsMarkedEdges_of_weakEquivalence
     apply SSet.Edge.ext
     simp only [eo, ea', ea, SSet.Edge.castEndpoints_edge,
       SSet.Edge.map_edge, SSet.Edge.mk'_edge]
+    rfl
   rw [show (SSet.Edge.mk' (CategoryTheory.nerve.edgeMk f).edge).map F = eo from rfl,
     hedge]
   exact hea'

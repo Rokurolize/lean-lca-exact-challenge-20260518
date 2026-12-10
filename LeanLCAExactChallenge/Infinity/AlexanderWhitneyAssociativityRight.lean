@@ -14,6 +14,7 @@ unnormalized coassociativity composite followed by normalized Moore retractions.
 -/
 
 set_option autoImplicit false
+set_option backward.isDefEq.respectTransparency false
 
 noncomputable section
 
@@ -58,7 +59,6 @@ theorem normalizedAlexanderWhitney_associativity_right_expansion
         (normalizedChainsForAssociativity X ◁
           normalizedAlexanderWhitney Y Z) := by
       rw [normalizedAlexanderWhitney_eq X (Y ⊗ Z)]
-      rfl
     _ = (normalizedMooreComplex (ModuleCat ℤ)).map (α_ X Y Z).hom ≫
         inclusionOfMooreComplexMap (X ⊗ (Y ⊗ Z)) ≫
         alternatingAlexanderWhitney X (Y ⊗ Z) ≫
@@ -78,7 +78,6 @@ theorem normalizedAlexanderWhitney_associativity_right_expansion
               (DoldKan.PInftyToNormalizedMooreComplex Y)
               (DoldKan.PInftyToNormalizedMooreComplex Z))) := by
       erw [normalizedAlexanderWhitney_inner_right X Y Z]
-      rfl
     _ = (normalizedMooreComplex (ModuleCat ℤ)).map (α_ X Y Z).hom ≫
         inclusionOfMooreComplexMap (X ⊗ (Y ⊗ Z)) ≫
         alternatingAlexanderWhitney X (Y ⊗ Z) ≫

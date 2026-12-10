@@ -1571,8 +1571,8 @@ noncomputable abbrev DboundedWithCycles.pretriangulatedOfBoundedVerdierLocalizat
     dsimp [F]
     infer_instance
   exact
-    { distinguishedTriangles := fun T =>
-        F.mapTriangle.obj T ∈ distTriang (BoundedExactAcyclicWithCyclesHomotopyVerdierCategory C)
+    { distinguishedTriangles := { T |
+        F.mapTriangle.obj T ∈ distTriang (BoundedExactAcyclicWithCyclesHomotopyVerdierCategory C) }
       isomorphic_distinguished := by
         intro T₁ hT₁ T₂ e
         exact isomorphic_distinguished _ hT₁ _ (F.mapTriangle.mapIso e)

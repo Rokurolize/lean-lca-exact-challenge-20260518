@@ -48,7 +48,7 @@ theorem endpointFiberEssentialSurjectivityChoices
     refine ⟨x, SSet.Edge.ofTruncated s.choose, ?_⟩
     change IsIso (SSet.Truncated.HomotopyCategory.homMk s.choose)
     rw [s.choose_spec]
-    infer_instance
+    exact i.isIso_hom
   exact ⟨⟨
     fun y ↦ (hchoice y).choose,
     fun y ↦ (hchoice y).choose_spec.choose,

@@ -21,6 +21,7 @@ The resulting quasicategory is a candidate whose inversion property is proved he
 -/
 
 set_option autoImplicit false
+set_option backward.isDefEq.respectTransparency false
 
 noncomputable section
 

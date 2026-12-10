@@ -369,7 +369,23 @@ theorem annihilatingEvaluateWord_naturality_of_length
             ({ length := k + 1, intermediate := intermediate } : DrinfeldWord X Y) d
             ((eqToHom
               (AnnihilatingEnrichedFunctorData.summandModule_succ d).symm).hom u))
-      refine TensorProduct.induction_on u ?_ ?_ ?_
+      refine TensorProduct.induction_on
+        (motive := fun u =>
+          quotientDGComposeElement (E.obj Y) (E.obj X) (F.obj X)
+              n 0 n (by omega)
+              (E.evaluateWord
+                ({ length := k + 1, intermediate := intermediate } : DrinfeldWord X Y) d
+                ((eqToHom
+                  (AnnihilatingEnrichedFunctorData.summandModule_succ d).symm).hom u))
+              (quotientDGUnitGradedNatTransElement α.hom (op X)) =
+            quotientDGComposeElement (E.obj Y) (F.obj Y) (F.obj X)
+              0 n n (by omega)
+              (quotientDGUnitGradedNatTransElement α.hom (op Y))
+              (F.evaluateWord
+                ({ length := k + 1, intermediate := intermediate } : DrinfeldWord X Y) d
+                ((eqToHom
+                  (AnnihilatingEnrichedFunctorData.summandModule_succ d).symm).hom u)))
+        u ?_ ?_ ?_
       · simp only [map_zero]
         unfold quotientDGComposeElement
         simp only [TensorProduct.zero_tmul, TensorProduct.tmul_zero, map_zero]

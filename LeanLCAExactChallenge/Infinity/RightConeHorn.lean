@@ -15,6 +15,7 @@ calculation used in the right-fibration proof for over-slices.
 -/
 
 set_option autoImplicit false
+set_option backward.isDefEq.respectTransparency false
 
 noncomputable section
 
