@@ -3632,4 +3632,914 @@ private lemma relativeHomotopyLift_of_d0_const
       rw [MonoidalClosed.uncurry_curry, MonoidalClosed.uncurry_curry]
       apply NatTrans.ext; funext U; apply ConcreteCategory.hom_ext; intro z; rfl
 
+/-- Simplicial cosimplicial face compatibility `δ (b - 1) ≫ δ a = δ a ≫ δ b` for `a < b`. -/
+private lemma stdSimplex_δ_comp_δ {n : ℕ} (a b : Fin (n + 3)) (hab : a < b) :
+    SSet.stdSimplex.δ (b.pred (Fin.ne_zero_of_lt hab)) ≫ SSet.stdSimplex.δ a =
+      SSet.stdSimplex.δ (a.castPred (Fin.ne_last_of_lt hab)) ≫ SSet.stdSimplex.δ b := by
+  change SSet.stdSimplex.map (SimplexCategory.δ (b.pred (Fin.ne_zero_of_lt hab))) ≫
+      SSet.stdSimplex.map (SimplexCategory.δ a) =
+    SSet.stdSimplex.map (SimplexCategory.δ (a.castPred (Fin.ne_last_of_lt hab))) ≫
+      SSet.stdSimplex.map (SimplexCategory.δ b)
+  rw [← SSet.stdSimplex.map_comp, ← SSet.stdSimplex.map_comp]
+  congr 1; ext i
+  change (a.succAbove ((b.pred (Fin.ne_zero_of_lt hab)).succAbove i)).val =
+    (b.succAbove ((a.castPred (Fin.ne_last_of_lt hab)).succAbove i)).val
+  simp only [Fin.succAbove, Fin.lt_def, Fin.val_castSucc, Fin.coe_castPred, Fin.val_pred] at hab ⊢
+  split_ifs <;> simp only [Fin.val_castSucc, Fin.val_succ] at * <;> omega
+
+/-- Boundary face compatibility `δ (b - 1) ≫ boundary.ι a = δ a ≫ boundary.ι b` for `a < b`. -/
+private lemma boundary_ι_compat {n : ℕ} (a b : Fin (n + 3)) (hab : a < b) :
+    SSet.stdSimplex.δ (b.pred (Fin.ne_zero_of_lt hab)) ≫
+        (SSet.boundary.ι (n := n + 1) a : (Δ[n + 1] : SSet.{u}) ⟶ (SSet.boundary.{u} (n + 2))) =
+      SSet.stdSimplex.δ (a.castPred (Fin.ne_last_of_lt hab)) ≫
+        (SSet.boundary.ι (n := n + 1) b : (Δ[n + 1] : SSet.{u}) ⟶ (SSet.boundary.{u} (n + 2))) := by
+  apply (cancel_mono (SSet.boundary.{u} (n + 2)).ι).1
+  simp only [Category.assoc, SSet.boundary.ι_ι]
+  exact stdSimplex_δ_comp_δ a b hab
+
+/-- Cosimplicial identity `δ j ≫ σ (last (n + 1)) = σ (last n) ≫ δ j` for `j < n + 1`. -/
+private lemma stdSimplex_δ_comp_σ_last_of_lt {n : ℕ} (j : Fin (n + 3)) (hj : j.val < n + 1) :
+    SSet.stdSimplex.δ j ≫ SSet.stdSimplex.σ (Fin.last (n + 1)) =
+      SSet.stdSimplex.σ (Fin.last n) ≫ SSet.stdSimplex.δ ⟨j.val, by omega⟩ := by
+  change SSet.stdSimplex.map (SimplexCategory.δ j) ≫
+      SSet.stdSimplex.map (SimplexCategory.σ (Fin.last (n + 1))) =
+    SSet.stdSimplex.map (SimplexCategory.σ (Fin.last n)) ≫
+      SSet.stdSimplex.map (SimplexCategory.δ ⟨j.val, by omega⟩)
+  rw [← SSet.stdSimplex.map_comp, ← SSet.stdSimplex.map_comp]
+  congr 1; ext a
+  change ((Fin.last (n + 1)).predAbove (j.succAbove a)).val =
+    ((⟨j.val, by omega⟩ : Fin (n + 2)).succAbove ((Fin.last n).predAbove a)).val
+  simp only [Fin.predAbove, Fin.succAbove, Fin.lt_def, Fin.val_castSucc, Fin.val_last]
+  split_ifs <;>
+    simp only [Fin.val_castSucc, Fin.val_succ, Fin.coe_castPred, Fin.val_pred] at * <;>
+    (split_ifs <;>
+      simp only [Fin.val_castSucc, Fin.val_succ, Fin.coe_castPred, Fin.val_pred] at *) <;>
+    omega
+
+/-- Cosimplicial identity `δ j ≫ σ (last n) = 𝟙` when `n ≤ j`. -/
+private lemma stdSimplex_δ_comp_σ_last_eq_id {n : ℕ} (j : Fin (n + 2)) (hj : n ≤ j.val) :
+    SSet.stdSimplex.δ j ≫ SSet.stdSimplex.σ (Fin.last n) = 𝟙 (Δ[n] : SSet.{u}) := by
+  rw [← SSet.stdSimplex.map_id]
+  change SSet.stdSimplex.map (SimplexCategory.δ j) ≫
+      SSet.stdSimplex.map (SimplexCategory.σ (Fin.last n)) =
+    SSet.stdSimplex.map (𝟙 ⦋n⦌)
+  rw [← SSet.stdSimplex.map_comp]
+  congr 1; ext a
+  change ((Fin.last n).predAbove (j.succAbove a)).val = a.val
+  by_cases h1 : a.castSucc < j
+  · simp only [Fin.succAbove, h1, ↓reduceIte, Fin.predAbove, Fin.lt_def, Fin.val_castSucc,
+      Fin.val_last]
+    simp only [Fin.lt_def, Fin.val_castSucc] at h1
+    have h2 : ¬ n < a.val := by omega
+    simp only [h2, ↓reduceDIte, Fin.coe_castPred, Fin.val_castSucc]
+  · simp only [Fin.succAbove, h1, ↓reduceIte, Fin.predAbove, Fin.lt_def, Fin.val_castSucc,
+      Fin.val_succ, Fin.val_last]
+    simp only [Fin.lt_def, Fin.val_castSucc] at h1
+    have h2 : n < a.val + 1 := by omega
+    simp only [h2, ↓reduceDIte, Fin.val_pred, Fin.val_succ]
+    omega
+
+/-- Paired endpoint evaluation `(eval₀, eval₁) : ihom Δ[1] Q ⟶ Q ⊗ Q`. -/
+private def internalHomEdgeEvalPair (Q : SSet.{u}) :
+    ((ihom (Δ[1] : SSet.{u})).obj Q) ⟶ Q ⊗ Q :=
+  CartesianMonoidalCategory.lift (internalHomEdgeEval₀ Q) (internalHomEdgeEval₁ Q)
+
+private instance internalHomEdgeEvalPair_innerFibration (Q : SSet.{u}) [SSet.Quasicategory Q] :
+    SSet.InnerFibration (internalHomEdgeEvalPair Q) := by
+  let iso0 : ((ihom (Δ[0] : SSet.{u})).obj Q) ≅ Q := ihomDeltaZeroIso Q
+  have hevalPair_fac :
+      endpointEvaluation Q ≫ (iso0.hom ⊗ₘ iso0.hom) = internalHomEdgeEvalPair Q := by
+    apply CartesianMonoidalCategory.hom_ext
+    · simp only [internalHomEdgeEvalPair, endpointEvaluation, Category.assoc,
+        CartesianMonoidalCategory.tensorHom_fst, CartesianMonoidalCategory.lift_fst_assoc,
+        CartesianMonoidalCategory.lift_fst]
+      apply NatTrans.ext; funext U; apply ConcreteCategory.hom_ext; intro s
+      have hnat0 : MonoidalClosed.uncurry
+          (𝟙 ((ihom (Δ[1] : SSet.{u})).obj Q) ≫
+            (MonoidalClosed.pre (SSet.stdSimplex.δ (1 : Fin 2))).app Q) =
+          (SSet.stdSimplex.δ (1 : Fin 2) ▷ ((ihom (Δ[1] : SSet.{u})).obj Q)) ≫
+            (ihom.ev (Δ[1] : SSet.{u})).app Q := by
+        rw [MonoidalClosed.uncurry_pre_app, MonoidalClosed.uncurry_id_eq_ev]
+      rw [Category.id_comp] at hnat0
+      have hnat := congrArg (fun φ ↦ φ.app U (SSet.stdSimplex.const 0 0 U, s)) hnat0
+      have h1 : (SSet.stdSimplex.δ (1 : Fin 2)).app U (SSet.stdSimplex.const 0 0 U) =
+          (Δ[1] : SSet.{u}).map (SimplexCategory.const U.unop ⦋0⦌ 0).op stdSimplex1Vertex0 := by
+        apply SSet.stdSimplex.ext; intro i; rfl
+      refine hnat.trans ?_
+      change ((ihom.ev (Δ[1] : SSet.{u})).app Q).app U
+          ((SSet.stdSimplex.δ (1 : Fin 2)).app U (SSet.stdSimplex.const 0 0 U), s) = _
+      rw [h1]; rfl
+    · simp only [internalHomEdgeEvalPair, endpointEvaluation, Category.assoc,
+        CartesianMonoidalCategory.tensorHom_snd, CartesianMonoidalCategory.lift_snd_assoc,
+        CartesianMonoidalCategory.lift_snd]
+      apply NatTrans.ext; funext U; apply ConcreteCategory.hom_ext; intro s
+      have hnat0 : MonoidalClosed.uncurry
+          (𝟙 ((ihom (Δ[1] : SSet.{u})).obj Q) ≫
+            (MonoidalClosed.pre (SSet.stdSimplex.δ (0 : Fin 2))).app Q) =
+          (SSet.stdSimplex.δ (0 : Fin 2) ▷ ((ihom (Δ[1] : SSet.{u})).obj Q)) ≫
+            (ihom.ev (Δ[1] : SSet.{u})).app Q := by
+        rw [MonoidalClosed.uncurry_pre_app, MonoidalClosed.uncurry_id_eq_ev]
+      rw [Category.id_comp] at hnat0
+      have hnat := congrArg (fun φ ↦ φ.app U (SSet.stdSimplex.const 0 0 U, s)) hnat0
+      have h1 : (SSet.stdSimplex.δ (0 : Fin 2)).app U (SSet.stdSimplex.const 0 0 U) =
+          (Δ[1] : SSet.{u}).map (SimplexCategory.const U.unop ⦋0⦌ 0).op stdSimplex1Vertex1 := by
+        apply SSet.stdSimplex.ext; intro i; rfl
+      refine hnat.trans ?_
+      change ((ihom.ev (Δ[1] : SSet.{u})).app Q).app U
+          ((SSet.stdSimplex.δ (0 : Fin 2)).app U (SSet.stdSimplex.const 0 0 U), s) = _
+      rw [h1]; rfl
+  rw [← hevalPair_fac]
+  have : SSet.InnerFibration (iso0.hom ⊗ₘ iso0.hom) := ⟨SSet.innerFibrations.of_isIso _⟩
+  exact ⟨SSet.innerFibrations.comp_mem _ _ SSet.InnerFibration.mem SSet.InnerFibration.mem⟩
+
+private lemma comp_constantInternalHomFamily' {A B C Q : SSet.{u}} (f : A ⟶ B) (g : B ⟶ Q) :
+    f ≫ constantInternalHomFamily (A := C) g = constantInternalHomFamily (A := C) (f ≫ g) := by
+  apply MonoidalClosed.uncurry_injective
+  rw [MonoidalClosed.uncurry_natural_left]
+  unfold constantInternalHomFamily
+  rw [MonoidalClosed.uncurry_curry, MonoidalClosed.uncurry_curry]
+  apply NatTrans.ext; funext U; apply ConcreteCategory.hom_ext; intro z; rfl
+
+private lemma constantInternalHomFamily_eval₀' {B Q : SSet.{u}} (g : B ⟶ Q) :
+    constantInternalHomFamily (A := (Δ[1] : SSet.{u})) g ≫ internalHomEdgeEval₀ Q = g := by
+  apply NatTrans.ext; funext U; apply ConcreteCategory.hom_ext; intro x
+  have h := congrFun (congrArg (fun φ ↦ φ.app U)
+    (MonoidalClosed.uncurry_curry (SemiCartesianMonoidalCategory.snd (Δ[1] : SSet.{u}) B ≫ g)))
+    ((Δ[1] : SSet.{u}).map (SimplexCategory.const U.unop ⦋0⦌ 0).op stdSimplex1Vertex0, x)
+  exact h
+
+private lemma constantInternalHomFamily_eval₁' {B Q : SSet.{u}} (g : B ⟶ Q) :
+    constantInternalHomFamily (A := (Δ[1] : SSet.{u})) g ≫ internalHomEdgeEval₁ Q = g := by
+  apply NatTrans.ext; funext U; apply ConcreteCategory.hom_ext; intro x
+  have h := congrFun (congrArg (fun φ ↦ φ.app U)
+    (MonoidalClosed.uncurry_curry (SemiCartesianMonoidalCategory.snd (Δ[1] : SSet.{u}) B ≫ g)))
+    ((Δ[1] : SSet.{u}).map (SimplexCategory.const U.unop ⦋0⦌ 0).op stdSimplex1Vertex1, x)
+  exact h
+
+/-- Single inductive pinching step in dimension `k + 2`: replaces `(fX, g₀)` with `(f'X, g'₀)`
+whose `d₀` face is pinched one step closer to the last vertex (`σ (last k) ≫ δ 0 ≫ d₀ fX`),
+and transfers any relative homotopy lift of `(f'X, g'₀)` back to `(fX, g₀)` via inner horn
+filling in `X` and `ihom Δ[1] Y` over `internalHomEdgeEvalPair Y`. -/
+private lemma relativeHomotopyLift_pinch_step
+    {X Y : SSet.QCat.{u}} (F : X ⟶ Y) (k : ℕ)
+    (fX : (SSet.boundary.{u} (k + 2) : SSet.{u}) ⟶ X.obj)
+    (g₀ : (Δ[k + 2] : SSet.{u}) ⟶ Y.obj)
+    (hcompat : fX ≫ F.hom = (SSet.boundary.{u} (k + 2)).ι ≫ g₀) :
+    ∃ (f'X : (SSet.boundary.{u} (k + 2) : SSet.{u}) ⟶ X.obj)
+      (g'₀ : (Δ[k + 2] : SSet.{u}) ⟶ Y.obj),
+      f'X ≫ F.hom = (SSet.boundary.{u} (k + 2)).ι ≫ g'₀ ∧
+      SSet.boundary.ι (0 : Fin (k + 3)) ≫ f'X =
+        SSet.stdSimplex.σ (Fin.last k) ≫ SSet.stdSimplex.δ (0 : Fin (k + 2)) ≫
+          SSet.boundary.ι (0 : Fin (k + 3)) ≫ fX ∧
+      ((∃ (l'X : (Δ[k + 2] : SSet.{u}) ⟶ X.obj)
+          (K' : (Δ[k + 2] : SSet.{u}) ⟶ (ihom (Δ[1] : SSet.{u})).obj Y.obj),
+          (SSet.boundary.{u} (k + 2)).ι ≫ l'X = f'X ∧
+          K' ≫ internalHomEdgeEval₀ Y.obj = l'X ≫ F.hom ∧
+          K' ≫ internalHomEdgeEval₁ Y.obj = g'₀ ∧
+          (SSet.boundary.{u} (k + 2)).ι ≫ K' =
+            constantInternalHomFamily (A := (Δ[1] : SSet.{u})) (f'X ≫ F.hom)) →
+       (∃ (lX : (Δ[k + 2] : SSet.{u}) ⟶ X.obj)
+          (K : (Δ[k + 2] : SSet.{u}) ⟶ (ihom (Δ[1] : SSet.{u})).obj Y.obj),
+          (SSet.boundary.{u} (k + 2)).ι ≫ lX = fX ∧
+          K ≫ internalHomEdgeEval₀ Y.obj = lX ≫ F.hom ∧
+          K ≫ internalHomEdgeEval₁ Y.obj = g₀ ∧
+          (SSet.boundary.{u} (k + 2)).ι ≫ K =
+            constantInternalHomFamily (A := (Δ[1] : SSet.{u})) (fX ≫ F.hom))) := by
+  let _ : SSet.Quasicategory X.obj := X.property
+  let _ : SSet.Quasicategory Y.obj := Y.property
+  have hg₀_face : ∀ j : Fin (k + 3), SSet.stdSimplex.δ j ≫ g₀ = SSet.boundary.ι j ≫ fX ≫ F.hom := by
+    intro j
+    rw [← SSet.boundary.ι_ι j, Category.assoc, ← hcompat]
+  -- Step 1: Fill Λ[k + 2, 1] in X to obtain `sX : Δ[k + 2] ⟶ X.obj`
+  obtain ⟨sX, hsX⟩ := fillInnerHorn' (n := k) (Q := X.obj) (1 : Fin (k + 3))
+    (by simp [Fin.lt_def])
+    (by simp [Fin.lt_def, Fin.val_last])
+    (fun j _ ↦ SSet.boundary.ι j ≫ fX)
+    (fun a b _ _ hab ↦ by rw [← Category.assoc, ← Category.assoc, boundary_ι_compat a b hab])
+  -- Step 2: Fill Λ[k + 3, 1] in Y to obtain `σY : Δ[k + 3] ⟶ Y.obj`
+  let FY : ∀ j : Fin (k + 4), j ≠ (1 : Fin (k + 4)) → ((Δ[k + 2] : SSet.{u}) ⟶ Y.obj) :=
+    fun j _ ↦
+      if h1 : j.val < k + 2 then
+        SSet.stdSimplex.σ (Fin.last (k + 1)) ≫ SSet.boundary.ι ⟨j.val, by omega⟩ ≫ fX ≫ F.hom
+      else if h2 : j.val = k + 2 then
+        g₀
+      else
+        sX ≫ F.hom
+  have hFY_compat : ∀ (a b : Fin (k + 4)) (ha : a ≠ 1) (hb : b ≠ 1) (hab : a < b),
+      SSet.stdSimplex.δ (b.pred (Fin.ne_zero_of_lt hab)) ≫ FY a ha =
+        SSet.stdSimplex.δ (a.castPred (Fin.ne_last_of_lt hab)) ≫ FY b hb := by
+    intro a b ha hb hab
+    have hab_val : a.val < b.val := hab
+    have ha_ne1 : a.val ≠ 1 := fun h ↦ ha (Fin.ext h)
+    dsimp only [FY]
+    split_ifs with ha1 hb1 hb2 ha2 hb1' hb2' ha2' hb1'' _
+    · -- a < k + 2, b < k + 2
+      rw [← Category.assoc (SSet.stdSimplex.δ (b.pred _)),
+        stdSimplex_δ_comp_σ_last_of_lt _ (by simp [Fin.val_pred]; omega),
+        ← Category.assoc (SSet.stdSimplex.δ (a.castPred _)),
+        stdSimplex_δ_comp_σ_last_of_lt _ (by simp [Fin.coe_castPred]; omega),
+        Category.assoc, Category.assoc]
+      congr 1
+      have hlt : (⟨a.val, by omega⟩ : Fin (k + 3)) < ⟨b.val, by omega⟩ := hab_val
+      have hpred :
+          (⟨(b.pred (Fin.ne_zero_of_lt hab)).val, by simp [Fin.val_pred]; omega⟩ : Fin (k + 2)) =
+          (⟨b.val, by omega⟩ : Fin (k + 3)).pred (Fin.ne_zero_of_lt hlt) := by
+        ext; simp [Fin.val_pred]
+      have hcast :
+          (⟨(a.castPred (Fin.ne_last_of_lt hab)).val, by simp [Fin.coe_castPred]; omega⟩ :
+            Fin (k + 2)) =
+          (⟨a.val, by omega⟩ : Fin (k + 3)).castPred (Fin.ne_last_of_lt hlt) := by
+        ext; simp [Fin.coe_castPred]
+      rw [hpred, hcast, ← Category.assoc (SSet.stdSimplex.δ _), boundary_ι_compat _ _ hlt,
+        Category.assoc]
+    · -- a < k + 2, b = k + 2
+      rw [← Category.assoc,
+        stdSimplex_δ_comp_σ_last_eq_id _ (by simp [Fin.val_pred]; omega), Category.id_comp,
+        hg₀_face]
+      congr 2
+    · -- a < k + 2, b = k + 3
+      rw [← Category.assoc,
+        stdSimplex_δ_comp_σ_last_eq_id _ (by simp [Fin.val_pred]; omega), Category.id_comp,
+        ← Category.assoc (SSet.stdSimplex.δ (a.castPred _)),
+        hsX (a.castPred (Fin.ne_last_of_lt hab)) (by
+          intro h; apply ha_ne1
+          have := congrArg Fin.val h; simp [Fin.coe_castPred] at this; exact this),
+        Category.assoc]
+      congr 2
+    · omega
+    · omega
+    · -- a = k + 2, b = k + 3
+      have h1 : b.pred (Fin.ne_zero_of_lt hab) = a.castPred (Fin.ne_last_of_lt hab) := by
+        ext; simp [Fin.val_pred, Fin.coe_castPred]; omega
+      rw [h1, hg₀_face, ← Category.assoc (SSet.stdSimplex.δ (a.castPred _)), hsX _ (by
+        intro h; have := congrArg Fin.val h; simp [Fin.coe_castPred, ha2] at this),
+        Category.assoc]
+    · omega
+    · omega
+    · omega
+  obtain ⟨σY, hσY⟩ := fillInnerHorn' (n := k + 1) (Q := Y.obj) (1 : Fin (k + 4))
+    (by simp [Fin.lt_def])
+    (by simp [Fin.lt_def, Fin.val_last])
+    FY hFY_compat
+  let g'₀ : (Δ[k + 2] : SSet.{u}) ⟶ Y.obj := SSet.stdSimplex.δ (1 : Fin (k + 4)) ≫ σY
+  -- Step 3: Build `f'X : ∂Δ[k + 2] ⟶ X.obj`
+  let f'X_face : Fin (k + 3) → ((Δ[k + 1] : SSet.{u}) ⟶ X.obj) := fun j ↦
+    if h0 : j.val = 0 then
+      SSet.stdSimplex.σ (Fin.last k) ≫ SSet.stdSimplex.δ (0 : Fin (k + 2)) ≫
+        SSet.boundary.ι (0 : Fin (k + 3)) ≫ fX
+    else if h1 : j.val < k + 1 then
+      SSet.stdSimplex.σ (Fin.last k) ≫ SSet.stdSimplex.δ ⟨1, by omega⟩ ≫
+        SSet.boundary.ι ⟨j.val + 1, by omega⟩ ≫ fX
+    else if h2 : j.val = k + 1 then
+      SSet.boundary.ι (1 : Fin (k + 3)) ≫ fX
+    else
+      SSet.stdSimplex.δ (1 : Fin (k + 3)) ≫ sX
+  have hf'X_compat : ∀ (a b : Fin (k + 3)) (hab : a < b),
+      SSet.stdSimplex.δ (b.pred (Fin.ne_zero_of_lt hab)) ≫ f'X_face a =
+        SSet.stdSimplex.δ (a.castPred (Fin.ne_last_of_lt hab)) ≫ f'X_face b := by
+    intro a b hab
+    have hab_val : a.val < b.val := hab
+    dsimp only [f'X_face]
+    split_ifs with ha0 hb0 hb1 hb2 ha1 hb0' hb1' hb2' ha2 hb0'' hb1'' hb2''
+    · omega
+    · -- a = 0, 0 < b < k + 1 (so k ≥ 1)
+      cases k with
+      | zero => omega
+      | succ k' =>
+        rw [← Category.assoc (SSet.stdSimplex.δ (b.pred _)),
+          stdSimplex_δ_comp_σ_last_of_lt _ (by simp [Fin.val_pred]; omega),
+          ← Category.assoc (SSet.stdSimplex.δ (a.castPred _)),
+          stdSimplex_δ_comp_σ_last_of_lt _ (by simp [Fin.coe_castPred]; omega),
+          Category.assoc, Category.assoc]
+        congr 1
+        have hlt1 : (0 : Fin (k' + 4)) < ⟨b.val + 1, by omega⟩ :=
+          show 0 < b.val + 1 by omega
+        have ha0' : (⟨(a.castPred (Fin.ne_last_of_lt hab)).val, by
+            simp [Fin.coe_castPred]; omega⟩ : Fin (k' + 2)) = 0 := by
+          ext; simp [Fin.coe_castPred, ha0]
+        have h1 : SSet.stdSimplex.δ (0 : Fin (k' + 2)) ≫
+            SSet.stdSimplex.δ (⟨1, by omega⟩ : Fin (k' + 3)) =
+            SSet.stdSimplex.δ (0 : Fin (k' + 2)) ≫ SSet.stdSimplex.δ (0 : Fin (k' + 3)) :=
+          (stdSimplex_δ_comp_δ (0 : Fin (k' + 3)) (1 : Fin (k' + 3)) (by simp)).symm
+        have h0eq : (0 : Fin (k' + 4)).castPred (Fin.ne_last_of_lt hlt1) = 0 := by ext; simp
+        have hrhs : SSet.stdSimplex.δ (0 : Fin (k' + 3)) ≫
+              SSet.boundary.ι (⟨b.val + 1, by omega⟩ : Fin (k' + 4)) =
+            SSet.stdSimplex.δ ((⟨b.val + 1, by omega⟩ : Fin (k' + 4)).pred
+              (Fin.ne_zero_of_lt hlt1)) ≫ SSet.boundary.ι (0 : Fin (k' + 4)) := by
+          rw [← h0eq, ← boundary_ι_compat (0 : Fin (k' + 4)) ⟨b.val + 1, by omega⟩ hlt1]
+        rw [ha0', ← Category.assoc (SSet.stdSimplex.δ (0 : Fin (k' + 2))), h1, Category.assoc,
+          ← Category.assoc (SSet.stdSimplex.δ (0 : Fin (k' + 3)))
+            (SSet.boundary.ι ⟨b.val + 1, by omega⟩),
+          hrhs]
+        simp only [Category.assoc]
+        rw [← Category.assoc (SSet.stdSimplex.δ _),
+          ← Category.assoc (SSet.stdSimplex.δ (0 : Fin (k' + 2)))]
+        congr 1
+        have hlt2 : (0 : Fin (k' + 3)) < (⟨b.val + 1, by omega⟩ : Fin (k' + 4)).pred
+            (Fin.ne_zero_of_lt hlt1) :=
+          show 0 < b.val by omega
+        have h2 := stdSimplex_δ_comp_δ (0 : Fin (k' + 3))
+          ((⟨b.val + 1, by omega⟩ : Fin (k' + 4)).pred (Fin.ne_zero_of_lt hlt1)) hlt2
+        have hp1 : (⟨(b.pred (Fin.ne_zero_of_lt hab)).val, by
+            simp [Fin.val_pred]; omega⟩ : Fin (k' + 2)) =
+            ((⟨b.val + 1, by omega⟩ : Fin (k' + 4)).pred (Fin.ne_zero_of_lt hlt1)).pred
+              (Fin.ne_zero_of_lt hlt2) := by
+          ext; simp [Fin.val_pred]
+        have hp2 : (0 : Fin (k' + 3)).castPred (Fin.ne_last_of_lt hlt2) = 0 := by ext; simp
+        rw [hp1, ← hp2]
+        exact h2
+    · -- a = 0, b = k + 1
+      rw [← Category.assoc,
+        stdSimplex_δ_comp_σ_last_eq_id _ (by simp [Fin.val_pred]; omega), Category.id_comp]
+      have hlt : (0 : Fin (k + 3)) < 1 := by simp
+      have h := boundary_ι_compat (0 : Fin (k + 3)) 1 hlt
+      have hp1 : (0 : Fin (k + 2)) = (1 : Fin (k + 3)).pred (Fin.ne_zero_of_lt hlt) := by
+        ext; simp
+      have hp2 : a.castPred (Fin.ne_last_of_lt hab) =
+          (0 : Fin (k + 3)).castPred (Fin.ne_last_of_lt hlt) := by
+        ext; simp [ha0]
+      rw [hp1, hp2, ← Category.assoc, ← Category.assoc, h]
+    · -- a = 0, b = k + 2
+      rw [← Category.assoc,
+        stdSimplex_δ_comp_σ_last_eq_id _ (by simp [Fin.val_pred]; omega), Category.id_comp]
+      have hlt : (0 : Fin (k + 3)) < 1 := by simp
+      have h := stdSimplex_δ_comp_δ (0 : Fin (k + 3)) 1 hlt
+      rw [← Category.assoc (SSet.stdSimplex.δ (a.castPred _))]
+      have hca : a.castPred (Fin.ne_last_of_lt hab) =
+          (0 : Fin (k + 3)).castPred (Fin.ne_last_of_lt hlt) := by
+        ext; simp [ha0]
+      have hp1 : (1 : Fin (k + 3)).pred (Fin.ne_zero_of_lt hlt) = 0 := by ext; simp
+      rw [hca, ← h, Category.assoc, hsX 0 (by simp)]
+      rw [hp1]
+    · omega
+    · -- 0 < a < b < k + 1 (so k ≥ 2)
+      cases k with
+      | zero => omega
+      | succ k' =>
+        rw [← Category.assoc (SSet.stdSimplex.δ (b.pred _)),
+          stdSimplex_δ_comp_σ_last_of_lt _ (by simp [Fin.val_pred]; omega),
+          ← Category.assoc (SSet.stdSimplex.δ (a.castPred _)),
+          stdSimplex_δ_comp_σ_last_of_lt _ (by simp [Fin.coe_castPred]; omega),
+          Category.assoc, Category.assoc]
+        congr 1
+        have hlt_b : (⟨1, by omega⟩ : Fin (k' + 3)) < ⟨b.val, by omega⟩ :=
+          show 1 < b.val by omega
+        have hlt_ab : (⟨a.val + 1, by omega⟩ : Fin (k' + 4)) < ⟨b.val + 1, by omega⟩ :=
+          show a.val + 1 < b.val + 1 by omega
+        rw [← Category.assoc (SSet.stdSimplex.δ _),
+          ← Category.assoc (SSet.stdSimplex.δ (⟨(a.castPred _).val, _⟩ : Fin (k' + 2)))]
+        have hL : SSet.stdSimplex.δ
+              (⟨(b.pred (Fin.ne_zero_of_lt hab)).val, by simp [Fin.val_pred]; omega⟩ :
+                Fin (k' + 2)) ≫
+            SSet.stdSimplex.δ (⟨1, by omega⟩ : Fin (k' + 3)) =
+            SSet.stdSimplex.δ (⟨1, by omega⟩ : Fin (k' + 2)) ≫
+            SSet.stdSimplex.δ (⟨b.val, by omega⟩ : Fin (k' + 3)) := by
+          have h := stdSimplex_δ_comp_δ (⟨1, by omega⟩ : Fin (k' + 3)) ⟨b.val, by omega⟩ hlt_b
+          have hp1 : (⟨(b.pred (Fin.ne_zero_of_lt hab)).val, by simp [Fin.val_pred]; omega⟩ :
+              Fin (k' + 2)) = (⟨b.val, by omega⟩ : Fin (k' + 3)).pred (Fin.ne_zero_of_lt hlt_b) := by
+            ext; simp [Fin.val_pred]
+          have hp2 : (⟨1, by omega⟩ : Fin (k' + 2)) =
+              (⟨1, by omega⟩ : Fin (k' + 3)).castPred (Fin.ne_last_of_lt hlt_b) := by
+            ext; simp
+          rw [hp1, hp2]; exact h
+        rw [hL, Category.assoc, ← Category.assoc (SSet.stdSimplex.δ (⟨b.val, by omega⟩ : Fin (k' + 3)))]
+        have hbc := boundary_ι_compat (⟨a.val + 1, by omega⟩ : Fin (k' + 4)) ⟨b.val + 1, by omega⟩ hlt_ab
+        have hbp : (⟨b.val, by omega⟩ : Fin (k' + 3)) =
+            (⟨b.val + 1, by omega⟩ : Fin (k' + 4)).pred (Fin.ne_zero_of_lt hlt_ab) := by
+          ext; simp [Fin.val_pred]
+        rw [hbp, hbc]
+        simp only [Category.assoc]
+        rw [← Category.assoc (SSet.stdSimplex.δ (⟨1, by omega⟩ : Fin (k' + 2))),
+          ← Category.assoc (SSet.stdSimplex.δ (⟨(a.castPred (Fin.ne_last_of_lt hab)).val,
+            by simp [Fin.coe_castPred]; omega⟩ : Fin (k' + 2)))]
+        congr 1
+        have hlt1a : (⟨1, by omega⟩ : Fin (k' + 3)) < ⟨a.val + 1, by omega⟩ :=
+          show 1 < a.val + 1 by omega
+        have h := stdSimplex_δ_comp_δ (⟨1, by omega⟩ : Fin (k' + 3)) ⟨a.val + 1, by omega⟩ hlt1a
+        have hp1 : (⟨1, by omega⟩ : Fin (k' + 2)) =
+            (⟨1, by omega⟩ : Fin (k' + 3)).castPred (Fin.ne_last_of_lt hlt1a) := by
+          ext; simp
+        have hp2 : (⟨a.val + 1, by omega⟩ : Fin (k' + 4)).castPred (Fin.ne_last_of_lt hlt_ab) =
+            ⟨a.val + 1, by omega⟩ := by
+          ext; simp
+        have hp3 : (⟨(a.castPred (Fin.ne_last_of_lt hab)).val, by
+            simp [Fin.coe_castPred]; omega⟩ : Fin (k' + 2)) =
+            (⟨a.val + 1, by omega⟩ : Fin (k' + 3)).pred (Fin.ne_zero_of_lt hlt1a) := by
+          ext; simp [Fin.val_pred]
+        rw [hp1, hp2, hp3]; exact h.symm
+    · -- 0 < a < k + 1, b = k + 1
+      rw [← Category.assoc,
+        stdSimplex_δ_comp_σ_last_eq_id _ (by simp [Fin.val_pred]; omega), Category.id_comp]
+      have hlt : (1 : Fin (k + 3)) < ⟨a.val + 1, by omega⟩ := show 1 < a.val + 1 by omega
+      have h := boundary_ι_compat (1 : Fin (k + 3)) ⟨a.val + 1, by omega⟩ hlt
+      have hp1 : (⟨1, by omega⟩ : Fin (k + 2)) =
+          (1 : Fin (k + 3)).castPred (Fin.ne_last_of_lt hlt) := by ext; simp
+      have hp2 : a.castPred (Fin.ne_last_of_lt hab) =
+          (⟨a.val + 1, by omega⟩ : Fin (k + 3)).pred (Fin.ne_zero_of_lt hlt) := by
+        ext; simp [Fin.val_pred]
+      rw [hp1, hp2, ← Category.assoc, ← Category.assoc, h.symm]
+    · -- 0 < a < k + 1, b = k + 2
+      rw [← Category.assoc,
+        stdSimplex_δ_comp_σ_last_eq_id _ (by simp [Fin.val_pred]; omega), Category.id_comp]
+      have hlt : (1 : Fin (k + 3)) < ⟨a.val + 1, by omega⟩ := show 1 < a.val + 1 by omega
+      have h := stdSimplex_δ_comp_δ (1 : Fin (k + 3)) ⟨a.val + 1, by omega⟩ hlt
+      rw [← Category.assoc (SSet.stdSimplex.δ (a.castPred _))]
+      have hca : a.castPred (Fin.ne_last_of_lt hab) =
+          (⟨a.val + 1, by omega⟩ : Fin (k + 3)).pred (Fin.ne_zero_of_lt hlt) := by
+        ext; simp [Fin.coe_castPred, Fin.val_pred]
+      rw [hca, h, Category.assoc, hsX ⟨a.val + 1, by omega⟩ (by
+        intro heq; have := congrArg Fin.val heq; simp at this; omega)]
+      have hp1 : (⟨1, by omega⟩ : Fin (k + 2)) =
+          (1 : Fin (k + 3)).castPred (Fin.ne_last_of_lt hlt) := by ext; simp
+      rw [hp1]
+    · omega
+    · omega
+    · omega
+    · -- a = k + 1, b = k + 2
+      have hlt : (1 : Fin (k + 3)) < Fin.last (k + 2) := by simp [Fin.lt_def, Fin.val_last]
+      have h := stdSimplex_δ_comp_δ (1 : Fin (k + 3)) (Fin.last (k + 2)) hlt
+      rw [← Category.assoc (SSet.stdSimplex.δ (a.castPred _))]
+      have hca : a.castPred (Fin.ne_last_of_lt hab) =
+          (Fin.last (k + 2) : Fin (k + 3)).pred (Fin.ne_zero_of_lt hlt) := by
+        ext; simp [Fin.coe_castPred, Fin.val_pred, Fin.val_last]; omega
+      rw [hca, h, Category.assoc, hsX (Fin.last (k + 2)) (by
+        intro heq; have := congrArg Fin.val heq; simp [Fin.val_last] at this)]
+      have hb1 : b.pred (Fin.ne_zero_of_lt hab) =
+          (Fin.last (k + 2) : Fin (k + 3)).pred (Fin.ne_zero_of_lt hlt) := by
+        ext; simp [Fin.val_pred, Fin.val_last]; omega
+      rw [hb1, ← Category.assoc, boundary_ι_compat (1 : Fin (k + 3)) (Fin.last (k + 2)) hlt,
+        Category.assoc]
+    · omega
+    · omega
+    · omega
+    · omega
+  let f'X : (SSet.boundary.{u} (k + 2) : SSet.{u}) ⟶ X.obj :=
+    boundaryDesc f'X_face hf'X_compat
+  have hf'X_ι : ∀ j : Fin (k + 3), SSet.boundary.ι j ≫ f'X = f'X_face j :=
+    fun j ↦ boundaryDesc_ι f'X_face hf'X_compat j
+  have hcompat' : f'X ≫ F.hom = (SSet.boundary.{u} (k + 2)).ι ≫ g'₀ := by
+    apply SSet.boundary.hom_ext; intro j
+    rw [← Category.assoc, hf'X_ι j, ← Category.assoc, SSet.boundary.ι_ι]
+    dsimp only [g'₀, f'X_face]
+    split_ifs with h0 h1 h2
+    · -- j = 0
+      have hlt : (0 : Fin (k + 4)) < 1 := by simp [Fin.lt_def]
+      have h := stdSimplex_δ_comp_δ (0 : Fin (k + 4)) 1 hlt
+      have hj0 : j = (0 : Fin (k + 4)).castPred (Fin.ne_last_of_lt hlt) := by
+        ext; simp [Fin.coe_castPred, h0]
+      rw [hj0, ← Category.assoc _ (SSet.stdSimplex.δ (1 : Fin (k + 4))), ← h, Category.assoc _ _ σY,
+        hσY 0 (by simp)]
+      dsimp only [FY]
+      rw [dite_eq_left (by simp),
+        ← Category.assoc (SSet.stdSimplex.δ ((1 : Fin (k + 4)).pred (Fin.ne_zero_of_lt hlt))),
+        stdSimplex_δ_comp_σ_last_of_lt _ (by simp)]
+      simp only [Category.assoc]
+      rfl
+    · -- 0 < j < k + 1
+      have hlt : (1 : Fin (k + 4)) < ⟨j.val + 1, by omega⟩ := show 1 < j.val + 1 by omega
+      have h := stdSimplex_δ_comp_δ (1 : Fin (k + 4)) ⟨j.val + 1, by omega⟩ hlt
+      have hj : j = (⟨j.val + 1, by omega⟩ : Fin (k + 4)).pred (Fin.ne_zero_of_lt hlt) := by
+        ext; simp [Fin.val_pred]
+      have h_rhs : SSet.stdSimplex.δ j ≫ SSet.stdSimplex.δ (1 : Fin (k + 4)) =
+          SSet.stdSimplex.δ ((1 : Fin (k + 4)).castPred (Fin.ne_last_of_lt hlt)) ≫
+          SSet.stdSimplex.δ ⟨j.val + 1, by omega⟩ := by
+        exact (congrArg (fun x ↦ SSet.stdSimplex.δ x ≫ SSet.stdSimplex.δ (1 : Fin (k + 4))) hj).trans h
+      rw [← Category.assoc _ (SSet.stdSimplex.δ (1 : Fin (k + 4))), h_rhs, Category.assoc _ _ σY,
+        hσY ⟨j.val + 1, by omega⟩ (by
+          intro heq; have := congrArg Fin.val heq; simp at this; omega)]
+      dsimp only [FY]
+      rw [dite_eq_left (by simp; omega),
+        ← Category.assoc (SSet.stdSimplex.δ ((1 : Fin (k + 4)).castPred (Fin.ne_last_of_lt hlt))),
+        stdSimplex_δ_comp_σ_last_of_lt _ (by simp; omega)]
+      simp only [Category.assoc]
+      rfl
+    · -- j = k + 1
+      have hlt : (1 : Fin (k + 4)) < ⟨k + 2, by omega⟩ := show 1 < k + 2 by omega
+      have h := stdSimplex_δ_comp_δ (1 : Fin (k + 4)) ⟨k + 2, by omega⟩ hlt
+      have hj : j = (⟨k + 2, by omega⟩ : Fin (k + 4)).pred (Fin.ne_zero_of_lt hlt) := by
+        ext; simp [Fin.val_pred, h2]
+      rw [hj, ← Category.assoc _ (SSet.stdSimplex.δ (1 : Fin (k + 4))), h, Category.assoc _ _ σY,
+        hσY ⟨k + 2, by omega⟩ (by
+          intro heq; have := congrArg Fin.val heq; simp at this)]
+      dsimp only [FY]
+      rw [dite_eq_right (by simp), dite_eq_left (by simp), hg₀_face]
+      have h1 : (1 : Fin (k + 4)).castPred (Fin.ne_last_of_lt hlt) = 1 := by ext; simp
+      rw [h1, Category.assoc]
+    · -- j = k + 2
+      have hlt : (1 : Fin (k + 4)) < Fin.last (k + 3) := by simp [Fin.lt_def, Fin.val_last]
+      have h := stdSimplex_δ_comp_δ (1 : Fin (k + 4)) (Fin.last (k + 3)) hlt
+      have hj : j = (Fin.last (k + 3) : Fin (k + 4)).pred (Fin.ne_zero_of_lt hlt) := by
+        ext; simp [Fin.val_pred, Fin.val_last]; omega
+      rw [hj, ← Category.assoc _ (SSet.stdSimplex.δ (1 : Fin (k + 4))), h, Category.assoc _ _ σY,
+        hσY (Fin.last (k + 3)) (by
+          intro heq; have := congrArg Fin.val heq; simp [Fin.val_last] at this)]
+      dsimp only [FY]
+      rw [dite_eq_right (by simp [Fin.val_last]), dite_eq_right (by simp [Fin.val_last]),
+        ← Category.assoc]
+      have h1 : (1 : Fin (k + 4)).castPred (Fin.ne_last_of_lt hlt) = 1 := by ext; simp
+      rw [h1]
+  refine ⟨f'X, g'₀, hcompat', ?_, ?_⟩
+  · rw [hf'X_ι (0 : Fin (k + 3))]
+    dsimp only [f'X_face]
+    rw [dite_eq_left (by simp)]
+  · rintro ⟨l'X, K', hl'X_bd, hK'_0, hK'_1, hK'_bd⟩
+    have hl'X_face : ∀ j : Fin (k + 3), SSet.stdSimplex.δ j ≫ l'X = f'X_face j := by
+      intro j
+      rw [← SSet.boundary.ι_ι j, Category.assoc, hl'X_bd, hf'X_ι j]
+    have hK'_face : ∀ j : Fin (k + 3), SSet.stdSimplex.δ j ≫ K' =
+        constantInternalHomFamily (A := (Δ[1] : SSet.{u})) (f'X_face j ≫ F.hom) := by
+      intro j
+      rw [← SSet.boundary.ι_ι j, Category.assoc, hK'_bd, comp_constantInternalHomFamily',
+        ← Category.assoc, hf'X_ι j]
+    -- Step 4a: Fill Λ[k + 3, k + 2] in X to obtain `σX` and `lX := d_{k + 2} σX`
+    let mIdx : Fin (k + 4) := ⟨k + 2, by omega⟩
+    let GX : ∀ j : Fin (k + 4), j ≠ mIdx → ((Δ[k + 2] : SSet.{u}) ⟶ X.obj) :=
+      fun j _ ↦
+        if h1 : j.val = 1 then
+          l'X
+        else if h2 : j.val < k + 2 then
+          SSet.stdSimplex.σ (Fin.last (k + 1)) ≫ SSet.boundary.ι ⟨j.val, by omega⟩ ≫ fX
+        else
+          sX
+    have hGX_compat : ∀ (a b : Fin (k + 4)) (ha : a ≠ mIdx) (hb : b ≠ mIdx) (hab : a < b),
+        SSet.stdSimplex.δ (b.pred (Fin.ne_zero_of_lt hab)) ≫ GX a ha =
+          SSet.stdSimplex.δ (a.castPred (Fin.ne_last_of_lt hab)) ≫ GX b hb := by
+      intro a b ha hb hab
+      have hab_val : a.val < b.val := hab
+      have ha_nem : a.val ≠ k + 2 := fun h ↦ ha (Fin.ext h)
+      have hb_nem : b.val ≠ k + 2 := fun h ↦ hb (Fin.ext h)
+      dsimp only [GX]
+      split_ifs with ha1 hb1 hb2 ha2 hb1' hb2' ha2' hb1'' hb2''
+      · omega
+      · -- a = 1, 1 < b < k + 2
+        rw [hl'X_face (b.pred (Fin.ne_zero_of_lt hab))]
+        dsimp only [f'X_face]
+        rw [dite_eq_right (by simp [Fin.val_pred]; omega),
+          dite_eq_left (by simp [Fin.val_pred]; omega),
+          ← Category.assoc (SSet.stdSimplex.δ (a.castPred _)),
+          stdSimplex_δ_comp_σ_last_of_lt _ (by simp [Fin.coe_castPred, ha1]; omega),
+          Category.assoc]
+        have hp1 : (⟨(a.castPred (Fin.ne_last_of_lt hab)).val, by
+            simp [Fin.coe_castPred, ha1]⟩ : Fin (k + 2)) = ⟨1, by omega⟩ := by
+          ext; simp [ha1]
+        have hp2 : (⟨(b.pred (Fin.ne_zero_of_lt hab)).val + 1, by
+            simp [Fin.val_pred]; omega⟩ : Fin (k + 3)) = ⟨b.val, by omega⟩ := by
+          ext; simp [Fin.val_pred]; omega
+        rw [hp1, hp2]
+      · -- a = 1, b = k + 3
+        rw [hl'X_face (b.pred (Fin.ne_zero_of_lt hab))]
+        dsimp only [f'X_face]
+        rw [dite_eq_right (by simp [Fin.val_pred]; omega),
+          dite_eq_right (by simp [Fin.val_pred]; omega),
+          dite_eq_right (by simp [Fin.val_pred]; omega)]
+        have hp1 : a.castPred (Fin.ne_last_of_lt hab) = 1 := by ext; simp [ha1]
+        rw [hp1]
+      · -- a = 0, b = 1
+        rw [hl'X_face (a.castPred (Fin.ne_last_of_lt hab))]
+        dsimp only [f'X_face]
+        have ha_val0 : a.val = 0 := by omega
+        rw [dite_eq_left (by simp [Fin.coe_castPred, ha_val0]),
+          ← Category.assoc (SSet.stdSimplex.δ (b.pred _)),
+          stdSimplex_δ_comp_σ_last_of_lt _ (by simp [Fin.val_pred, hb1']),
+          Category.assoc]
+        have hbp : (⟨(b.pred (Fin.ne_zero_of_lt hab)).val, by simp [Fin.val_pred, hb1']⟩ :
+            Fin (k + 2)) = 0 := by
+          ext; simp [Fin.val_pred, hb1']
+        have ha0 : (⟨a.val, by omega⟩ : Fin (k + 3)) = 0 := by ext; exact ha_val0
+        rw [hbp, ha0]
+      · -- a < k + 2 (a ≠ 1), b < k + 2 (b ≠ 1)
+        rw [← Category.assoc (SSet.stdSimplex.δ (b.pred _)),
+          stdSimplex_δ_comp_σ_last_of_lt _ (by simp [Fin.val_pred]; omega),
+          ← Category.assoc (SSet.stdSimplex.δ (a.castPred _)),
+          stdSimplex_δ_comp_σ_last_of_lt _ (by simp [Fin.coe_castPred]; omega),
+          Category.assoc, Category.assoc]
+        congr 1
+        have hlt : (⟨a.val, by omega⟩ : Fin (k + 3)) < ⟨b.val, by omega⟩ := hab_val
+        have hpred :
+            (⟨(b.pred (Fin.ne_zero_of_lt hab)).val, by simp [Fin.val_pred]; omega⟩ : Fin (k + 2)) =
+            (⟨b.val, by omega⟩ : Fin (k + 3)).pred (Fin.ne_zero_of_lt hlt) := by
+          ext; simp [Fin.val_pred]
+        have hcast :
+            (⟨(a.castPred (Fin.ne_last_of_lt hab)).val, by simp [Fin.coe_castPred]; omega⟩ :
+              Fin (k + 2)) =
+            (⟨a.val, by omega⟩ : Fin (k + 3)).castPred (Fin.ne_last_of_lt hlt) := by
+          ext; simp [Fin.coe_castPred]
+        rw [hpred, hcast, ← Category.assoc, ← Category.assoc, boundary_ι_compat _ _ hlt]
+      · -- a < k + 2 (a ≠ 1), b = k + 3
+        rw [← Category.assoc,
+          stdSimplex_δ_comp_σ_last_eq_id _ (by simp [Fin.val_pred]; omega), Category.id_comp,
+          hsX (a.castPred (Fin.ne_last_of_lt hab)) (by
+            intro h; apply ha1
+            have := congrArg Fin.val h; simp [Fin.coe_castPred] at this; exact this)]
+        congr 1
+      · omega
+      · omega
+      · omega
+    obtain ⟨σX, hσX⟩ := fillInnerHorn' (n := k + 1) (Q := X.obj) mIdx
+      (by simp [mIdx, Fin.lt_def])
+      (by simp [mIdx, Fin.lt_def, Fin.val_last])
+      GX hGX_compat
+    let lX : (Δ[k + 2] : SSet.{u}) ⟶ X.obj := SSet.stdSimplex.δ mIdx ≫ σX
+    have hlX_bd : (SSet.boundary.{u} (k + 2)).ι ≫ lX = fX := by
+      apply SSet.boundary.hom_ext; intro j
+      rw [← Category.assoc, SSet.boundary.ι_ι]
+      dsimp only [lX]
+      by_cases hj : j.val < k + 2
+      · have hlt : (⟨j.val, by omega⟩ : Fin (k + 4)) < mIdx := by simp [mIdx, Fin.lt_def, hj]
+        have h := stdSimplex_δ_comp_δ (⟨j.val, by omega⟩ : Fin (k + 4)) mIdx hlt
+        have hj_eq : j = (⟨j.val, by omega⟩ : Fin (k + 4)).castPred (Fin.ne_last_of_lt hlt) := by
+          ext; simp [Fin.coe_castPred]
+        rw [hj_eq, ← Category.assoc, ← h, Category.assoc,
+          hσX ⟨j.val, by omega⟩ (by intro heq; have := congrArg Fin.val heq; simp [mIdx] at this; omega)]
+        dsimp only [GX]
+        by_cases hj1 : j.val = 1
+        · rw [dite_eq_left hj1, hl'X_face]
+          dsimp only [f'X_face]
+          rw [dite_eq_right (by simp [mIdx, Fin.val_pred]),
+            dite_eq_right (by simp [mIdx, Fin.val_pred]),
+            dite_eq_left (by simp [mIdx, Fin.val_pred])]
+          have h1 : (⟨j.val, by omega⟩ : Fin (k + 4)).castPred (Fin.ne_last_of_lt hlt) = 1 := by
+            ext; simp [hj1]
+          rw [h1]
+        · rw [dite_eq_right hj1, dite_eq_left hj, ← Category.assoc,
+            stdSimplex_δ_comp_σ_last_eq_id _ (by simp [mIdx, Fin.val_pred]), Category.id_comp]
+          have h1 : (⟨j.val, by omega⟩ : Fin (k + 4)).castPred (Fin.ne_last_of_lt hlt) =
+              ⟨j.val, by omega⟩ := by ext; simp
+          rw [h1]
+      · -- j = k + 2
+        have hlt : mIdx < Fin.last (k + 3) := by simp [mIdx, Fin.lt_def, Fin.val_last]
+        have h := stdSimplex_δ_comp_δ mIdx (Fin.last (k + 3)) hlt
+        have hj_eq : j = (Fin.last (k + 3) : Fin (k + 4)).pred (Fin.ne_zero_of_lt hlt) := by
+          ext; simp [Fin.val_pred, Fin.val_last]; omega
+        rw [hj_eq, ← Category.assoc, h, Category.assoc,
+          hσX (Fin.last (k + 3)) (by intro heq; have := congrArg Fin.val heq; simp [mIdx, Fin.val_last] at this)]
+        dsimp only [GX]
+        rw [dite_eq_right (by simp [Fin.val_last]), dite_eq_right (by simp [Fin.val_last]),
+          hsX _ (by intro heq; have := congrArg Fin.val heq; simp [mIdx, Fin.coe_castPred] at this)]
+        have hlast : mIdx.castPred (Fin.ne_last_of_lt hlt) =
+            (Fin.last (k + 3) : Fin (k + 4)).pred (Fin.ne_zero_of_lt hlt) := by
+          ext; simp [mIdx, Fin.val_pred, Fin.val_last]
+        rw [hlast]
+    -- Step 4b: Fill Λ[k + 3, k + 2] in `ihom Δ[1] Y` over `internalHomEdgeEvalPair Y`
+    let H_face : ∀ j : Fin (k + 4), j ≠ mIdx →
+        ((Δ[k + 2] : SSet.{u}) ⟶ (ihom (Δ[1] : SSet.{u})).obj Y.obj) :=
+      fun j hj ↦
+        if h1 : j.val = 1 then
+          K'
+        else
+          constantInternalHomFamily (A := (Δ[1] : SSet.{u})) (GX j hj ≫ F.hom)
+    have hH_compat : ∀ (a b : Fin (k + 4)) (ha : a ≠ mIdx) (hb : b ≠ mIdx) (hab : a < b),
+        SSet.stdSimplex.δ (b.pred (Fin.ne_zero_of_lt hab)) ≫ H_face a ha =
+          SSet.stdSimplex.δ (a.castPred (Fin.ne_last_of_lt hab)) ≫ H_face b hb := by
+      intro a b ha hb hab
+      have hGX := hGX_compat a b ha hb hab
+      dsimp only [H_face]
+      split_ifs with ha1 hb1 hb1'
+      · omega
+      · rw [hK'_face, comp_constantInternalHomFamily', ← Category.assoc]
+        congr 1
+        have h1 : f'X_face (b.pred (Fin.ne_zero_of_lt hab)) =
+            SSet.stdSimplex.δ (b.pred (Fin.ne_zero_of_lt hab)) ≫ GX a ha := by
+          dsimp only [GX]; rw [dite_eq_left ha1, hl'X_face]
+        rw [h1, hGX]
+      · rw [hK'_face, comp_constantInternalHomFamily', ← Category.assoc]
+        congr 1
+        have h1 : f'X_face (a.castPred (Fin.ne_last_of_lt hab)) =
+            SSet.stdSimplex.δ (a.castPred (Fin.ne_last_of_lt hab)) ≫ GX b hb := by
+          dsimp only [GX]; rw [dite_eq_left hb1', hl'X_face]
+        rw [h1, hGX]
+      · rw [comp_constantInternalHomFamily', comp_constantInternalHomFamily',
+          ← Category.assoc, ← Category.assoc, hGX]
+    let basePair : (Δ[k + 3] : SSet.{u}) ⟶ Y.obj ⊗ Y.obj :=
+      CartesianMonoidalCategory.lift (σX ≫ F.hom) σY
+    have hH_over : ∀ (j : Fin (k + 4)) (hj : j ≠ mIdx),
+        H_face j hj ≫ internalHomEdgeEvalPair Y.obj = SSet.stdSimplex.δ j ≫ basePair := by
+      intro j hj
+      apply CartesianMonoidalCategory.hom_ext
+      · simp only [internalHomEdgeEvalPair, basePair, Category.assoc,
+          CartesianMonoidalCategory.lift_fst]
+        dsimp only [H_face]
+        split_ifs with hj1
+        · rw [hK'_0, ← Category.assoc, hσX j hj]
+          dsimp only [GX]; rw [dite_eq_left hj1]
+        · rw [constantInternalHomFamily_eval₀', ← Category.assoc, hσX j hj]
+      · simp only [internalHomEdgeEvalPair, basePair, Category.assoc,
+          CartesianMonoidalCategory.lift_snd]
+        dsimp only [H_face]
+        split_ifs with hj1
+        · rw [hK'_1]
+          dsimp only [g'₀]
+          have hj1' : j = 1 := Fin.ext hj1
+          rw [hj1']
+        · rw [constantInternalHomFamily_eval₁', hσY j (fun h ↦ hj1 (congrArg Fin.val h))]
+          dsimp only [GX, FY]
+          rw [dite_eq_right hj1]
+          split_ifs with hj2 hj3
+          · rw [Category.assoc, Category.assoc]
+          · exfalso; exact hj (Fin.ext hj3)
+          · rfl
+    obtain ⟨σH, hσH_over, hσH_face⟩ := fillInnerHornOver (internalHomEdgeEvalPair Y.obj)
+      (n := k + 1) mIdx
+      (by simp [mIdx, Fin.lt_def])
+      (by simp [mIdx, Fin.lt_def, Fin.val_last])
+      H_face hH_compat basePair hH_over
+    let K : (Δ[k + 2] : SSet.{u}) ⟶ (ihom (Δ[1] : SSet.{u})).obj Y.obj :=
+      SSet.stdSimplex.δ mIdx ≫ σH
+    refine ⟨lX, K, hlX_bd, ?_, ?_, ?_⟩
+    · -- `K ≫ eval₀ = lX ≫ F.hom`
+      dsimp only [K, lX]
+      have h0 : σH ≫ internalHomEdgeEval₀ Y.obj = σX ≫ F.hom := by
+        have := congrArg (· ≫ CartesianMonoidalCategory.fst Y.obj Y.obj) hσH_over
+        simpa only [internalHomEdgeEvalPair, basePair, Category.assoc,
+          CartesianMonoidalCategory.lift_fst] using this
+      rw [Category.assoc, h0, Category.assoc]
+    · -- `K ≫ eval₁ = g₀`
+      dsimp only [K]
+      have h1 : σH ≫ internalHomEdgeEval₁ Y.obj = σY := by
+        have := congrArg (· ≫ CartesianMonoidalCategory.snd Y.obj Y.obj) hσH_over
+        simpa only [internalHomEdgeEvalPair, basePair, Category.assoc,
+          CartesianMonoidalCategory.lift_snd] using this
+      rw [Category.assoc, h1, hσY mIdx (by intro h; have := congrArg Fin.val h; simp [mIdx] at this)]
+      dsimp only [FY]
+      rw [dite_eq_right (by simp [mIdx]), dite_eq_left (by simp [mIdx])]
+    · -- `(∂Δ[k + 2]).ι ≫ K = constantInternalHomFamily (fX ≫ F.hom)`
+      apply SSet.boundary.hom_ext; intro j
+      rw [← Category.assoc, SSet.boundary.ι_ι, comp_constantInternalHomFamily', ← Category.assoc]
+      by_cases hj : j.val < k + 2
+      · have hlt : (⟨j.val, by omega⟩ : Fin (k + 4)) < mIdx := by simp [mIdx, Fin.lt_def, hj]
+        have h := stdSimplex_δ_comp_δ (⟨j.val, by omega⟩ : Fin (k + 4)) mIdx hlt
+        have hj_eq : j = (⟨j.val, by omega⟩ : Fin (k + 4)).castPred (Fin.ne_last_of_lt hlt) := by
+          ext; simp [Fin.coe_castPred]
+        rw [hj_eq, ← h, Category.assoc,
+          hσH_face ⟨j.val, by omega⟩
+            (by intro heq; have := congrArg Fin.val heq; simp [mIdx] at this; omega)]
+        dsimp only [H_face]
+        by_cases hj1 : j.val = 1
+        · rw [dite_eq_left hj1, hK'_face]
+          dsimp only [f'X_face]
+          rw [dite_eq_right (by simp [mIdx, Fin.val_pred]),
+            dite_eq_right (by simp [mIdx, Fin.val_pred]),
+            dite_eq_left (by simp [mIdx, Fin.val_pred])]
+          have h1 : (⟨j.val, by omega⟩ : Fin (k + 4)).castPred (Fin.ne_last_of_lt hlt) = 1 := by
+            ext; simp [hj1]
+          rw [h1, Category.assoc]
+        · rw [dite_eq_right hj1, comp_constantInternalHomFamily']
+          dsimp only [GX]
+          rw [dite_eq_right hj1, dite_eq_left hj, ← Category.assoc, ← Category.assoc,
+            stdSimplex_δ_comp_σ_last_eq_id _ (by simp [mIdx, Fin.val_pred]), Category.id_comp,
+            Category.assoc]
+          have h1 : (⟨j.val, by omega⟩ : Fin (k + 4)).castPred (Fin.ne_last_of_lt hlt) =
+              ⟨j.val, by omega⟩ := by ext; simp
+          rw [h1]
+      · -- j = k + 2
+        have hlt : mIdx < Fin.last (k + 3) := by simp [mIdx, Fin.lt_def, Fin.val_last]
+        have h := stdSimplex_δ_comp_δ mIdx (Fin.last (k + 3)) hlt
+        have hj_eq : j = (Fin.last (k + 3) : Fin (k + 4)).pred (Fin.ne_zero_of_lt hlt) := by
+          ext; simp [Fin.val_pred, Fin.val_last]; omega
+        rw [hj_eq, h, Category.assoc,
+          hσH_face (Fin.last (k + 3))
+            (by intro heq; have := congrArg Fin.val heq; simp [mIdx, Fin.val_last] at this)]
+        dsimp only [H_face, GX]
+        rw [dite_eq_right (by simp [Fin.val_last]), dite_eq_right (by simp [Fin.val_last]),
+          dite_eq_right (by simp [Fin.val_last]), comp_constantInternalHomFamily', ← Category.assoc,
+          hsX _ (by intro heq; have := congrArg Fin.val heq; simp [mIdx, Fin.coe_castPred] at this)]
+        have hlast : mIdx.castPred (Fin.ne_last_of_lt hlt) =
+            (Fin.last (k + 3) : Fin (k + 4)).pred (Fin.ne_zero_of_lt hlt) := by
+          ext; simp [mIdx, Fin.val_pred, Fin.val_last]
+        rw [hlast, Category.assoc]
+
+/-- One step of the pinching endomorphism on `⦋k + 1⦌`: `i ↦ min (i + 1) (k + 1)`. -/
+private def pinchStepHom (k : ℕ) : (⦋k + 1⦌ : SimplexCategory) ⟶ ⦋k + 1⦌ :=
+  SimplexCategory.σ (Fin.last k) ≫ SimplexCategory.δ (0 : Fin (k + 2))
+
+private lemma pinchStepHom_val (k : ℕ) (i : Fin (k + 2)) :
+    ((pinchStepHom k).toOrderHom i).val = min (i.val + 1) (k + 1) := by
+  change ((0 : Fin (k + 2)).succAbove ((Fin.last k).predAbove i)).val = min (i.val + 1) (k + 1)
+  rw [Fin.succAbove_zero, Fin.val_succ]
+  by_cases hi : i.val ≤ k
+  · have h1 : ¬ (Fin.last k).castSucc < i := by
+      simp only [Fin.lt_def, Fin.val_castSucc, Fin.val_last]; omega
+    simp only [Fin.predAbove, h1, ↓reduceDIte, Fin.coe_castPred]
+    omega
+  · have h1 : (Fin.last k).castSucc < i := by
+      simp only [Fin.lt_def, Fin.val_castSucc, Fin.val_last]; omega
+    simp only [Fin.predAbove, h1, ↓reduceDIte, Fin.val_pred]
+    omega
+
+/-- `r`-fold iterate of `pinchStepHom k`, sending `i ↦ min (i + r) (k + 1)`. -/
+private def pinchIterHom (k : ℕ) : ℕ → ((⦋k + 1⦌ : SimplexCategory) ⟶ ⦋k + 1⦌)
+  | 0 => 𝟙 ⦋k + 1⦌
+  | r + 1 => pinchStepHom k ≫ pinchIterHom k r
+
+private lemma pinchIterHom_val (k r : ℕ) (i : Fin (k + 2)) :
+    ((pinchIterHom k r).toOrderHom i).val = min (i.val + r) (k + 1) := by
+  induction r generalizing i with
+  | zero =>
+    change i.val = min (i.val + 0) (k + 1)
+    omega
+  | succ r ih =>
+    change ((pinchIterHom k r).toOrderHom ((pinchStepHom k).toOrderHom i)).val = _
+    rw [ih, pinchStepHom_val]
+    omega
+
+private lemma pinchIterHom_full (k : ℕ) :
+    pinchIterHom k (k + 1) =
+      SimplexCategory.const ⦋k + 1⦌ ⦋0⦌ 0 ≫ SimplexCategory.const ⦋0⦌ ⦋k + 1⦌ (Fin.last (k + 1)) := by
+  ext i
+  rw [pinchIterHom_val]
+  change min (i.val + (k + 1)) (k + 1) = (Fin.last (k + 1)).val
+  simp only [Fin.val_last]
+  omega
+
+/-- Relative homotopy lifting in every dimension `k + 2` (`m ≥ 2`) under
+`EndpointFiberLocalEquivalenceInput F hX hY`. -/
+theorem relativeHomotopyLift_ge_two
+    {X Y : SSet.QCat.{u}} (F : X ⟶ Y)
+    (hX : ∀ x y : X.obj _⦋0⦌, SSet.Quasicategory (endpointFiber X.obj x y))
+    (hY : ∀ x y : Y.obj _⦋0⦌, SSet.Quasicategory (endpointFiber Y.obj x y))
+    (hlocal : EndpointFiberLocalEquivalenceInput F hX hY) (k : ℕ) :
+    RelativeHomotopyLiftAt F (k + 2) := by
+  have hpinch : ∀ (d : ℕ), d ≤ k + 1 →
+      ∀ (fX : (SSet.boundary.{u} (k + 2) : SSet.{u}) ⟶ X.obj)
+        (g₀ : (Δ[k + 2] : SSet.{u}) ⟶ Y.obj),
+        fX ≫ F.hom = (SSet.boundary.{u} (k + 2)).ι ≫ g₀ →
+        (∃ u : (Δ[k + 1] : SSet.{u}) ⟶ X.obj,
+          SSet.boundary.ι (0 : Fin (k + 3)) ≫ fX =
+            SSet.stdSimplex.map (pinchIterHom k (k + 1 - d)) ≫ u) →
+        ∃ (lX : (Δ[k + 2] : SSet.{u}) ⟶ X.obj)
+          (K : (Δ[k + 2] : SSet.{u}) ⟶ (ihom (Δ[1] : SSet.{u})).obj Y.obj),
+          (SSet.boundary.{u} (k + 2)).ι ≫ lX = fX ∧
+          K ≫ internalHomEdgeEval₀ Y.obj = lX ≫ F.hom ∧
+          K ≫ internalHomEdgeEval₁ Y.obj = g₀ ∧
+          (SSet.boundary.{u} (k + 2)).ι ≫ K =
+            constantInternalHomFamily (A := (Δ[1] : SSet.{u})) (fX ≫ F.hom) := by
+    intro d
+    induction d with
+    | zero =>
+      intro _ fX g₀ hcompat ⟨u, hu⟩
+      simp only [Nat.sub_zero, pinchIterHom_full, SSet.stdSimplex.map_comp, Category.assoc] at hu
+      let x_last : X.obj _⦋0⦌ := SSet.yonedaEquiv
+        (SSet.stdSimplex.map (SimplexCategory.const ⦋0⦌ ⦋k + 1⦌ (Fin.last (k + 1))) ≫ u)
+      have hd0 : SSet.boundary.ι (0 : Fin (k + 3)) ≫ fX = SSet.const x_last := by
+        rw [hu]
+        apply NatTrans.ext; funext U; apply ConcreteCategory.hom_ext; intro z
+        have hz : (SSet.stdSimplex.map (SimplexCategory.const ⦋k + 1⦌ ⦋0⦌ 0)).app U z =
+            (Δ[0] : SSet.{u}).map (SimplexCategory.const U.unop ⦋0⦌ 0).op
+              (SSet.stdSimplex.objEquiv.symm (𝟙 ⦋0⦌)) := by
+          apply SSet.stdSimplex.ext; intro i
+          exact (Fin.eq_zero _).trans (Fin.eq_zero _).symm
+        change (SSet.stdSimplex.map (SimplexCategory.const ⦋0⦌ ⦋k + 1⦌ (Fin.last (k + 1))) ≫ u).app U
+            ((SSet.stdSimplex.map (SimplexCategory.const ⦋k + 1⦌ ⦋0⦌ 0)).app U z) =
+          X.obj.map (SimplexCategory.const U.unop ⦋0⦌ 0).op x_last
+        rw [hz, NatTrans.naturality_apply]
+        rfl
+      exact relativeHomotopyLift_of_d0_const F hX hY hlocal k fX g₀ hcompat x_last hd0
+    | succ d ih =>
+      intro hd fX g₀ hcompat ⟨u, hu⟩
+      obtain ⟨f'X, g'₀, hcompat', hd0', hback⟩ := relativeHomotopyLift_pinch_step F k fX g₀ hcompat
+      apply hback
+      apply ih (by omega) f'X g'₀ hcompat'
+      refine ⟨u, ?_⟩
+      rw [hd0', hu]
+      have hsub : k + 1 - d = (k + 1 - (d + 1)) + 1 := by omega
+      rw [hsub]
+      change (SSet.stdSimplex.map (SimplexCategory.σ (Fin.last k)) ≫
+          SSet.stdSimplex.map (SimplexCategory.δ (0 : Fin (k + 2)))) ≫
+          SSet.stdSimplex.map (pinchIterHom k (k + 1 - (d + 1))) ≫ u =
+        SSet.stdSimplex.map (pinchStepHom k ≫ pinchIterHom k (k + 1 - (d + 1))) ≫ u
+      rw [← SSet.stdSimplex.map_comp, ← Category.assoc, ← SSet.stdSimplex.map_comp]
+      rfl
+  intro fX g₀ hcompat
+  exact hpinch (k + 1) le_rfl fX g₀ hcompat
+    ⟨SSet.boundary.ι (0 : Fin (k + 3)) ≫ fX, by
+      simp [pinchIterHom]⟩
+
+/-- Relative homotopy lifting in every dimension `n + 3` (`m ≥ 3`) under
+`EndpointFiberLocalEquivalenceInput F hX hY`. -/
+theorem relativeHomotopyLift_ge_three
+    {X Y : SSet.QCat.{u}} (F : X ⟶ Y)
+    (hX : ∀ x y : X.obj _⦋0⦌, SSet.Quasicategory (endpointFiber X.obj x y))
+    (hY : ∀ x y : Y.obj _⦋0⦌, SSet.Quasicategory (endpointFiber Y.obj x y))
+    (hlocal : EndpointFiberLocalEquivalenceInput F hX hY) (n : ℕ) :
+    RelativeHomotopyLiftAt F (n + 3) :=
+  relativeHomotopyLift_ge_two F hX hY hlocal (n + 1)
+
+/-! ## Section 5: Unconditional `EndpointFiberRecognitionContract` -/
+
+/-- Unconditional positive-dimensional boundary lifting for `counitMappingCylinderProj F`
+under `EndpointFiberLocalEquivalenceInput F hX hY`. -/
+theorem endpointFiberMappingCylinderPosBoundaryLiftContract :
+    EndpointFiberMappingCylinderPosBoundaryLiftContract.{u} :=
+  endpointFiberMappingCylinderPosBoundaryLiftContract_of_dimThreeRelativeHomotopyLift
+    (fun F hX hY hlocal n ↦ relativeHomotopyLift_ge_three F hX hY hlocal n)
+
+/-- Unconditional `EndpointFiberRecognitionContract`: a functor `F : X ⟶ Y` between
+quasicategories that is essentially surjective on objects and induces bicategorical equivalences
+on all endpoint fibers `endpointFiber X x y ⟶ endpointFiber Y (F x) (F y)` is a bicategorical
+equivalence. -/
+theorem endpointFiberRecognitionContract :
+    EndpointFiberRecognitionContract.{u} :=
+  endpointFiberRecognitionContract_of_posBoundaryLifts
+    endpointFiberMappingCylinderPosBoundaryLiftContract
+
 end LeanLCAExactChallenge.Infinity
