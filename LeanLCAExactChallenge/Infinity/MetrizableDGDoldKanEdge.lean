@@ -121,8 +121,9 @@ theorem doldKanGammaOneSimplex_delta_zero (T : ChainComplex (ModuleCat.{0} ℤ) 
       ((AlgebraicTopology.DoldKan.Γ₀.splitting T).ι 0).hom
         (x + (T.d 1 0).hom h) := by
   dsimp [doldKanGammaOneSimplex]
-  erw [map_add]
-  erw [map_add]
+  change ((AlgebraicTopology.DoldKan.Γ₀.obj T).δ 0).hom _ =
+    ((AlgebraicTopology.DoldKan.Γ₀.splitting T).ι 0).hom _
+  rw [map_add, map_add]
   apply congrArg₂ (· + ·)
   · have hcat := SimplicialObject.δ_comp_σ_self'
         (X := AlgebraicTopology.DoldKan.Γ₀.obj T)
@@ -148,7 +149,8 @@ theorem doldKanGammaOneSimplex_delta_one (T : ChainComplex (ModuleCat.{0} ℤ) �
         (doldKanGammaOneSimplex T x h) =
       ((AlgebraicTopology.DoldKan.Γ₀.splitting T).ι 0).hom x := by
   dsimp [doldKanGammaOneSimplex]
-  erw [map_add]
+  change ((AlgebraicTopology.DoldKan.Γ₀.obj T).δ 1).hom _ = _
+  rw [map_add]
   have hx :
       ((AlgebraicTopology.DoldKan.Γ₀.obj T).δ 1).hom
           (((AlgebraicTopology.DoldKan.Γ₀.obj T).σ 0).hom

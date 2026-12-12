@@ -256,8 +256,9 @@ theorem internalHomPointwiseEquivalenceContract :
       _ = a := transposeInternalHom_transpose a
   have hrestriction : equivalenceIntervalRestriction FT = e.edge := by
     have h := congrArg SSet.yonedaEquiv hFTrestrict
-    simpa only [equivalenceIntervalRestriction, equivalenceIntervalInclusion,
-      SSet.Edge.map_edge, SSet.yonedaEquiv_comp, a, Equiv.apply_symm_apply] using h
+    simp only [equivalenceIntervalInclusion, SSet.yonedaEquiv_comp, a,
+      Equiv.apply_symm_apply] at h
+    exact h
   have he' : EdgeIsEquivalence (SSet.Edge.mk' e.edge) := by
     rw [← hrestriction]
     exact equivalenceIntervalRestriction_isEquivalence FT

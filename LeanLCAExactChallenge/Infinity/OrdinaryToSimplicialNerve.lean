@@ -154,7 +154,8 @@ def ordinaryNerveToSimplicialNerve :
         (show i.as.down ⟶ j.as.down from
           homOfLE (uliftFin_down_mono hij)) =
       (homOfLE (uliftFin_down_mono hij') :
-        (φ i.as).down ⟶ (φ j.as).down) := Subsingleton.elim _ _
+        (φ i.as).down ⟶ (φ j.as).down) := by
+      rfl
     rw [hmap]
     congr
 
@@ -187,7 +188,7 @@ lemma ordinaryNerveToSimplicialNerve_map
     (thickeningVertex j) = _
   unfold coherentMapOfChain
   dsimp only [thickeningVertex]
-  rw [dif_pos (show (ULift.up i : ULift.{v} _) ≤ ULift.up j from h)]
+  erw [dif_pos (show (ULift.up i : ULift.{v} _) ≤ ULift.up j from h)]
   congr
 
 lemma ordinaryNerveToSimplicialNerve_edge

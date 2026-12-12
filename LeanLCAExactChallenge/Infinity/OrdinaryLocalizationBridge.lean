@@ -21,6 +21,7 @@ it requires a verified compatibility theorem between the two homotopy-category p
 -/
 
 set_option autoImplicit false
+set_option backward.isDefEq.respectTransparency false
 
 noncomputable section
 
@@ -396,7 +397,7 @@ theorem internalHomReflectionPre_precomp_naturality
   calc
     _ = (MonoidalClosed.pre (nerveAdjunction.unit.app X ≫
         nerveFunctor.map (SSet.hoFunctor.map f))).app (nerveFunctor.obj E) := by
-      simpa only [NatTrans.comp_app] using h₁.symm
+      exact h₁.symm
     _ = (MonoidalClosed.pre (f ≫ nerveAdjunction.unit.app L)).app
         (nerveFunctor.obj E) := by rw [hu]
     _ = _ := by simpa only [NatTrans.comp_app] using h₂
@@ -431,8 +432,8 @@ theorem internalHomToNerveYonedaEquiv_precomp
       SSet.hoFunctor.map (f ▷ Z) ≫
         internalHomToNerveYonedaEquiv Z L E g := by
   dsimp [internalHomToNerveYonedaEquiv, internalHomPrecomp]
-  rw [MonoidalClosed.homEquiv_symm_apply_eq, MonoidalClosed.uncurry_pre_app]
-  rw [MonoidalClosed.homEquiv_symm_apply_eq]
+  erw [MonoidalClosed.homEquiv_symm_apply_eq, MonoidalClosed.uncurry_pre_app]
+  erw [MonoidalClosed.homEquiv_symm_apply_eq]
   exact nerveAdjunction.homEquiv_naturality_left_symm
     (f ▷ Z) (MonoidalClosed.uncurry g)
 
@@ -473,8 +474,8 @@ theorem internalHomToNerveYonedaEquiv_postcomp
         internalHomToNerveYonedaEquiv Z
           (nerveFunctor.obj (SSet.hoFunctor.obj L)) E f := by
   dsimp [internalHomToNerveYonedaEquiv, internalHomReflectionPre]
-  rw [MonoidalClosed.homEquiv_symm_apply_eq, MonoidalClosed.uncurry_pre_app]
-  rw [MonoidalClosed.homEquiv_symm_apply_eq]
+  erw [MonoidalClosed.homEquiv_symm_apply_eq, MonoidalClosed.uncurry_pre_app]
+  erw [MonoidalClosed.homEquiv_symm_apply_eq]
   exact nerveAdjunction.homEquiv_naturality_left_symm
     (nerveAdjunction.unit.app L ▷ Z) (MonoidalClosed.uncurry f)
 
@@ -504,7 +505,7 @@ theorem internalHomReflectionPre_yoneda_bijective
     apply (internalHomToNerveYonedaEquiv Z L E).injective
     rw [internalHomToNerveYonedaEquiv_postcomp]
     dsimp [f]
-    rw [Equiv.apply_symm_apply, IsIso.hom_inv_id_assoc]
+    erw [Equiv.apply_symm_apply, IsIso.hom_inv_id_assoc]
 
 /-- Reflection-unit precomposition is an isomorphism of simplicial internal Homs into a
 categorical nerve. -/
@@ -538,7 +539,6 @@ theorem internalHomNerveIso_vertex_map (L : SSet.{u}) (E : Cat.{u, u})
         (Opposite.op ⦋0⦌) (CategoryTheory.nerveEquiv.symm F)) by rfl]
   rw [internalHomVertexMap_reflectionPre]
   rw [nerveInternalHomIso_vertex_map]
-  rfl
 
 set_option backward.isDefEq.respectTransparency false in
 /-- Reflecting a simplicial set, applying a functor, and then using the nerve-reflection
@@ -948,14 +948,14 @@ theorem internalHomToNerveYonedaEquiv_nerve_precomp
         internalHomToNerveYonedaEquiv Z (nerveFunctor.obj D) E
           (g ≫ (nerveInternalHomIso D E).hom) := by
   dsimp [internalHomToNerveYonedaEquiv, nerveInternalHomIso]
-  rw [MonoidalClosed.homEquiv_symm_apply_eq]
-  rw [MonoidalClosed.homEquiv_symm_apply_eq]
+  erw [MonoidalClosed.homEquiv_symm_apply_eq]
+  erw [MonoidalClosed.homEquiv_symm_apply_eq]
   have hn := congrArg (fun q => q.natTrans.app E)
     (CategoryTheory.expComparison_whiskerLeft nerveFunctor f)
   dsimp [TwoSquare.whiskerBottom, TwoSquare.whiskerTop] at hn
-  simp only [Functor.whiskerLeft_app, Functor.whiskerRight_app] at hn
-  rw [cat_monoidalClosed_pre_eq_whiskeringLeft C D E f] at hn
-  rw [← hn]
+  try simp only [Functor.whiskerLeft_app, Functor.whiskerRight_app] at hn
+  erw [cat_monoidalClosed_pre_eq_whiskeringLeft C D E f] at hn
+  erw [← hn]
   rw [← Category.assoc]
   rw [MonoidalClosed.uncurry_pre_app]
   exact nerveAdjunction.homEquiv_naturality_left_symm
@@ -975,8 +975,8 @@ theorem nerveInternalHomIso_precomp_naturality
   have hn := congrArg (fun q => q.natTrans.app E)
     (CategoryTheory.expComparison_whiskerLeft nerveFunctor f)
   dsimp [TwoSquare.whiskerBottom, TwoSquare.whiskerTop] at hn
-  simp only [Functor.whiskerLeft_app, Functor.whiskerRight_app] at hn
-  rw [cat_monoidalClosed_pre_eq_whiskeringLeft C D E f] at hn
+  try simp only [Functor.whiskerLeft_app, Functor.whiskerRight_app] at hn
+  erw [cat_monoidalClosed_pre_eq_whiskeringLeft C D E f] at hn
   exact hn.symm
 
 set_option backward.isDefEq.respectTransparency false in
@@ -1372,10 +1372,10 @@ private theorem mappingLocalizationOrdinaryComparison_comp_inclusion
       homotopyPrecomp ell.hom (nerveFunctor.obj E) := by
   have hd := congrArg SSet.hoFunctor.map
     (mappingLocalizationAtCategoricalNerve h E).comparison_comp_inclusion
-  convert congrArg Cat.Hom.toFunctor hd using 2 <;>
-    simp [mappingLocalizationOrdinaryComparisonFactor,
-      categoricalNerveQCat, homotopyPrecomp, SSet.hoFunctor.map_comp,
-      Cat.Hom.comp_toFunctor] ; rfl
+  have hd' := congrArg Cat.Hom.toFunctor hd
+  rw [Functor.map_comp] at hd'
+  simpa [mappingLocalizationOrdinaryComparisonFactor,
+    categoricalNerveQCat, homotopyPrecomp, Cat.Hom.comp_toFunctor] using hd'
 
 private noncomputable def mappingLocalizationOrdinaryComparisonCompInclusionIso
     {A L : SSet.QCat.{u}} {W : EdgeMarking A.obj} {ell : A ⟶ L}

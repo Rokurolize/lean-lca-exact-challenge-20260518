@@ -30,7 +30,7 @@ open CategoryTheory
 open CategoryTheory.Limits
 open Topology
 
-variable {C : Type u} [Category.{v} C] [Preadditive C] [QuillenExactCategory C]
+variable {C : Type u} [Category.{v} C] [Preadditive C] [HasFiniteBiproducts C] [QuillenExactCategory C]
 
 /-- A one-fold extension of `X` by `Y`, represented by a conflation
 `0 ⟶ Y ⟶ middle ⟶ X ⟶ 0`. -/
@@ -3544,7 +3544,7 @@ theorem positiveYonedaExt_mk_add {X Y : C} {n : ℕ}
 The `Ext¹` class represented by a strict short exact sequence of metrizable
 LCA groups, using the canonical exact-category structure.
 -/
-def ofStrictShortExact {X Y M : MetrizableLCA.{u}} (i : Y ⟶ M) (p : M ⟶ X)
+noncomputable def ofStrictShortExact {X Y M : MetrizableLCA.{u}} (i : Y ⟶ M) (p : M ⟶ X)
     (zero : i ≫ p = 0)
     (h : MetrizableLCA.strictShortExact (ShortComplex.mk i p zero)) :
     YonedaExt (C := MetrizableLCA.{u}) X Y 1 :=
@@ -7547,6 +7547,2830 @@ end LeftProduct
 
 end YonedaExt
 
+/-!
+## General Exact-Category Ext¹ Model, Additive Inverses, Bifunctoriality, and Long Exact Sequences
+-/
+
+namespace ShortExactExtension
+
+variable {C : Type u} [Category.{v} C] [Preadditive C] [HasFiniteBiproducts C]
+  [QuillenExactCategory C]
+
+section GeneralExact
+
+local instance : HasBinaryBiproducts C := hasBinaryBiproducts_of_finite_biproducts C
+
+/-- Any section of the deflation of a one-fold extension produces a full splitting. -/
+noncomputable def splittingOfSection {X Y : C} (e : ShortExactExtension X Y)
+    (s : X ⟶ e.middle) (hs : s ≫ e.p = 𝟙 X) : e.shortComplex.Splitting := by
+  let hlim := Classical.choice (QuillenExactCategory.isKernel_of_conflation e.conflation)
+  have hmono : Mono e.i := QuillenExactCategory.mono_of_conflation e.conflation
+  have hker : (𝟙 e.middle - e.p ≫ s) ≫ e.p = 0 := by
+    rw [Preadditive.sub_comp, Category.id_comp, Category.assoc, hs, Category.comp_id, sub_self]
+  let r : e.middle ⟶ Y := hlim.lift (KernelFork.ofι (𝟙 e.middle - e.p ≫ s) hker)
+  have hr : r ≫ e.i = 𝟙 e.middle - e.p ≫ s :=
+    hlim.fac (KernelFork.ofι (𝟙 e.middle - e.p ≫ s) hker) WalkingParallelPair.zero
+  have hfr : e.i ≫ r = 𝟙 Y := by
+    rw [← cancel_mono e.i, Category.assoc, hr, Preadditive.comp_sub, Category.comp_id,
+      ← Category.assoc, e.zero, zero_comp, sub_zero, Category.id_comp]
+  exact
+    { r := r
+      s := s
+      f_r := hfr
+      s_g := hs
+      id := by
+        change r ≫ e.i + e.p ≫ s = 𝟙 e.middle
+        rw [hr, sub_add_cancel] }
+
+/-- Any retraction of the inflation of a one-fold extension produces a full splitting. -/
+noncomputable def splittingOfRetraction {X Y : C} (e : ShortExactExtension X Y)
+    (r : e.middle ⟶ Y) (hr : e.i ≫ r = 𝟙 Y) : e.shortComplex.Splitting := by
+  let hcolim := Classical.choice (QuillenExactCategory.isCokernel_of_conflation e.conflation)
+  have hepi : Epi e.p := QuillenExactCategory.epi_of_conflation e.conflation
+  have hcoker : e.i ≫ (𝟙 e.middle - r ≫ e.i) = 0 := by
+    rw [Preadditive.comp_sub, Category.comp_id, ← Category.assoc, hr, Category.id_comp, sub_self]
+  let s : X ⟶ e.middle := hcolim.desc (CokernelCofork.ofπ (𝟙 e.middle - r ≫ e.i) hcoker)
+  have hs : e.p ≫ s = 𝟙 e.middle - r ≫ e.i :=
+    hcolim.fac (CokernelCofork.ofπ (𝟙 e.middle - r ≫ e.i) hcoker) WalkingParallelPair.one
+  have hsg : s ≫ e.p = 𝟙 X := by
+    rw [← cancel_epi e.p, ← Category.assoc, hs, Preadditive.sub_comp, Category.id_comp,
+      Category.assoc, e.zero, comp_zero, sub_zero, Category.comp_id]
+  exact
+    { r := r
+      s := s
+      f_r := hr
+      s_g := hsg
+      id := by
+        change r ≫ e.i + e.p ≫ s = 𝟙 e.middle
+        rw [hs, add_sub_cancel] }
+
+/-- Short Five Lemma for one-fold extensions with fixed endpoints in any Quillen exact category:
+any middle morphism commuting with `i` and `p` is an isomorphism. -/
+noncomputable def isoOfHom {X Y : C} {e₁ e₂ : ShortExactExtension X Y}
+    (f : e₁.middle ⟶ e₂.middle) (hi : e₁.i ≫ f = e₂.i) (hp : f ≫ e₂.p = e₁.p) :
+    Iso e₁ e₂ := by
+  haveI : HasPullback e₁.p e₂.p :=
+    QuillenExactCategory.hasPullback_of_deflation e₂.conflation e₁.p
+  let P := pullback e₁.p e₂.p
+  let π₁ : P ⟶ e₁.middle := pullback.fst e₁.p e₂.p
+  let π₂ : P ⟶ e₂.middle := pullback.snd e₁.p e₂.p
+  let k₁ : Y ⟶ P := pullback.lift e₁.i 0 (by simp [e₁.zero])
+  let k₂ : Y ⟶ P := pullback.lift 0 e₂.i (by simp [e₂.zero])
+  let s : e₁.middle ⟶ P := pullback.lift (𝟙 e₁.middle) f (by simp [hp])
+  have hk₁_π₁ : k₁ ≫ π₁ = e₁.i := pullback.lift_fst _ _ _
+  have hk₁_π₂ : k₁ ≫ π₂ = 0 := pullback.lift_snd _ _ _
+  have hk₂_π₁ : k₂ ≫ π₁ = 0 := pullback.lift_fst _ _ _
+  have hk₂_π₂ : k₂ ≫ π₂ = e₂.i := pullback.lift_snd _ _ _
+  have hs_π₁ : s ≫ π₁ = 𝟙 e₁.middle := pullback.lift_fst _ _ _
+  have hs_π₂ : s ≫ π₂ = f := pullback.lift_snd _ _ _
+  let hlim₁ := Classical.choice (QuillenExactCategory.isKernel_of_conflation e₁.conflation)
+  let hlim₂ := Classical.choice (QuillenExactCategory.isKernel_of_conflation e₂.conflation)
+  have hmono₁ : Mono e₁.i := QuillenExactCategory.mono_of_conflation e₁.conflation
+  have hmono₂ : Mono e₂.i := QuillenExactCategory.mono_of_conflation e₂.conflation
+  -- `k₂` is a kernel of `π₁`
+  have hk₂_isKernel : IsLimit (KernelFork.ofι k₂ hk₂_π₁) := by
+    refine KernelFork.IsLimit.ofι k₂ hk₂_π₁ (fun {T} t ht => ?_) ?_ ?_
+    · have ht₂ : (t ≫ π₂) ≫ e₂.p = 0 := by
+        rw [Category.assoc, ← pullback.condition, ← Category.assoc, ht, zero_comp]
+      exact hlim₂.lift (KernelFork.ofι (t ≫ π₂) ht₂)
+    · intro T t ht
+      have ht₂ : (t ≫ π₂) ≫ e₂.p = 0 := by
+        rw [Category.assoc, ← pullback.condition, ← Category.assoc, ht, zero_comp]
+      apply pullback.hom_ext
+      · rw [Category.assoc, hk₂_π₁, comp_zero, ht]
+      · rw [Category.assoc, hk₂_π₂]
+        exact hlim₂.fac (KernelFork.ofι (t ≫ π₂) ht₂) WalkingParallelPair.zero
+    · intro T t ht m hm
+      rw [← cancel_mono e₂.i]
+      have ht₂ : (t ≫ π₂) ≫ e₂.p = 0 := by
+        rw [Category.assoc, ← pullback.condition, ← Category.assoc, ht, zero_comp]
+      calc
+        m ≫ e₂.i = m ≫ (k₂ ≫ π₂) := by rw [hk₂_π₂]
+        _ = (m ≫ k₂) ≫ π₂ := by rw [Category.assoc]
+        _ = t ≫ π₂ := by rw [hm]
+        _ = hlim₂.lift (KernelFork.ofι (t ≫ π₂) ht₂) ≫ e₂.i :=
+            (hlim₂.fac (KernelFork.ofι (t ≫ π₂) ht₂) WalkingParallelPair.zero).symm
+  have hmonok₂ : Mono k₂ := mono_of_isLimit_fork hk₂_isKernel
+  -- `k₁` is a kernel of `π₂`
+  have hk₁_isKernel : IsLimit (KernelFork.ofι k₁ hk₁_π₂) := by
+    refine KernelFork.IsLimit.ofι k₁ hk₁_π₂ (fun {T} t ht => ?_) ?_ ?_
+    · have ht₁ : (t ≫ π₁) ≫ e₁.p = 0 := by
+        rw [Category.assoc, pullback.condition, ← Category.assoc, ht, zero_comp]
+      exact hlim₁.lift (KernelFork.ofι (t ≫ π₁) ht₁)
+    · intro T t ht
+      have ht₁ : (t ≫ π₁) ≫ e₁.p = 0 := by
+        rw [Category.assoc, pullback.condition, ← Category.assoc, ht, zero_comp]
+      apply pullback.hom_ext
+      · rw [Category.assoc, hk₁_π₁]
+        exact hlim₁.fac (KernelFork.ofι (t ≫ π₁) ht₁) WalkingParallelPair.zero
+      · rw [Category.assoc, hk₁_π₂, comp_zero, ht]
+    · intro T t ht m hm
+      rw [← cancel_mono e₁.i]
+      have ht₁ : (t ≫ π₁) ≫ e₁.p = 0 := by
+        rw [Category.assoc, pullback.condition, ← Category.assoc, ht, zero_comp]
+      calc
+        m ≫ e₁.i = m ≫ (k₁ ≫ π₁) := by rw [hk₁_π₁]
+        _ = (m ≫ k₁) ≫ π₁ := by rw [Category.assoc]
+        _ = t ≫ π₁ := by rw [hm]
+        _ = hlim₁.lift (KernelFork.ofι (t ≫ π₁) ht₁) ≫ e₁.i :=
+            (hlim₁.fac (KernelFork.ofι (t ≫ π₁) ht₁) WalkingParallelPair.zero).symm
+  -- `π₂` is a deflation, hence a cokernel of its kernel `k₁`
+  have hπ₂_defl : QuillenExactCategory.deflation π₂ :=
+    QuillenExactCategory.isPullback_deflation (IsPullback.of_hasPullback e₁.p e₂.p).flip
+      e₁.deflation_p
+  have hπ₂_isCokernel_nonempty : Nonempty (IsColimit (CokernelCofork.ofπ π₂ hk₁_π₂)) := by
+    rcases hπ₂_defl with ⟨W, g, hg_zero, hW_conf⟩
+    obtain ⟨hW_ker⟩ := QuillenExactCategory.isKernel_of_conflation hW_conf
+    obtain ⟨hW_coker⟩ := QuillenExactCategory.isCokernel_of_conflation hW_conf
+    let isoWY : W ≅ Y := IsLimit.conePointUniqueUpToIso hW_ker hk₁_isKernel
+    have hisoWY : isoWY.hom ≫ k₁ = g := by
+      simpa [isoWY] using
+        IsLimit.conePointUniqueUpToIso_hom_comp hW_ker hk₁_isKernel WalkingParallelPair.zero
+    refine ⟨CokernelCofork.IsColimit.ofπ π₂ hk₁_π₂ (fun {T} t ht => ?_) ?_ ?_⟩
+    · have hgt : g ≫ t = 0 := by rw [← hisoWY, Category.assoc, ht, comp_zero]
+      exact hW_coker.desc (CokernelCofork.ofπ t hgt)
+    · intro T t ht
+      have hgt : g ≫ t = 0 := by rw [← hisoWY, Category.assoc, ht, comp_zero]
+      exact hW_coker.fac (CokernelCofork.ofπ t hgt) WalkingParallelPair.one
+    · intro T t ht m hm
+      have hgt : g ≫ t = 0 := by rw [← hisoWY, Category.assoc, ht, comp_zero]
+      have hepiW : Epi π₂ := QuillenExactCategory.epi_of_conflation hW_conf
+      rw [← cancel_epi π₂, hm]
+      exact (hW_coker.fac (CokernelCofork.ofπ t hgt) WalkingParallelPair.one).symm
+  let hπ₂_isCokernel := Classical.choice hπ₂_isCokernel_nonempty
+  -- Splitting retraction `r : P ⟶ Y` for `k₂`
+  have h_id_sub : (𝟙 P - π₁ ≫ s) ≫ π₁ = 0 := by
+    rw [Preadditive.sub_comp, Category.id_comp, Category.assoc, hs_π₁, Category.comp_id, sub_self]
+  let r : P ⟶ Y := hk₂_isKernel.lift (KernelFork.ofι (𝟙 P - π₁ ≫ s) h_id_sub)
+  have hr_k₂ : r ≫ k₂ = 𝟙 P - π₁ ≫ s :=
+    hk₂_isKernel.fac (KernelFork.ofι (𝟙 P - π₁ ≫ s) h_id_sub) WalkingParallelPair.zero
+  have hk₂_r : k₂ ≫ r = 𝟙 Y := by
+    rw [← cancel_mono k₂, Category.assoc, hr_k₂, Preadditive.comp_sub, Category.comp_id,
+      ← Category.assoc, hk₂_π₁, zero_comp, sub_zero, Category.id_comp]
+  have hs_r : s ≫ r = 0 := by
+    rw [← cancel_mono k₂, Category.assoc, hr_k₂, Preadditive.comp_sub, Category.comp_id,
+      ← Category.assoc, hs_π₁, Category.id_comp, sub_self, zero_comp]
+  have htotal : r ≫ k₂ + π₁ ≫ s = 𝟙 P := by rw [hr_k₂, sub_add_cancel]
+  have he₁s : e₁.i ≫ s = k₁ + k₂ := by
+    apply pullback.hom_ext
+    · rw [Category.assoc, hs_π₁, Category.comp_id, Preadditive.add_comp, hk₁_π₁, hk₂_π₁, add_zero]
+    · rw [Category.assoc, hs_π₂, hi, Preadditive.add_comp, hk₁_π₂, hk₂_π₂, zero_add]
+  have hk₁_r : k₁ ≫ r = -𝟙 Y := by
+    rw [← cancel_mono k₂, Category.assoc, hr_k₂, Preadditive.comp_sub, Category.comp_id,
+      ← Category.assoc, hk₁_π₁, he₁s, Preadditive.neg_comp, Category.id_comp]
+    abel
+  -- `q := r ≫ e₁.i + π₁ : P ⟶ e₁.middle` is also a cokernel of `k₁`, with `q ≫ f = π₂`
+  let q : P ⟶ e₁.middle := r ≫ e₁.i + π₁
+  have hk₁_q : k₁ ≫ q = 0 := by
+    dsimp [q]
+    rw [Preadditive.comp_add, ← Category.assoc, hk₁_r, Preadditive.neg_comp, Category.id_comp,
+      hk₁_π₁, neg_add_cancel]
+  have hs_q : s ≫ q = 𝟙 e₁.middle := by
+    dsimp [q]
+    rw [Preadditive.comp_add, ← Category.assoc, hs_r, zero_comp, zero_add, hs_π₁]
+  have hk₂_q : k₂ ≫ q = e₁.i := by
+    dsimp [q]
+    rw [Preadditive.comp_add, ← Category.assoc, hk₂_r, Category.id_comp, hk₂_π₁, add_zero]
+  have hP_ext : ∀ {T : C} (α β : P ⟶ T), k₂ ≫ α = k₂ ≫ β → s ≫ α = s ≫ β → α = β := by
+    intro T α β h1 h2
+    calc
+      α = (r ≫ k₂ + π₁ ≫ s) ≫ α := by rw [htotal, Category.id_comp]
+      _ = r ≫ (k₂ ≫ α) + π₁ ≫ (s ≫ α) := by simp [Preadditive.add_comp, Category.assoc]
+      _ = r ≫ (k₂ ≫ β) + π₁ ≫ (s ≫ β) := by rw [h1, h2]
+      _ = (r ≫ k₂ + π₁ ≫ s) ≫ β := by simp [Preadditive.add_comp, Category.assoc]
+      _ = β := by rw [htotal, Category.id_comp]
+  have hq_f : q ≫ f = π₂ := by
+    apply hP_ext
+    · rw [← Category.assoc, hk₂_q, hi, hk₂_π₂]
+    · rw [← Category.assoc, hs_q, Category.id_comp, hs_π₂]
+  have hq_isCokernel : IsColimit (CokernelCofork.ofπ q hk₁_q) := by
+    refine CokernelCofork.IsColimit.ofπ q hk₁_q (fun {T} t _ => s ≫ t) ?_ ?_
+    · intro T t ht
+      apply hP_ext
+      · rw [← Category.assoc, hk₂_q, ← Category.assoc, he₁s, Preadditive.add_comp, ht, zero_add]
+      · rw [← Category.assoc, hs_q, Category.id_comp]
+    · intro T t _ m hm
+      rw [← hm, ← Category.assoc, hs_q, Category.id_comp]
+  let eIso : e₁.middle ≅ e₂.middle :=
+    IsColimit.coconePointUniqueUpToIso hq_isCokernel hπ₂_isCokernel
+  have heIso_hom : eIso.hom = f := by
+    have h1 : q ≫ eIso.hom = π₂ := by
+      simpa [eIso] using
+        IsColimit.comp_coconePointUniqueUpToIso_hom hq_isCokernel hπ₂_isCokernel
+          WalkingParallelPair.one
+    have hepi_q : Epi q := epi_of_isColimit_cofork hq_isCokernel
+    rw [← cancel_epi q, h1, hq_f]
+  exact
+    { middleIso := eIso
+      i_hom := by rw [heIso_hom, hi]
+      hom_p := by rw [heIso_hom, hp] }
+
+/-- The canonical split one-fold extension `0 ⟶ Y ⟶ Y ⊞ X ⟶ X ⟶ 0`. -/
+noncomputable def splitExt (X Y : C) : ShortExactExtension X Y :=
+  { middle := Y ⊞ X
+    i := biprod.inl
+    p := biprod.snd
+    zero := biprod.inl_snd
+    conflation := QuillenExactCategory.conflation_biproduct Y X }
+
+@[simp] lemma splitExt_i (X Y : C) : (splitExt X Y).i = biprod.inl := rfl
+@[simp] lemma splitExt_p (X Y : C) : (splitExt X Y).p = biprod.snd := rfl
+
+/-- The canonical splitting of `splitExt X Y`. -/
+noncomputable def splitExt_splitting (X Y : C) : (splitExt X Y).shortComplex.Splitting := by
+  exact
+    { r := biprod.fst
+      s := biprod.inr
+      f_r := biprod.inl_fst
+      s_g := biprod.inr_snd
+      id := biprod.total }
+
+/-- Every split one-fold extension is isomorphic to `splitExt X Y`. -/
+noncomputable def isoSplitExtOfSplitting {X Y : C} (e : ShortExactExtension X Y)
+    (s : e.shortComplex.Splitting) : Iso e (splitExt X Y) := by
+  exact isoOfHom (biprod.lift s.r e.p)
+    (by
+      apply biprod.hom_ext
+      · rw [Category.assoc, biprod.lift_fst]
+        change e.i ≫ s.r = biprod.inl ≫ biprod.fst
+        rw [show e.i ≫ s.r = 𝟙 Y from s.f_r, biprod.inl_fst]
+      · rw [Category.assoc, biprod.lift_snd]
+        change e.i ≫ e.p = biprod.inl ≫ biprod.snd
+        rw [e.zero, biprod.inl_snd])
+    (by simp [splitExt])
+
+/-- Canonical pullback of a one-fold extension along any morphism `a : X' ⟶ X` in any
+Quillen exact category. -/
+noncomputable def pullback {X X' Y : C} (e : ShortExactExtension X Y) (a : X' ⟶ X) :
+    ShortExactExtension X' Y := by
+  haveI : HasPullback a e.p := QuillenExactCategory.hasPullback_of_deflation e.conflation a
+  let i' : Y ⟶ Limits.pullback a e.p := Limits.pullback.lift 0 e.i (by simp [e.zero])
+  have hi'_p : i' ≫ Limits.pullback.fst a e.p = 0 := Limits.pullback.lift_fst _ _ _
+  have hi'_snd : i' ≫ Limits.pullback.snd a e.p = e.i := Limits.pullback.lift_snd _ _ _
+  have hconf : QuillenExactCategory.Conflation (ShortComplex.mk i' (Limits.pullback.fst a e.p) hi'_p) := by
+    obtain ⟨hlim⟩ := QuillenExactCategory.isKernel_of_conflation e.conflation
+    have hmono : Mono e.i := QuillenExactCategory.mono_of_conflation e.conflation
+    have hi'_isKernel : IsLimit (KernelFork.ofι i' hi'_p) := by
+      refine KernelFork.IsLimit.ofι i' hi'_p (fun {T} t ht => ?_) ?_ ?_
+      · have ht₂ : (t ≫ Limits.pullback.snd a e.p) ≫ e.p = 0 := by
+          rw [Category.assoc, ← Limits.pullback.condition, ← Category.assoc, ht, zero_comp]
+        exact hlim.lift (KernelFork.ofι (t ≫ Limits.pullback.snd a e.p) ht₂)
+      · intro T t ht
+        have ht₂ : (t ≫ Limits.pullback.snd a e.p) ≫ e.p = 0 := by
+          rw [Category.assoc, ← Limits.pullback.condition, ← Category.assoc, ht, zero_comp]
+        apply Limits.pullback.hom_ext
+        · rw [Category.assoc, hi'_p, comp_zero, ht]
+        · rw [Category.assoc, hi'_snd]
+          exact hlim.fac (KernelFork.ofι (t ≫ Limits.pullback.snd a e.p) ht₂)
+            WalkingParallelPair.zero
+      · intro T t ht m hm
+        have ht₂ : (t ≫ Limits.pullback.snd a e.p) ≫ e.p = 0 := by
+          rw [Category.assoc, ← Limits.pullback.condition, ← Category.assoc, ht, zero_comp]
+        rw [← cancel_mono e.i]
+        calc
+          m ≫ e.i = m ≫ (i' ≫ Limits.pullback.snd a e.p) := by rw [hi'_snd]
+          _ = (m ≫ i') ≫ Limits.pullback.snd a e.p := by rw [Category.assoc]
+          _ = t ≫ Limits.pullback.snd a e.p := by rw [hm]
+          _ = hlim.lift (KernelFork.ofι (t ≫ Limits.pullback.snd a e.p) ht₂) ≫ e.i :=
+              (hlim.fac (KernelFork.ofι (t ≫ Limits.pullback.snd a e.p) ht₂)
+                WalkingParallelPair.zero).symm
+    rcases QuillenExactCategory.pullback_deflation e.conflation a with ⟨W, f, hf_zero, hW_conf⟩
+    obtain ⟨hW_ker⟩ := QuillenExactCategory.isKernel_of_conflation hW_conf
+    let isoWY : W ≅ Y := IsLimit.conePointUniqueUpToIso hW_ker hi'_isKernel
+    have hisoWY : isoWY.hom ≫ i' = f := by
+      simpa [isoWY] using
+        IsLimit.conePointUniqueUpToIso_hom_comp hW_ker hi'_isKernel WalkingParallelPair.zero
+    refine QuillenExactCategory.conflation_iso_transport ?_ hW_conf
+    exact ShortComplex.isoMk isoWY (CategoryTheory.Iso.refl _) (CategoryTheory.Iso.refl _)
+      (by simpa using hisoWY) (by simp)
+  exact
+    { middle := Limits.pullback a e.p
+      i := i'
+      p := Limits.pullback.fst a e.p
+      zero := hi'_p
+      conflation := hconf }
+
+/-- Diagrammatic witness for the canonical pullback of a one-fold extension. -/
+noncomputable def pullbackData {X X' Y : C} (e : ShortExactExtension X Y) (a : X' ⟶ X) :
+    PullbackData e a (e.pullback a) := by
+  haveI : HasPullback a e.p := QuillenExactCategory.hasPullback_of_deflation e.conflation a
+  exact
+    { middleMap := Limits.pullback.snd a e.p
+      i_map := Limits.pullback.lift_snd _ _ _
+      map_p := Limits.pullback.condition.symm
+      isPullback := by
+        simpa [ShortExactExtension.pullback] using (IsPullback.of_hasPullback a e.p).flip }
+
+/-- Canonical pushout of a one-fold extension along any morphism `a : Y ⟶ Y'` in any
+Quillen exact category. -/
+noncomputable def pushout {X Y Y' : C} (e : ShortExactExtension X Y) (a : Y ⟶ Y') :
+    ShortExactExtension X Y' := by
+  haveI : HasPushout e.i a := QuillenExactCategory.hasPushout_of_inflation e.conflation a
+  let p' : Limits.pushout e.i a ⟶ X := Limits.pushout.desc e.p 0 (by simp [e.zero])
+  have hi'_p : Limits.pushout.inr e.i a ≫ p' = 0 := Limits.pushout.inr_desc _ _ _
+  have hinl_p : Limits.pushout.inl e.i a ≫ p' = e.p := Limits.pushout.inl_desc _ _ _
+  have hconf : QuillenExactCategory.Conflation (ShortComplex.mk (Limits.pushout.inr e.i a) p' hi'_p) := by
+    obtain ⟨hcolim⟩ := QuillenExactCategory.isCokernel_of_conflation e.conflation
+    have hepi : Epi e.p := QuillenExactCategory.epi_of_conflation e.conflation
+    have hp'_isCokernel : IsColimit (CokernelCofork.ofπ p' hi'_p) := by
+      refine CokernelCofork.IsColimit.ofπ p' hi'_p (fun {T} t ht => ?_) ?_ ?_
+      · have ht₁ : e.i ≫ (Limits.pushout.inl e.i a ≫ t) = 0 := by
+          rw [← Category.assoc, Limits.pushout.condition, Category.assoc, ht, comp_zero]
+        exact hcolim.desc (CokernelCofork.ofπ (Limits.pushout.inl e.i a ≫ t) ht₁)
+      · intro T t ht
+        have ht₁ : e.i ≫ (Limits.pushout.inl e.i a ≫ t) = 0 := by
+          rw [← Category.assoc, Limits.pushout.condition, Category.assoc, ht, comp_zero]
+        apply Limits.pushout.hom_ext
+        · rw [← Category.assoc, hinl_p]
+          exact hcolim.fac (CokernelCofork.ofπ (Limits.pushout.inl e.i a ≫ t) ht₁)
+            WalkingParallelPair.one
+        · rw [← Category.assoc, hi'_p, zero_comp, ht]
+      · intro T t ht m hm
+        have ht₁ : e.i ≫ (Limits.pushout.inl e.i a ≫ t) = 0 := by
+          rw [← Category.assoc, Limits.pushout.condition, Category.assoc, ht, comp_zero]
+        rw [← cancel_epi e.p]
+        calc
+          e.p ≫ m = (Limits.pushout.inl e.i a ≫ p') ≫ m := by rw [hinl_p]
+          _ = Limits.pushout.inl e.i a ≫ (p' ≫ m) := by rw [Category.assoc]
+          _ = Limits.pushout.inl e.i a ≫ t := by rw [hm]
+          _ = e.p ≫ hcolim.desc (CokernelCofork.ofπ (Limits.pushout.inl e.i a ≫ t) ht₁) :=
+              (hcolim.fac (CokernelCofork.ofπ (Limits.pushout.inl e.i a ≫ t) ht₁)
+                WalkingParallelPair.one).symm
+    rcases QuillenExactCategory.pushout_inflation e.conflation a with ⟨Z, g, hg_zero, hZ_conf⟩
+    obtain ⟨hZ_coker⟩ := QuillenExactCategory.isCokernel_of_conflation hZ_conf
+    let isoZX : Z ≅ X := IsColimit.coconePointUniqueUpToIso hZ_coker hp'_isCokernel
+    have hisoZX : g ≫ isoZX.hom = p' := by
+      simpa [isoZX] using
+        IsColimit.comp_coconePointUniqueUpToIso_hom hZ_coker hp'_isCokernel WalkingParallelPair.one
+    refine QuillenExactCategory.conflation_iso_transport ?_ hZ_conf
+    exact ShortComplex.isoMk (CategoryTheory.Iso.refl _) (CategoryTheory.Iso.refl _) isoZX
+      (by simp) (by simpa using hisoZX.symm)
+  exact
+    { middle := Limits.pushout e.i a
+      i := Limits.pushout.inr e.i a
+      p := p'
+      zero := hi'_p
+      conflation := hconf }
+
+/-- Diagrammatic witness for the canonical pushout of a one-fold extension. -/
+noncomputable def pushoutData {X Y Y' : C} (e : ShortExactExtension X Y) (a : Y ⟶ Y') :
+    PushoutData e a (e.pushout a) := by
+  haveI : HasPushout e.i a := QuillenExactCategory.hasPushout_of_inflation e.conflation a
+  exact
+    { middleMap := Limits.pushout.inl e.i a
+      i_map := Limits.pushout.condition.symm
+      map_p := Limits.pushout.inl_desc _ _ _
+      isPushout := by
+        simpa [ShortExactExtension.pushout] using IsPushout.of_hasPushout e.i a }
+
+/-- Direct sum (binary biproduct) of two one-fold extensions in any Quillen exact category. -/
+noncomputable def biprod {X₁ Y₁ X₂ Y₂ : C}
+    (e₁ : ShortExactExtension X₁ Y₁) (e₂ : ShortExactExtension X₂ Y₂) :
+    ShortExactExtension (X₁ ⊞ X₂) (Y₁ ⊞ Y₂) := by
+  have hzero : Limits.biprod.map e₁.i e₂.i ≫ Limits.biprod.map e₁.p e₂.p = 0 := by
+    apply Limits.biprod.hom_ext'
+    · rw [← Category.assoc, Limits.biprod.inl_map, Category.assoc, Limits.biprod.inl_map,
+        ← Category.assoc, e₁.zero, zero_comp, comp_zero]
+    · rw [← Category.assoc, Limits.biprod.inr_map, Category.assoc, Limits.biprod.inr_map,
+        ← Category.assoc, e₂.zero, zero_comp, comp_zero]
+  have hconf : QuillenExactCategory.Conflation
+      (ShortComplex.mk (Limits.biprod.map e₁.i e₂.i) (Limits.biprod.map e₁.p e₂.p) hzero) := by
+    have hpo₁ : IsPushout e₁.i (Limits.biprod.inl : Y₁ ⟶ Y₁ ⊞ Y₂)
+        (Limits.biprod.inl : e₁.middle ⟶ e₁.middle ⊞ Y₂)
+        (Limits.biprod.map e₁.i (𝟙 Y₂)) := by
+      refine IsPushout.of_isColimit (PushoutCocone.IsColimit.mk
+        (Limits.biprod.inl_map e₁.i (𝟙 Y₂)).symm
+        (fun s => Limits.biprod.desc s.inl (Limits.biprod.inr ≫ s.inr))
+        (fun s => Limits.biprod.inl_desc _ _)
+        (fun s => by
+          apply Limits.biprod.hom_ext'
+          · rw [← Category.assoc, Limits.biprod.inl_map, Category.assoc, Limits.biprod.inl_desc,
+              s.condition]
+          · rw [← Category.assoc, Limits.biprod.inr_map, Category.id_comp, Limits.biprod.inr_desc])
+        (fun s m h1 h2 => by
+          apply Limits.biprod.hom_ext'
+          · rw [Limits.biprod.inl_desc]; exact h1
+          · have h2' := congrArg (fun k => Limits.biprod.inr ≫ k) h2
+            rw [← Category.assoc, Limits.biprod.inr_map, Category.id_comp] at h2'
+            rw [Limits.biprod.inr_desc]; exact h2'))
+    have hpo₂ : IsPushout e₂.i (Limits.biprod.inr : Y₂ ⟶ e₁.middle ⊞ Y₂)
+        (Limits.biprod.inr : e₂.middle ⟶ e₁.middle ⊞ e₂.middle)
+        (Limits.biprod.map (𝟙 e₁.middle) e₂.i) := by
+      refine IsPushout.of_isColimit (PushoutCocone.IsColimit.mk
+        (Limits.biprod.inr_map (𝟙 e₁.middle) e₂.i).symm
+        (fun s => Limits.biprod.desc (Limits.biprod.inl ≫ s.inr) s.inl)
+        (fun s => Limits.biprod.inr_desc _ _)
+        (fun s => by
+          apply Limits.biprod.hom_ext'
+          · rw [← Category.assoc, Limits.biprod.inl_map, Category.id_comp, Limits.biprod.inl_desc]
+          · rw [← Category.assoc, Limits.biprod.inr_map, Category.assoc, Limits.biprod.inr_desc,
+              s.condition])
+        (fun s m h1 h2 => by
+          apply Limits.biprod.hom_ext'
+          · have h2' := congrArg (fun k => Limits.biprod.inl ≫ k) h2
+            rw [← Category.assoc, Limits.biprod.inl_map, Category.id_comp] at h2'
+            rw [Limits.biprod.inl_desc]; exact h2'
+          · rw [Limits.biprod.inr_desc]; exact h1))
+    have hinfl₁ : QuillenExactCategory.inflation (Limits.biprod.map e₁.i (𝟙 Y₂)) :=
+      QuillenExactCategory.isPushout_inflation hpo₁ e₁.inflation_i
+    have hinfl₂ : QuillenExactCategory.inflation (Limits.biprod.map (𝟙 e₁.middle) e₂.i) :=
+      QuillenExactCategory.isPushout_inflation hpo₂ e₂.inflation_i
+    have hinfl : QuillenExactCategory.inflation (Limits.biprod.map e₁.i e₂.i) := by
+      have hcomp : Limits.biprod.map e₁.i (𝟙 Y₂) ≫ Limits.biprod.map (𝟙 e₁.middle) e₂.i =
+          Limits.biprod.map e₁.i e₂.i := by
+        apply Limits.biprod.hom_ext'
+        · rw [← Category.assoc, Limits.biprod.inl_map, Category.assoc, Limits.biprod.inl_map,
+            Category.id_comp]
+          exact (Limits.biprod.inl_map e₁.i e₂.i).symm
+        · rw [← Category.assoc, Limits.biprod.inr_map, Category.id_comp, Limits.biprod.inr_map]
+          exact (Limits.biprod.inr_map e₁.i e₂.i).symm
+      rw [← hcomp]
+      exact QuillenExactCategory.inflation_comp hinfl₁ hinfl₂
+    obtain ⟨hcolim₁⟩ := QuillenExactCategory.isCokernel_of_conflation e₁.conflation
+    obtain ⟨hcolim₂⟩ := QuillenExactCategory.isCokernel_of_conflation e₂.conflation
+    have hepi₁ : Epi e₁.p := QuillenExactCategory.epi_of_conflation e₁.conflation
+    have hepi₂ : Epi e₂.p := QuillenExactCategory.epi_of_conflation e₂.conflation
+    have hcoker : IsColimit (CokernelCofork.ofπ (Limits.biprod.map e₁.p e₂.p) hzero) := by
+      refine CokernelCofork.IsColimit.ofπ (Limits.biprod.map e₁.p e₂.p) hzero
+        (fun {T} t ht => ?_) ?_ ?_
+      · have ht₁ : e₁.i ≫ (Limits.biprod.inl ≫ t) = 0 := by
+          have := congrArg (fun k => Limits.biprod.inl ≫ k) ht
+          rw [← Category.assoc, Limits.biprod.inl_map, Category.assoc, comp_zero] at this
+          exact this
+        have ht₂ : e₂.i ≫ (Limits.biprod.inr ≫ t) = 0 := by
+          have := congrArg (fun k => Limits.biprod.inr ≫ k) ht
+          rw [← Category.assoc, Limits.biprod.inr_map, Category.assoc, comp_zero] at this
+          exact this
+        exact Limits.biprod.desc
+          (hcolim₁.desc (CokernelCofork.ofπ (Limits.biprod.inl ≫ t) ht₁))
+          (hcolim₂.desc (CokernelCofork.ofπ (Limits.biprod.inr ≫ t) ht₂))
+      · intro T t ht
+        have ht₁ : e₁.i ≫ (Limits.biprod.inl ≫ t) = 0 := by
+          have := congrArg (fun k => Limits.biprod.inl ≫ k) ht
+          rw [← Category.assoc, Limits.biprod.inl_map, Category.assoc, comp_zero] at this
+          exact this
+        have ht₂ : e₂.i ≫ (Limits.biprod.inr ≫ t) = 0 := by
+          have := congrArg (fun k => Limits.biprod.inr ≫ k) ht
+          rw [← Category.assoc, Limits.biprod.inr_map, Category.assoc, comp_zero] at this
+          exact this
+        apply Limits.biprod.hom_ext'
+        · simp only [← Category.assoc, Limits.biprod.inl_map, Category.assoc, Limits.biprod.inl_desc]
+          simpa using hcolim₁.fac (CokernelCofork.ofπ (Limits.biprod.inl ≫ t) ht₁)
+            WalkingParallelPair.one
+        · simp only [← Category.assoc, Limits.biprod.inr_map, Category.assoc, Limits.biprod.inr_desc]
+          simpa using hcolim₂.fac (CokernelCofork.ofπ (Limits.biprod.inr ≫ t) ht₂)
+            WalkingParallelPair.one
+      · intro T t ht m hm
+        have ht₁ : e₁.i ≫ (Limits.biprod.inl ≫ t) = 0 := by
+          have := congrArg (fun k => Limits.biprod.inl ≫ k) ht
+          rw [← Category.assoc, Limits.biprod.inl_map, Category.assoc, comp_zero] at this
+          exact this
+        have ht₂ : e₂.i ≫ (Limits.biprod.inr ≫ t) = 0 := by
+          have := congrArg (fun k => Limits.biprod.inr ≫ k) ht
+          rw [← Category.assoc, Limits.biprod.inr_map, Category.assoc, comp_zero] at this
+          exact this
+        apply Limits.biprod.hom_ext'
+        · rw [Limits.biprod.inl_desc, ← cancel_epi e₁.p]
+          have hm₁ := congrArg (fun k => Limits.biprod.inl ≫ k) hm
+          rw [← Category.assoc, Limits.biprod.inl_map, Category.assoc] at hm₁
+          rw [hm₁]
+          simpa using (hcolim₁.fac (CokernelCofork.ofπ (Limits.biprod.inl ≫ t) ht₁)
+            WalkingParallelPair.one).symm
+        · rw [Limits.biprod.inr_desc, ← cancel_epi e₂.p]
+          have hm₂ := congrArg (fun k => Limits.biprod.inr ≫ k) hm
+          rw [← Category.assoc, Limits.biprod.inr_map, Category.assoc] at hm₂
+          rw [hm₂]
+          simpa using (hcolim₂.fac (CokernelCofork.ofπ (Limits.biprod.inr ≫ t) ht₂)
+            WalkingParallelPair.one).symm
+    rcases hinfl with ⟨Z, g, hg_zero, hZ_conf⟩
+    obtain ⟨hZ_coker⟩ := QuillenExactCategory.isCokernel_of_conflation hZ_conf
+    let isoZX : Z ≅ X₁ ⊞ X₂ := IsColimit.coconePointUniqueUpToIso hZ_coker hcoker
+    have hisoZX : g ≫ isoZX.hom = Limits.biprod.map e₁.p e₂.p := by
+      simpa [isoZX] using
+        IsColimit.comp_coconePointUniqueUpToIso_hom hZ_coker hcoker WalkingParallelPair.one
+    refine QuillenExactCategory.conflation_iso_transport ?_ hZ_conf
+    exact ShortComplex.isoMk (CategoryTheory.Iso.refl _) (CategoryTheory.Iso.refl _) isoZX
+      (by simp) (by simpa using hisoZX.symm)
+  exact
+    { middle := e₁.middle ⊞ e₂.middle
+      i := Limits.biprod.map e₁.i e₂.i
+      p := Limits.biprod.map e₁.p e₂.p
+      zero := hzero
+      conflation := hconf }
+
+@[simp] lemma biprod_i {X₁ Y₁ X₂ Y₂ : C}
+    (e₁ : ShortExactExtension X₁ Y₁) (e₂ : ShortExactExtension X₂ Y₂) :
+    (e₁.biprod e₂).i = Limits.biprod.map e₁.i e₂.i := rfl
+
+@[simp] lemma biprod_p {X₁ Y₁ X₂ Y₂ : C}
+    (e₁ : ShortExactExtension X₁ Y₁) (e₂ : ShortExactExtension X₂ Y₂) :
+    (e₁.biprod e₂).p = Limits.biprod.map e₁.p e₂.p := rfl
+
+/-- Canonical Baer sum of two one-fold extensions in any Quillen exact category. -/
+noncomputable def baerSum {X Y : C} (e₁ e₂ : ShortExactExtension X Y) :
+    ShortExactExtension X Y :=
+  haveI : HasBinaryBiproducts C := hasBinaryBiproducts_of_finite_biproducts C
+  ((e₁.biprod e₂).pullback (Limits.biprod.lift (𝟙 X) (𝟙 X))).pushout
+    (Limits.biprod.desc (𝟙 Y) (𝟙 Y))
+
+/-- Canonical `BaerSumData` witnessing `baerSum e₁ e₂`. -/
+noncomputable def baerSumData {X Y : C} [HasBinaryBiproduct X X] [HasBinaryBiproduct Y Y]
+    (e₁ e₂ : ShortExactExtension X Y) : BaerSumData e₁ e₂ (e₁.baerSum e₂) := by
+  haveI : HasBinaryBiproducts C := hasBinaryBiproducts_of_finite_biproducts C
+  let prod := e₁.biprod e₂
+  let pb := prod.pullback (Limits.biprod.lift (𝟙 X) (𝟙 X))
+  let po := pb.pushout (Limits.biprod.desc (𝟙 Y) (𝟙 Y))
+  let dpb := prod.pullbackData (Limits.biprod.lift (𝟙 X) (𝟙 X))
+  let dpo := pb.pushoutData (Limits.biprod.desc (𝟙 Y) (𝟙 Y))
+  exact
+    { productExtension := prod
+      productFst := Limits.biprod.fst
+      productSnd := Limits.biprod.snd
+      product_i_fst := by simp [prod, ShortExactExtension.biprod]
+      product_i_snd := by simp [prod, ShortExactExtension.biprod]
+      product_p_fst := by simp [prod, ShortExactExtension.biprod]
+      product_p_snd := by simp [prod, ShortExactExtension.biprod]
+      pullbackExtension := pb
+      pullbackMap := dpb.middleMap
+      pullback_i := dpb.i_map
+      pullback_p := dpb.map_p
+      pushoutExtension := po
+      pushoutMap := dpo.middleMap
+      pushout_i := dpo.i_map
+      pushout_p := dpo.map_p
+      sumIso := Iso.refl po }
+
+/-- Any `BaerSumData` witness identifies `sum` up to isomorphism with `baerSum e₁ e₂`. -/
+noncomputable def baerSumData_iso {X Y : C} [HasBinaryBiproduct X X] [HasBinaryBiproduct Y Y]
+    {e₁ e₂ sum : ShortExactExtension X Y} (h : BaerSumData e₁ e₂ sum) :
+    Iso sum (e₁.baerSum e₂) := by
+  haveI : HasBinaryBiproducts C := hasBinaryBiproducts_of_finite_biproducts C
+  let prod := e₁.biprod e₂
+  let pb := prod.pullback (Limits.biprod.lift (𝟙 X) (𝟙 X))
+  let po := pb.pushout (Limits.biprod.desc (𝟙 Y) (𝟙 Y))
+  let dpb := prod.pullbackData (Limits.biprod.lift (𝟙 X) (𝟙 X))
+  let dpo := pb.pushoutData (Limits.biprod.desc (𝟙 Y) (𝟙 Y))
+  -- 1. `h.productExtension ⟶ prod`
+  let fProd : h.productExtension.middle ⟶ prod.middle :=
+    Limits.biprod.lift h.productFst h.productSnd
+  have hfProd_i : h.productExtension.i ≫ fProd = prod.i := by
+    apply Limits.biprod.hom_ext
+    · simp [fProd, prod, ShortExactExtension.biprod, h.product_i_fst]
+    · simp [fProd, prod, ShortExactExtension.biprod, h.product_i_snd]
+  have hfProd_p : fProd ≫ prod.p = h.productExtension.p := by
+    apply Limits.biprod.hom_ext
+    · simp [fProd, prod, ShortExactExtension.biprod, h.product_p_fst]
+    · simp [fProd, prod, ShortExactExtension.biprod, h.product_p_snd]
+  -- 2. `h.pullbackExtension ⟶ pb`
+  have hpb_comm : (h.pullbackMap ≫ fProd) ≫ prod.p =
+      h.pullbackExtension.p ≫ Limits.biprod.lift (𝟙 X) (𝟙 X) := by
+    rw [Category.assoc, hfProd_p, h.pullback_p]
+  let fPb : h.pullbackExtension.middle ⟶ pb.middle :=
+    dpb.isPullback.lift (h.pullbackMap ≫ fProd) h.pullbackExtension.p hpb_comm
+  have hfPb_i : h.pullbackExtension.i ≫ fPb = pb.i := by
+    apply dpb.isPullback.hom_ext
+    · rw [Category.assoc, dpb.isPullback.lift_fst, ← Category.assoc, h.pullback_i, hfProd_i,
+        dpb.i_map]
+    · rw [Category.assoc, dpb.isPullback.lift_snd, h.pullbackExtension.zero, pb.zero]
+  have hfPb_p : fPb ≫ pb.p = h.pullbackExtension.p :=
+    dpb.isPullback.lift_snd _ _ _
+  have hPbIso : Iso h.pullbackExtension pb := isoOfHom fPb hfPb_i hfPb_p
+  -- 3. `po ⟶ h.pushoutExtension`
+  have hpo_comm : pb.i ≫ (hPbIso.middleIso.inv ≫ h.pushoutMap) =
+      Limits.biprod.desc (𝟙 Y) (𝟙 Y) ≫ h.pushoutExtension.i := by
+    have hi_inv : pb.i ≫ hPbIso.middleIso.inv = h.pullbackExtension.i := by
+      rw [← hPbIso.i_hom, Category.assoc, hPbIso.middleIso.hom_inv_id, Category.comp_id]
+    rw [← Category.assoc, hi_inv, ← h.pushout_i]
+  let fPo : po.middle ⟶ h.pushoutExtension.middle :=
+    dpo.isPushout.desc (hPbIso.middleIso.inv ≫ h.pushoutMap) h.pushoutExtension.i hpo_comm
+  have hfPo_i : po.i ≫ fPo = h.pushoutExtension.i := dpo.isPushout.inr_desc _ _ _
+  have hfPo_p : fPo ≫ h.pushoutExtension.p = po.p := by
+    apply dpo.isPushout.hom_ext
+    · rw [← Category.assoc, dpo.isPushout.inl_desc, Category.assoc, h.pushout_p, dpo.map_p]
+      rw [← hPbIso.hom_p, ← Category.assoc, hPbIso.middleIso.inv_hom_id, Category.id_comp]
+    · rw [← Category.assoc, dpo.isPushout.inr_desc, h.pushoutExtension.zero, po.zero]
+  have hPoIso : Iso po h.pushoutExtension := isoOfHom fPo hfPo_i hfPo_p
+  exact h.sumIso.symm.trans hPoIso.symm
+
+/-- Negate the inflation of a one-fold extension (`-e.i`); this represents `-e` in `Ext¹`. -/
+def negI {X Y : C} (e : ShortExactExtension X Y) : ShortExactExtension X Y where
+  middle := e.middle
+  i := -e.i
+  p := e.p
+  zero := by simp [e.zero]
+  conflation := by
+    refine QuillenExactCategory.conflation_iso_transport ?_ e.conflation
+    exact ShortComplex.isoMk
+      { hom := -𝟙 Y, inv := -𝟙 Y, hom_inv_id := by simp, inv_hom_id := by simp }
+      (CategoryTheory.Iso.refl e.middle)
+      (CategoryTheory.Iso.refl X)
+      (by simp) (by simp)
+
+/-- `negI e` is the pushout of `e` along `-𝟙 Y`. -/
+def negI_pushoutData {X Y : C} (e : ShortExactExtension X Y) :
+    PushoutData e (-𝟙 Y) e.negI where
+  middleMap := 𝟙 e.middle
+  i_map := by simp [negI]
+  map_p := by simp [negI]
+  isPushout := by
+    refine IsPushout.of_isColimit (PushoutCocone.IsColimit.mk (by simp [negI])
+      (fun s => s.inl)
+      (fun s => by simp)
+      (fun s => by
+        have := s.condition
+        simpa [negI] using congrArg Neg.neg this)
+      (fun s m h1 _ => by simpa using h1))
+
+/-- Negate the deflation of a one-fold extension (`-e.p`); this represents pullback along `-𝟙 X`. -/
+def negP {X Y : C} (e : ShortExactExtension X Y) : ShortExactExtension X Y where
+  middle := e.middle
+  i := e.i
+  p := -e.p
+  zero := by simp [e.zero]
+  conflation := by
+    refine QuillenExactCategory.conflation_iso_transport ?_ e.conflation
+    exact ShortComplex.isoMk
+      (CategoryTheory.Iso.refl Y)
+      (CategoryTheory.Iso.refl e.middle)
+      { hom := -𝟙 X, inv := -𝟙 X, hom_inv_id := by simp, inv_hom_id := by simp }
+      (by simp) (by simp)
+
+/-- `negP e` is the pullback of `e` along `-𝟙 X`. -/
+def negP_pullbackData {X Y : C} (e : ShortExactExtension X Y) :
+    PullbackData e (-𝟙 X) e.negP where
+  middleMap := 𝟙 e.middle
+  i_map := by simp [negP]
+  map_p := by simp [negP]
+  isPullback := by
+    refine IsPullback.of_isLimit (PullbackCone.IsLimit.mk (by simp [negP])
+      (fun s => s.fst)
+      (fun s => by simp)
+      (fun s => by
+        have := s.condition
+        simpa [negP] using congrArg Neg.neg this)
+      (fun s m h1 _ => by simpa using h1))
+
+/-- Pushout along `-𝟙 Y` and pullback along `-𝟙 X` produce isomorphic extensions. -/
+def negI_iso_negP {X Y : C} (e : ShortExactExtension X Y) : Iso e.negI e.negP where
+  middleIso :=
+    { hom := -𝟙 e.middle
+      inv := -𝟙 e.middle
+      hom_inv_id := by simp [negI]
+      inv_hom_id := by simp [negP] }
+  i_hom := by simp [negI, negP]
+  hom_p := by simp [negI, negP]
+
+/-- The Baer sum `e + e.negI` splits in any Quillen exact category, showing that pushout
+along `-𝟙 Y` (and pullback along `-𝟙 X`) yields the additive inverse in `Ext¹`. -/
+noncomputable def baerSum_negI_splits {X Y : C} (e : ShortExactExtension X Y) :
+    (e.baerSum e.negI).shortComplex.Splitting := by
+  haveI : HasBinaryBiproducts C := hasBinaryBiproducts_of_finite_biproducts C
+  let prod := e.biprod e.negI
+  let pb := prod.pullback (Limits.biprod.lift (𝟙 X) (𝟙 X))
+  let po := pb.pushout (Limits.biprod.desc (𝟙 Y) (𝟙 Y))
+  let dpb := prod.pullbackData (Limits.biprod.lift (𝟙 X) (𝟙 X))
+  let dpo := pb.pushoutData (Limits.biprod.desc (𝟙 Y) (𝟙 Y))
+  have hdiag_comm : Limits.biprod.lift (𝟙 e.middle) (𝟙 e.middle) ≫ prod.p =
+      e.p ≫ Limits.biprod.lift (𝟙 X) (𝟙 X) := by
+    apply Limits.biprod.hom_ext
+    · simp [prod, negI, biprod]
+    · simp [prod, negI, biprod]
+  let Δ : e.middle ⟶ pb.middle :=
+    dpb.isPullback.lift (Limits.biprod.lift (𝟙 e.middle) (𝟙 e.middle)) e.p hdiag_comm
+  have hΔ_p : Δ ≫ pb.p = e.p := dpb.isPullback.lift_snd _ _ _
+  have hΔ_i : e.i ≫ Δ = (Limits.biprod.inl - Limits.biprod.inr) ≫ pb.i := by
+    apply dpb.isPullback.hom_ext
+    · rw [Category.assoc, dpb.isPullback.lift_fst, Category.assoc, dpb.i_map]
+      apply Limits.biprod.hom_ext
+      · rw [Category.assoc, Limits.biprod.lift_fst, Category.comp_id, Preadditive.sub_comp,
+          Preadditive.sub_comp, Category.assoc, Category.assoc]
+        simp [prod, negI]
+      · rw [Category.assoc, Limits.biprod.lift_snd, Category.comp_id, Preadditive.sub_comp,
+          Preadditive.sub_comp, Category.assoc, Category.assoc]
+        simp [prod, negI]
+    · rw [Category.assoc, hΔ_p, e.zero, Category.assoc, pb.zero, comp_zero]
+  have hcomp_zero : e.i ≫ (Δ ≫ dpo.middleMap) = 0 := by
+    rw [← Category.assoc, hΔ_i, Category.assoc, ← dpo.i_map, ← Category.assoc]
+    have hdiff : (Limits.biprod.inl - Limits.biprod.inr : Y ⟶ Y ⊞ Y) ≫
+        Limits.biprod.desc (𝟙 Y) (𝟙 Y) = 0 := by
+      rw [Preadditive.sub_comp, Limits.biprod.inl_desc, Limits.biprod.inr_desc, sub_self]
+    rw [hdiff, zero_comp]
+  let hcolim := Classical.choice (QuillenExactCategory.isCokernel_of_conflation e.conflation)
+  have hepi : Epi e.p := QuillenExactCategory.epi_of_conflation e.conflation
+  let s : X ⟶ po.middle := hcolim.desc (CokernelCofork.ofπ (Δ ≫ dpo.middleMap) hcomp_zero)
+  have hs_fac : e.p ≫ s = Δ ≫ dpo.middleMap :=
+    hcolim.fac (CokernelCofork.ofπ (Δ ≫ dpo.middleMap) hcomp_zero) WalkingParallelPair.one
+  have hs_p : s ≫ po.p = 𝟙 X := by
+    rw [← cancel_epi e.p, ← Category.assoc, hs_fac, Category.assoc, dpo.map_p, hΔ_p, Category.comp_id]
+  exact po.splittingOfSection s hs_p
+
+/-- Canonical pushout preserves isomorphism of one-fold extensions. -/
+noncomputable def pushout_iso {X Y Y' : C} {e₁ e₂ : ShortExactExtension X Y}
+    (h : Iso e₁ e₂) (f : Y ⟶ Y') : Iso (e₁.pushout f) (e₂.pushout f) :=
+  PushoutData.iso (e₁.pushoutData f) (e₂.pushoutData f) h
+
+/-- Canonical pushout respects `IsoBetween` over an endpoint isomorphism. -/
+noncomputable def pushout_isoBetween {X Y Y' Z : C} {β : Y ≅ Y'}
+    {e₁ : ShortExactExtension X Y} {e₂ : ShortExactExtension X Y'}
+    (h : IsoBetween (CategoryTheory.Iso.refl X) β e₁ e₂)
+    {f : Y ⟶ Z} {f' : Y' ⟶ Z} (hf : β.hom ≫ f' = f) :
+    Iso (e₁.pushout f) (e₂.pushout f') := by
+  let d₁ := e₁.pushoutData f
+  let d₂ := e₂.pushoutData f'
+  have hcomm : e₁.i ≫ (h.middleIso.hom ≫ d₂.middleMap) = f ≫ (e₂.pushout f').i := by
+    rw [← Category.assoc, h.i_hom, Category.assoc, ← d₂.i_map, ← Category.assoc, hf]
+  let φ : (e₁.pushout f).middle ⟶ (e₂.pushout f').middle :=
+    d₁.isPushout.desc (h.middleIso.hom ≫ d₂.middleMap) (e₂.pushout f').i hcomm
+  refine isoOfHom φ (d₁.isPushout.inr_desc _ _ _) ?_
+  apply d₁.isPushout.hom_ext
+  · dsimp [φ]
+    rw [← Category.assoc, d₁.isPushout.inl_desc, Category.assoc, d₂.map_p, h.hom_p,
+      CategoryTheory.Iso.refl_hom, Category.comp_id, d₁.map_p]
+  · dsimp [φ]
+    rw [← Category.assoc, d₁.isPushout.inr_desc, (e₂.pushout f').zero, (e₁.pushout f).zero]
+
+/-- Canonical pushout along `𝟙 Y` is isomorphic to the original extension. -/
+noncomputable def pushout_id_iso {X Y : C} (e : ShortExactExtension X Y) :
+    Iso (e.pushout (𝟙 Y)) e := by
+  let d := e.pushoutData (𝟙 Y)
+  let φ : (e.pushout (𝟙 Y)).middle ⟶ e.middle :=
+    d.isPushout.desc (𝟙 e.middle) e.i (by simp)
+  refine isoOfHom φ (d.isPushout.inr_desc _ _ _) ?_
+  apply d.isPushout.hom_ext
+  · dsimp [φ]
+    rw [← Category.assoc, d.isPushout.inl_desc, Category.id_comp, d.map_p]
+  · dsimp [φ]
+    rw [← Category.assoc, d.isPushout.inr_desc, e.zero, (e.pushout (𝟙 Y)).zero]
+
+/-- Iterated canonical pushout agrees with pushout along the composite morphism. -/
+noncomputable def pushout_comp_iso {X Y Y' Y'' : C} (e : ShortExactExtension X Y)
+    (f : Y ⟶ Y') (g : Y' ⟶ Y'') :
+    Iso ((e.pushout f).pushout g) (e.pushout (f ≫ g)) := by
+  let df := e.pushoutData f
+  let dg := (e.pushout f).pushoutData g
+  let dfg := e.pushoutData (f ≫ g)
+  have h1 : e.i ≫ dfg.middleMap = f ≫ (g ≫ (e.pushout (f ≫ g)).i) := by
+    rw [← Category.assoc, dfg.i_map]
+  let ψ : (e.pushout f).middle ⟶ (e.pushout (f ≫ g)).middle :=
+    df.isPushout.desc dfg.middleMap (g ≫ (e.pushout (f ≫ g)).i) h1
+  have h2 : (e.pushout f).i ≫ ψ = g ≫ (e.pushout (f ≫ g)).i := df.isPushout.inr_desc _ _ _
+  let φ : ((e.pushout f).pushout g).middle ⟶ (e.pushout (f ≫ g)).middle :=
+    dg.isPushout.desc ψ (e.pushout (f ≫ g)).i h2
+  refine isoOfHom φ (dg.isPushout.inr_desc _ _ _) ?_
+  apply dg.isPushout.hom_ext
+  · dsimp [φ]
+    rw [← Category.assoc, dg.isPushout.inl_desc, dg.map_p]
+    apply df.isPushout.hom_ext
+    · dsimp [ψ]
+      rw [← Category.assoc, df.isPushout.inl_desc, dfg.map_p, df.map_p]
+    · dsimp [ψ]
+      rw [← Category.assoc, df.isPushout.inr_desc, Category.assoc, (e.pushout (f ≫ g)).zero,
+        comp_zero, (e.pushout f).zero]
+  · dsimp [φ]
+    rw [← Category.assoc, dg.isPushout.inr_desc, (e.pushout (f ≫ g)).zero,
+      ((e.pushout f).pushout g).zero]
+
+/-- Pushout of a split extension splits. -/
+noncomputable def pushout_splitting {X Y Y' : C} (e : ShortExactExtension X Y)
+    (s : e.shortComplex.Splitting) (f : Y ⟶ Y') :
+    (e.pushout f).shortComplex.Splitting := by
+  let d := e.pushoutData f
+  have hcomm : e.i ≫ (s.r ≫ f) = f ≫ 𝟙 Y' := by
+    rw [← Category.assoc, show e.i ≫ s.r = 𝟙 Y from s.f_r, Category.id_comp, Category.comp_id]
+  let r : (e.pushout f).middle ⟶ Y' := d.isPushout.desc (s.r ≫ f) (𝟙 Y') hcomm
+  exact (e.pushout f).splittingOfRetraction r (d.isPushout.inr_desc _ _ _)
+
+/-- Canonical pullback preserves isomorphism of one-fold extensions. -/
+noncomputable def pullback_iso {X X' Y : C} {e₁ e₂ : ShortExactExtension X Y}
+    (h : Iso e₁ e₂) (f : X' ⟶ X) : Iso (e₁.pullback f) (e₂.pullback f) :=
+  PullbackData.iso (e₁.pullbackData f) (e₂.pullbackData f) h
+
+/-- Canonical pullback along `𝟙 X` is isomorphic to the original extension. -/
+noncomputable def pullback_id_iso {X Y : C} (e : ShortExactExtension X Y) :
+    Iso (e.pullback (𝟙 X)) e := by
+  let d := e.pullbackData (𝟙 X)
+  exact isoOfHom d.middleMap d.i_map (by simpa using d.map_p)
+
+/-- Iterated canonical pullback agrees with pullback along the composite morphism. -/
+noncomputable def pullback_comp_iso {X X' X'' Y : C} (e : ShortExactExtension X Y)
+    (f : X' ⟶ X) (g : X'' ⟶ X') :
+    Iso ((e.pullback f).pullback g) (e.pullback (g ≫ f)) := by
+  let df := e.pullbackData f
+  let dg := (e.pullback f).pullbackData g
+  let dgf := e.pullbackData (g ≫ f)
+  have hcomm : (dg.middleMap ≫ df.middleMap) ≫ e.p =
+      ((e.pullback f).pullback g).p ≫ (g ≫ f) := by
+    rw [Category.assoc, df.map_p, ← Category.assoc, dg.map_p, Category.assoc]
+  let φ : ((e.pullback f).pullback g).middle ⟶ (e.pullback (g ≫ f)).middle :=
+    dgf.isPullback.lift (dg.middleMap ≫ df.middleMap) ((e.pullback f).pullback g).p hcomm
+  refine isoOfHom φ ?_ (dgf.isPullback.lift_snd _ _ _)
+  apply dgf.isPullback.hom_ext
+  · dsimp [φ]
+    rw [Category.assoc, dgf.isPullback.lift_fst, ← Category.assoc, dg.i_map, df.i_map, dgf.i_map]
+  · dsimp [φ]
+    rw [Category.assoc, dgf.isPullback.lift_snd, ((e.pullback f).pullback g).zero,
+      (e.pullback (g ≫ f)).zero]
+
+/-- Pullback of a split extension splits. -/
+noncomputable def pullback_splitting {X X' Y : C} (e : ShortExactExtension X Y)
+    (s : e.shortComplex.Splitting) (f : X' ⟶ X) :
+    (e.pullback f).shortComplex.Splitting := by
+  let d := e.pullbackData f
+  have hcomm : (f ≫ s.s) ≫ e.p = 𝟙 X' ≫ f := by
+    rw [Category.assoc, show s.s ≫ e.p = 𝟙 X from s.s_g, Category.comp_id, Category.id_comp]
+  let sec : X' ⟶ (e.pullback f).middle := d.isPullback.lift (f ≫ s.s) (𝟙 X') hcomm
+  exact (e.pullback f).splittingOfSection sec (d.isPullback.lift_snd _ _ _)
+
+/-- Pullback and pushout of a one-fold extension commute up to canonical isomorphism. -/
+noncomputable def pullback_pushout_comm_iso {X X' Y Y' : C}
+    (e : ShortExactExtension X Y) (f : X' ⟶ X) (g : Y ⟶ Y') :
+    Iso ((e.pullback f).pushout g) ((e.pushout g).pullback f) := by
+  let df := e.pullbackData f
+  let dpg := (e.pullback f).pushoutData g
+  let dg := e.pushoutData g
+  let dgf := (e.pushout g).pullbackData f
+  have hpb : (df.middleMap ≫ dg.middleMap) ≫ (e.pushout g).p = (e.pullback f).p ≫ f := by
+    rw [Category.assoc, dg.map_p, df.map_p]
+  let ψ : (e.pullback f).middle ⟶ ((e.pushout g).pullback f).middle :=
+    dgf.isPullback.lift (df.middleMap ≫ dg.middleMap) (e.pullback f).p hpb
+  have hpo : (e.pullback f).i ≫ ψ = g ≫ ((e.pushout g).pullback f).i := by
+    apply dgf.isPullback.hom_ext
+    · rw [Category.assoc, dgf.isPullback.lift_fst, ← Category.assoc, df.i_map, ← dg.i_map,
+        Category.assoc, dgf.i_map]
+    · rw [Category.assoc, dgf.isPullback.lift_snd, (e.pullback f).zero, Category.assoc,
+        ((e.pushout g).pullback f).zero, comp_zero]
+  let φ : ((e.pullback f).pushout g).middle ⟶ ((e.pushout g).pullback f).middle :=
+    dpg.isPushout.desc ψ ((e.pushout g).pullback f).i hpo
+  refine isoOfHom φ (dpg.isPushout.inr_desc _ _ _) ?_
+  apply dpg.isPushout.hom_ext
+  · dsimp [φ]
+    rw [← Category.assoc, dpg.isPushout.inl_desc]
+    dsimp [ψ]
+    rw [dgf.isPullback.lift_snd, dpg.map_p]
+  · dsimp [φ]
+    rw [← Category.assoc, dpg.isPushout.inr_desc, ((e.pushout g).pullback f).zero,
+      ((e.pullback f).pushout g).zero]
+
+/-- Canonical Baer sum preserves isomorphism in both arguments. -/
+noncomputable def baerSum_iso {X Y : C} {e₁ e₁' e₂ e₂' : ShortExactExtension X Y}
+    (h₁ : Iso e₁ e₁') (h₂ : Iso e₂ e₂') : Iso (e₁.baerSum e₂) (e₁'.baerSum e₂') := by
+  have hprod : Iso (e₁.biprod e₂) (e₁'.biprod e₂') := by
+    refine isoOfHom (Limits.biprod.map h₁.middleIso.hom h₂.middleIso.hom) ?_ ?_
+    · apply Limits.biprod.hom_ext'
+      · rw [biprod_i, biprod_i, ← Category.assoc, Limits.biprod.inl_map, Category.assoc,
+          Limits.biprod.inl_map, ← Category.assoc, h₁.i_hom, Limits.biprod.inl_map]
+      · rw [biprod_i, biprod_i, ← Category.assoc, Limits.biprod.inr_map, Category.assoc,
+          Limits.biprod.inr_map, ← Category.assoc, h₂.i_hom, Limits.biprod.inr_map]
+    · apply Limits.biprod.hom_ext'
+      · rw [biprod_p, biprod_p, ← Category.assoc, Limits.biprod.inl_map, Category.assoc,
+          Limits.biprod.inl_map, ← Category.assoc, h₁.hom_p, Limits.biprod.inl_map]
+      · rw [biprod_p, biprod_p, ← Category.assoc, Limits.biprod.inr_map, Category.assoc,
+          Limits.biprod.inr_map, ← Category.assoc, h₂.hom_p, Limits.biprod.inr_map]
+  exact pushout_iso (pullback_iso hprod _) _
+
+/-- `splitExt X Y` is a right identity for Baer sum. -/
+noncomputable def baerSum_zero_right_iso {X Y : C} (e : ShortExactExtension X Y) :
+    Iso (e.baerSum (splitExt X Y)) e := by
+  let prod := e.biprod (splitExt X Y)
+  let pb := prod.pullback (Limits.biprod.lift (𝟙 X) (𝟙 X))
+  let po := pb.pushout (Limits.biprod.desc (𝟙 Y) (𝟙 Y))
+  let dpb := prod.pullbackData (Limits.biprod.lift (𝟙 X) (𝟙 X))
+  let dpo := pb.pushoutData (Limits.biprod.desc (𝟙 Y) (𝟙 Y))
+  have hcomm : Limits.biprod.lift (𝟙 e.middle) (e.p ≫ Limits.biprod.inr) ≫ prod.p =
+      e.p ≫ Limits.biprod.lift (𝟙 X) (𝟙 X) := by
+    apply Limits.biprod.hom_ext
+    · simp [prod, splitExt, biprod]
+    · simp [prod, splitExt, biprod]
+  let ψ : e.middle ⟶ pb.middle :=
+    dpb.isPullback.lift (Limits.biprod.lift (𝟙 e.middle) (e.p ≫ Limits.biprod.inr)) e.p hcomm
+  have hψ_i : e.i ≫ ψ = Limits.biprod.inl ≫ pb.i := by
+    apply dpb.isPullback.hom_ext
+    · dsimp [ψ]
+      rw [Category.assoc, dpb.isPullback.lift_fst, Category.assoc, dpb.i_map]
+      apply Limits.biprod.hom_ext
+      · simp [prod, Category.assoc]
+      · simp [prod, Category.assoc, ← Category.assoc e.i e.p, e.zero]
+    · dsimp [ψ]
+      rw [Category.assoc, dpb.isPullback.lift_snd, e.zero, Category.assoc, pb.zero, comp_zero]
+  have hφ_i : e.i ≫ (ψ ≫ dpo.middleMap) = po.i := by
+    rw [← Category.assoc, hψ_i, Category.assoc, ← dpo.i_map, ← Category.assoc,
+      Limits.biprod.inl_desc, Category.id_comp]
+  have hφ_p : (ψ ≫ dpo.middleMap) ≫ po.p = e.p := by
+    rw [Category.assoc, dpo.map_p]
+    exact dpb.isPullback.lift_snd _ _ _
+  exact (isoOfHom (ψ ≫ dpo.middleMap) hφ_i hφ_p).symm
+
+/-- Baer sum is commutative up to canonical isomorphism. -/
+noncomputable def baerSum_comm_iso {X Y : C} (e₁ e₂ : ShortExactExtension X Y) :
+    Iso (e₁.baerSum e₂) (e₂.baerSum e₁) := by
+  let prod₁ := e₁.biprod e₂
+  let prod₂ := e₂.biprod e₁
+  let pb₁ := prod₁.pullback (Limits.biprod.lift (𝟙 X) (𝟙 X))
+  let pb₂ := prod₂.pullback (Limits.biprod.lift (𝟙 X) (𝟙 X))
+  let po₁ := pb₁.pushout (Limits.biprod.desc (𝟙 Y) (𝟙 Y))
+  let po₂ := pb₂.pushout (Limits.biprod.desc (𝟙 Y) (𝟙 Y))
+  let dpb₁ := prod₁.pullbackData (Limits.biprod.lift (𝟙 X) (𝟙 X))
+  let dpb₂ := prod₂.pullbackData (Limits.biprod.lift (𝟙 X) (𝟙 X))
+  let dpo₁ := pb₁.pushoutData (Limits.biprod.desc (𝟙 Y) (𝟙 Y))
+  let dpo₂ := pb₂.pushoutData (Limits.biprod.desc (𝟙 Y) (𝟙 Y))
+  let swapM : prod₁.middle ⟶ prod₂.middle :=
+    Limits.biprod.lift Limits.biprod.snd Limits.biprod.fst
+  have hpb_comm : (dpb₁.middleMap ≫ swapM) ≫ prod₂.p =
+      pb₁.p ≫ Limits.biprod.lift (𝟙 X) (𝟙 X) := by
+    apply Limits.biprod.hom_ext
+    · rw [Category.assoc, Category.assoc]
+      have h1 : swapM ≫ prod₂.p ≫ Limits.biprod.fst = prod₁.p ≫ Limits.biprod.snd := by
+        simp [swapM, prod₁, prod₂]
+      rw [h1, ← Category.assoc, dpb₁.map_p]
+      simp [pb₁]
+    · rw [Category.assoc, Category.assoc]
+      have h2 : swapM ≫ prod₂.p ≫ Limits.biprod.snd = prod₁.p ≫ Limits.biprod.fst := by
+        simp [swapM, prod₁, prod₂]
+      rw [h2, ← Category.assoc, dpb₁.map_p]
+      simp [pb₁]
+  let ψ : pb₁.middle ⟶ pb₂.middle :=
+    dpb₂.isPullback.lift (dpb₁.middleMap ≫ swapM) pb₁.p hpb_comm
+  let swapY : Y ⊞ Y ⟶ Y ⊞ Y := Limits.biprod.lift Limits.biprod.snd Limits.biprod.fst
+  have hψ_i : pb₁.i ≫ ψ = swapY ≫ pb₂.i := by
+    apply dpb₂.isPullback.hom_ext
+    · dsimp [ψ]
+      rw [Category.assoc, dpb₂.isPullback.lift_fst, ← Category.assoc, dpb₁.i_map, Category.assoc,
+        dpb₂.i_map]
+      apply Limits.biprod.hom_ext <;> simp [swapM, swapY, prod₁, prod₂]
+    · dsimp [ψ]
+      rw [Category.assoc, dpb₂.isPullback.lift_snd, pb₁.zero, Category.assoc, pb₂.zero, comp_zero]
+  have hswapY : swapY ≫ Limits.biprod.desc (𝟙 Y) (𝟙 Y) = Limits.biprod.desc (𝟙 Y) (𝟙 Y) := by
+    apply Limits.biprod.hom_ext' <;> simp [swapY]
+  have hpo_comm : pb₁.i ≫ (ψ ≫ dpo₂.middleMap) = Limits.biprod.desc (𝟙 Y) (𝟙 Y) ≫ po₂.i := by
+    rw [← Category.assoc, hψ_i, Category.assoc, ← dpo₂.i_map, ← Category.assoc, hswapY]
+  let φ : po₁.middle ⟶ po₂.middle := dpo₁.isPushout.desc (ψ ≫ dpo₂.middleMap) po₂.i hpo_comm
+  refine isoOfHom φ (dpo₁.isPushout.inr_desc _ _ _) ?_
+  apply dpo₁.isPushout.hom_ext
+  · change dpo₁.middleMap ≫ (φ ≫ po₂.p) = dpo₁.middleMap ≫ po₁.p
+    dsimp [φ]
+    rw [← Category.assoc, dpo₁.isPushout.inl_desc, Category.assoc, dpo₂.map_p]
+    have hψp : ψ ≫ pb₂.p = pb₁.p := dpb₂.isPullback.lift_snd _ _ _
+    rw [hψp, dpo₁.map_p]
+  · change po₁.i ≫ (φ ≫ po₂.p) = po₁.i ≫ po₁.p
+    dsimp [φ]
+    rw [← Category.assoc, dpo₁.isPushout.inr_desc, po₂.zero, po₁.zero]
+
+/-- Baer sum is associative up to canonical isomorphism. -/
+noncomputable def baerSum_assoc_iso {X Y : C} (e₁ e₂ e₃ : ShortExactExtension X Y) :
+    Iso ((e₁.baerSum e₂).baerSum e₃) (e₁.baerSum (e₂.baerSum e₃)) := by
+  -- Bridge both parenthesizations to the 3-fold Baer sum of `(e₁ ⊞ e₂) ⊞ e₃`.
+  let Δ₂ : X ⟶ X ⊞ X := Limits.biprod.lift (𝟙 X) (𝟙 X)
+  let codiag₂ : Y ⊞ Y ⟶ Y := Limits.biprod.desc (𝟙 Y) (𝟙 Y)
+  let Δ₃ : X ⟶ (X ⊞ X) ⊞ X := Limits.biprod.lift Δ₂ (𝟙 X)
+  let codiag₃ : (Y ⊞ Y) ⊞ Y ⟶ Y := Limits.biprod.desc codiag₂ (𝟙 Y)
+  let prod3 := (e₁.biprod e₂).biprod e₃
+  let pb3 := prod3.pullback Δ₃
+  let po3 := pb3.pushout codiag₃
+  let dpb3 := prod3.pullbackData Δ₃
+  let dpo3 := pb3.pushoutData codiag₃
+  -- Left parenthesization: `po3 ⟶ (e₁.baerSum e₂).baerSum e₃`
+  have hLeft : Iso po3 ((e₁.baerSum e₂).baerSum e₃) := by
+    let prod12 := e₁.biprod e₂
+    let pb12 := prod12.pullback Δ₂
+    let po12 := pb12.pushout codiag₂
+    let dpb12 := prod12.pullbackData Δ₂
+    let dpo12 := pb12.pushoutData codiag₂
+    let prodL := po12.biprod e₃
+    let pbL := prodL.pullback Δ₂
+    let poL := pbL.pushout codiag₂
+    let dpbL := prodL.pullbackData Δ₂
+    let dpoL := pbL.pushoutData codiag₂
+    have h12_comm : (dpb3.middleMap ≫ Limits.biprod.fst) ≫ prod12.p = pb3.p ≫ Δ₂ := by
+      rw [Category.assoc]
+      have h1 : Limits.biprod.fst ≫ prod12.p = prod3.p ≫ Limits.biprod.fst := by
+        simp [prod3, prod12]
+      rw [h1, ← Category.assoc, dpb3.map_p, Category.assoc, Limits.biprod.lift_fst]
+    let q12 : pb3.middle ⟶ pb12.middle :=
+      dpb12.isPullback.lift (dpb3.middleMap ≫ Limits.biprod.fst) pb3.p h12_comm
+    have hL_comm : Limits.biprod.lift (q12 ≫ dpo12.middleMap)
+        (dpb3.middleMap ≫ Limits.biprod.snd) ≫ prodL.p = pb3.p ≫ Δ₂ := by
+      apply Limits.biprod.hom_ext
+      · have h1 : Limits.biprod.lift (q12 ≫ dpo12.middleMap) (dpb3.middleMap ≫ Limits.biprod.snd) ≫
+            prodL.p ≫ Limits.biprod.fst = q12 ≫ dpo12.middleMap ≫ po12.p := by
+          simp [prodL, biprod, ← Category.assoc]
+        have hq12p : q12 ≫ pb12.p = pb3.p := dpb12.isPullback.lift_snd _ _ _
+        rw [Category.assoc, h1, dpo12.map_p, hq12p]
+        simp [Δ₂]
+      · have h2 : Limits.biprod.lift (q12 ≫ dpo12.middleMap) (dpb3.middleMap ≫ Limits.biprod.snd) ≫
+            prodL.p ≫ Limits.biprod.snd = dpb3.middleMap ≫ prod3.p ≫ Limits.biprod.snd := by
+          dsimp [prodL, prod3, biprod]
+          rw [Limits.biprod.map_snd, ← Category.assoc, Limits.biprod.lift_snd,
+            Limits.biprod.map_snd, Category.assoc]
+        rw [Category.assoc, h2, ← Category.assoc, dpb3.map_p, Category.assoc]
+        simp [Δ₂, Δ₃, pb3]
+    let qL : pb3.middle ⟶ pbL.middle :=
+      dpbL.isPullback.lift
+        (Limits.biprod.lift (q12 ≫ dpo12.middleMap) (dpb3.middleMap ≫ Limits.biprod.snd))
+        pb3.p hL_comm
+    have hq12_i : pb3.i ≫ q12 = Limits.biprod.fst ≫ pb12.i := by
+      apply dpb12.isPullback.hom_ext
+      · dsimp [q12]
+        rw [Category.assoc, dpb12.isPullback.lift_fst, ← Category.assoc, dpb3.i_map,
+          Category.assoc, dpb12.i_map]
+        simp [prod3, prod12]
+      · dsimp [q12]
+        rw [Category.assoc, dpb12.isPullback.lift_snd, pb3.zero, Category.assoc, pb12.zero,
+          comp_zero]
+    have hqL_i : pb3.i ≫ qL = Limits.biprod.map codiag₂ (𝟙 Y) ≫ pbL.i := by
+      apply dpbL.isPullback.hom_ext
+      · dsimp [qL]
+        rw [Category.assoc, dpbL.isPullback.lift_fst, Category.assoc, dpbL.i_map]
+        apply Limits.biprod.hom_ext
+        · rw [Category.assoc, Limits.biprod.lift_fst, ← Category.assoc, hq12_i, Category.assoc,
+            ← dpo12.i_map]
+          simp [prodL, po12, Category.assoc]
+        · rw [Category.assoc, Limits.biprod.lift_snd, ← Category.assoc, dpb3.i_map]
+          simp [prodL, prod3, Category.assoc]
+      · dsimp [qL]
+        rw [Category.assoc, dpbL.isPullback.lift_snd, pb3.zero, Category.assoc, pbL.zero, comp_zero]
+    have hcodiagL : Limits.biprod.map codiag₂ (𝟙 Y) ≫ codiag₂ = codiag₃ := by
+      apply Limits.biprod.hom_ext' <;> simp [codiag₂, codiag₃]
+    have hpoL_comm : pb3.i ≫ (qL ≫ dpoL.middleMap) = codiag₃ ≫ poL.i := by
+      rw [← Category.assoc, hqL_i, Category.assoc, ← dpoL.i_map, ← Category.assoc, hcodiagL]
+    let φL : po3.middle ⟶ poL.middle := dpo3.isPushout.desc (qL ≫ dpoL.middleMap) poL.i hpoL_comm
+    refine isoOfHom φL (dpo3.isPushout.inr_desc _ _ _) ?_
+    apply dpo3.isPushout.hom_ext
+    · change dpo3.middleMap ≫ (φL ≫ poL.p) = dpo3.middleMap ≫ po3.p
+      dsimp [φL]
+      rw [← Category.assoc, dpo3.isPushout.inl_desc, Category.assoc, dpoL.map_p]
+      have hqLp : qL ≫ pbL.p = pb3.p := dpbL.isPullback.lift_snd _ _ _
+      rw [hqLp, dpo3.map_p]
+    · change po3.i ≫ (φL ≫ poL.p) = po3.i ≫ po3.p
+      dsimp [φL]
+      rw [← Category.assoc, dpo3.isPushout.inr_desc, poL.zero, po3.zero]
+  -- Right parenthesization: `po3 ⟶ e₁.baerSum (e₂.baerSum e₃)`
+  have hRight : Iso po3 (e₁.baerSum (e₂.baerSum e₃)) := by
+    let prod23 := e₂.biprod e₃
+    let pb23 := prod23.pullback Δ₂
+    let po23 := pb23.pushout codiag₂
+    let dpb23 := prod23.pullbackData Δ₂
+    let dpo23 := pb23.pushoutData codiag₂
+    let prodR := e₁.biprod po23
+    let pbR := prodR.pullback Δ₂
+    let poR := pbR.pushout codiag₂
+    let dpbR := prodR.pullbackData Δ₂
+    let dpoR := pbR.pushoutData codiag₂
+    let m23 : pb3.middle ⟶ prod23.middle :=
+      Limits.biprod.lift (dpb3.middleMap ≫ Limits.biprod.fst ≫ Limits.biprod.snd)
+        (dpb3.middleMap ≫ Limits.biprod.snd)
+    have h23_comm : m23 ≫ prod23.p = pb3.p ≫ Δ₂ := by
+      apply Limits.biprod.hom_ext
+      · have h1 : m23 ≫ prod23.p ≫ Limits.biprod.fst =
+            dpb3.middleMap ≫ (prod3.p ≫ Limits.biprod.fst ≫ Limits.biprod.snd) := by
+          simp [m23, prod23, prod3, biprod, Category.assoc]
+        rw [Category.assoc, h1, ← Category.assoc, dpb3.map_p, Category.assoc]
+        simp [Δ₃, Δ₂, pb3]
+      · have h2 : m23 ≫ prod23.p ≫ Limits.biprod.snd =
+            dpb3.middleMap ≫ (prod3.p ≫ Limits.biprod.snd) := by
+          simp [m23, prod23, prod3, biprod, Category.assoc]
+        rw [Category.assoc, h2, ← Category.assoc, dpb3.map_p, Category.assoc]
+        simp [Δ₃, Δ₂, pb3]
+    let q23 : pb3.middle ⟶ pb23.middle := dpb23.isPullback.lift m23 pb3.p h23_comm
+    have hR_comm : Limits.biprod.lift (dpb3.middleMap ≫ Limits.biprod.fst ≫ Limits.biprod.fst)
+        (q23 ≫ dpo23.middleMap) ≫ prodR.p = pb3.p ≫ Δ₂ := by
+      apply Limits.biprod.hom_ext
+      · have h1 : Limits.biprod.lift (dpb3.middleMap ≫ Limits.biprod.fst ≫ Limits.biprod.fst)
+            (q23 ≫ dpo23.middleMap) ≫ prodR.p ≫ Limits.biprod.fst =
+            dpb3.middleMap ≫ (prod3.p ≫ Limits.biprod.fst ≫ Limits.biprod.fst) := by
+          have hpR : prodR.p ≫ Limits.biprod.fst = Limits.biprod.fst ≫ e₁.p := by
+            simp [prodR, biprod]
+          have hp3 : prod3.p ≫ Limits.biprod.fst ≫ Limits.biprod.fst =
+              (Limits.biprod.fst ≫ Limits.biprod.fst) ≫ e₁.p := by
+            simp [prod3, biprod]
+          rw [hpR, hp3, ← Category.assoc, Limits.biprod.lift_fst, Category.assoc, Category.assoc,
+            Category.assoc]
+          rfl
+        rw [Category.assoc, h1, ← Category.assoc, dpb3.map_p, Category.assoc]
+        simp [Δ₃, Δ₂, pb3]
+      · have h2 : Limits.biprod.lift (dpb3.middleMap ≫ Limits.biprod.fst ≫ Limits.biprod.fst)
+            (q23 ≫ dpo23.middleMap) ≫ prodR.p ≫ Limits.biprod.snd =
+            q23 ≫ dpo23.middleMap ≫ po23.p := by
+          simp [prodR, biprod, ← Category.assoc]
+        have hq23p : q23 ≫ pb23.p = pb3.p := dpb23.isPullback.lift_snd _ _ _
+        rw [Category.assoc, h2, dpo23.map_p, hq23p]
+        simp [Δ₂]
+    let qR : pb3.middle ⟶ pbR.middle :=
+      dpbR.isPullback.lift
+        (Limits.biprod.lift (dpb3.middleMap ≫ Limits.biprod.fst ≫ Limits.biprod.fst)
+          (q23 ≫ dpo23.middleMap))
+        pb3.p hR_comm
+    let y23 : (Y ⊞ Y) ⊞ Y ⟶ Y ⊞ Y :=
+      Limits.biprod.lift (Limits.biprod.fst ≫ Limits.biprod.snd) Limits.biprod.snd
+    have hq23_i : pb3.i ≫ q23 = y23 ≫ pb23.i := by
+      apply dpb23.isPullback.hom_ext
+      · dsimp [q23]
+        rw [Category.assoc, dpb23.isPullback.lift_fst, Category.assoc, dpb23.i_map]
+        apply Limits.biprod.hom_ext
+        · rw [Category.assoc, Limits.biprod.lift_fst, ← Category.assoc, dpb3.i_map]
+          simp [y23, prod23, prod3]
+        · rw [Category.assoc, Limits.biprod.lift_snd, ← Category.assoc, dpb3.i_map]
+          simp [y23, prod23, prod3]
+      · dsimp [q23]
+        rw [Category.assoc, dpb23.isPullback.lift_snd, pb3.zero, Category.assoc, pb23.zero,
+          comp_zero]
+    let yR : (Y ⊞ Y) ⊞ Y ⟶ Y ⊞ Y :=
+      Limits.biprod.lift (Limits.biprod.fst ≫ Limits.biprod.fst) (y23 ≫ codiag₂)
+    have hqR_i : pb3.i ≫ qR = yR ≫ pbR.i := by
+      apply dpbR.isPullback.hom_ext
+      · dsimp [qR]
+        rw [Category.assoc, dpbR.isPullback.lift_fst, Category.assoc, dpbR.i_map]
+        apply Limits.biprod.hom_ext
+        · rw [Category.assoc, Limits.biprod.lift_fst, ← Category.assoc, dpb3.i_map]
+          simp [yR, prodR, prod3]
+        · rw [Category.assoc, Limits.biprod.lift_snd, ← Category.assoc, hq23_i, Category.assoc,
+            ← dpo23.i_map]
+          simp [yR, prodR, po23, Category.assoc]
+      · dsimp [qR]
+        rw [Category.assoc, dpbR.isPullback.lift_snd, pb3.zero, Category.assoc, pbR.zero, comp_zero]
+    have hcodiagR : yR ≫ codiag₂ = codiag₃ := by
+      apply Limits.biprod.hom_ext'
+      · apply Limits.biprod.hom_ext'
+        · simp [yR, y23, codiag₂, codiag₃, Limits.biprod.desc_eq]
+        · simp [yR, y23, codiag₂, codiag₃, Limits.biprod.desc_eq]
+      · simp [yR, y23, codiag₂, codiag₃, Limits.biprod.desc_eq]
+    have hpoR_comm : pb3.i ≫ (qR ≫ dpoR.middleMap) = codiag₃ ≫ poR.i := by
+      rw [← Category.assoc, hqR_i, Category.assoc, ← dpoR.i_map, ← Category.assoc, hcodiagR]
+    let φR : po3.middle ⟶ poR.middle := dpo3.isPushout.desc (qR ≫ dpoR.middleMap) poR.i hpoR_comm
+    refine isoOfHom φR (dpo3.isPushout.inr_desc _ _ _) ?_
+    apply dpo3.isPushout.hom_ext
+    · change dpo3.middleMap ≫ (φR ≫ poR.p) = dpo3.middleMap ≫ po3.p
+      dsimp [φR]
+      rw [← Category.assoc, dpo3.isPushout.inl_desc, Category.assoc, dpoR.map_p]
+      have hqRp : qR ≫ pbR.p = pb3.p := dpbR.isPullback.lift_snd _ _ _
+      rw [hqRp, dpo3.map_p]
+    · change po3.i ≫ (φR ≫ poR.p) = po3.i ≫ po3.p
+      dsimp [φR]
+      rw [← Category.assoc, dpo3.isPushout.inr_desc, poR.zero, po3.zero]
+  exact hLeft.symm.trans hRight
+
+/-- Pushout distributes over Baer sum of one-fold extensions. -/
+noncomputable def pushout_baerSum_iso {X Y Y' : C}
+    (e₁ e₂ : ShortExactExtension X Y) (f : Y ⟶ Y') :
+    Iso ((e₁.baerSum e₂).pushout f) ((e₁.pushout f).baerSum (e₂.pushout f)) := by
+  let ΔX : X ⟶ X ⊞ X := Limits.biprod.lift (𝟙 X) (𝟙 X)
+  let codiagY : Y ⊞ Y ⟶ Y := Limits.biprod.desc (𝟙 Y) (𝟙 Y)
+  let codiagY' : Y' ⊞ Y' ⟶ Y' := Limits.biprod.desc (𝟙 Y') (𝟙 Y')
+  let prod := e₁.biprod e₂
+  let pb := prod.pullback ΔX
+  let po := pb.pushout codiagY
+  let dpb := prod.pullbackData ΔX
+  let dpo := pb.pushoutData codiagY
+  let df₁ := e₁.pushoutData f
+  let df₂ := e₂.pushoutData f
+  let prod' := (e₁.pushout f).biprod (e₂.pushout f)
+  let pb' := prod'.pullback ΔX
+  let po' := pb'.pushout codiagY'
+  let dpb' := prod'.pullbackData ΔX
+  let dpo' := pb'.pushoutData codiagY'
+  have hpb_comm : (dpb.middleMap ≫ Limits.biprod.map df₁.middleMap df₂.middleMap) ≫ prod'.p =
+      pb.p ≫ ΔX := by
+    rw [Category.assoc]
+    have h1 : Limits.biprod.map df₁.middleMap df₂.middleMap ≫ prod'.p = prod.p := by
+      apply Limits.biprod.hom_ext'
+      · rw [biprod_p, biprod_p, ← Category.assoc, Limits.biprod.inl_map, Category.assoc,
+          Limits.biprod.inl_map, ← Category.assoc, df₁.map_p, Limits.biprod.inl_map]
+      · rw [biprod_p, biprod_p, ← Category.assoc, Limits.biprod.inr_map, Category.assoc,
+          Limits.biprod.inr_map, ← Category.assoc, df₂.map_p, Limits.biprod.inr_map]
+    rw [h1, dpb.map_p]
+  let qPb : pb.middle ⟶ pb'.middle :=
+    dpb'.isPullback.lift (dpb.middleMap ≫ Limits.biprod.map df₁.middleMap df₂.middleMap)
+      pb.p hpb_comm
+  have hqPb_i : pb.i ≫ qPb = Limits.biprod.map f f ≫ pb'.i := by
+    apply dpb'.isPullback.hom_ext
+    · dsimp [qPb]
+      rw [Category.assoc, dpb'.isPullback.lift_fst, ← Category.assoc, dpb.i_map, Category.assoc,
+        dpb'.i_map]
+      apply Limits.biprod.hom_ext'
+      · simp [prod, prod', biprod, Category.assoc, ← Category.assoc e₁.i, ← df₁.i_map]
+      · simp [prod, prod', biprod, Category.assoc, ← Category.assoc e₂.i, ← df₂.i_map]
+    · dsimp [qPb]
+      rw [Category.assoc, dpb'.isPullback.lift_snd, pb.zero, Category.assoc, pb'.zero, comp_zero]
+  have hcodiag : Limits.biprod.map f f ≫ codiagY' = codiagY ≫ f := by
+    apply Limits.biprod.hom_ext' <;> simp [codiagY, codiagY']
+  have hpo_comm : pb.i ≫ (qPb ≫ dpo'.middleMap) = codiagY ≫ (f ≫ po'.i) := by
+    rw [← Category.assoc, hqPb_i, Category.assoc, ← dpo'.i_map, ← Category.assoc, hcodiag,
+      Category.assoc]
+  let qPo : po.middle ⟶ po'.middle :=
+    dpo.isPushout.desc (qPb ≫ dpo'.middleMap) (f ≫ po'.i) hpo_comm
+  let dpf := po.pushoutData f
+  let φ : (po.pushout f).middle ⟶ po'.middle :=
+    dpf.isPushout.desc qPo po'.i (dpo.isPushout.inr_desc _ _ _)
+  refine isoOfHom φ (dpf.isPushout.inr_desc _ _ _) ?_
+  apply dpf.isPushout.hom_ext
+  · change dpf.middleMap ≫ (φ ≫ po'.p) = dpf.middleMap ≫ (po.pushout f).p
+    dsimp [φ]
+    rw [← Category.assoc, dpf.isPushout.inl_desc, dpf.map_p]
+    apply dpo.isPushout.hom_ext
+    · dsimp [qPo]
+      rw [← Category.assoc, dpo.isPushout.inl_desc, Category.assoc, dpo'.map_p]
+      have hqPbp : qPb ≫ pb'.p = pb.p := dpb'.isPullback.lift_snd _ _ _
+      rw [hqPbp, dpo.map_p]
+    · dsimp [qPo]
+      rw [← Category.assoc, dpo.isPushout.inr_desc, Category.assoc, po'.zero, comp_zero, po.zero]
+  · change (po.pushout f).i ≫ (φ ≫ po'.p) = (po.pushout f).i ≫ (po.pushout f).p
+    dsimp [φ]
+    rw [← Category.assoc, dpf.isPushout.inr_desc, po'.zero, (po.pushout f).zero]
+
+/-- Pushout is additive in the morphism (`e.pushout (f + g) ≅ (e.pushout f) + (e.pushout g)`). -/
+noncomputable def pushout_add_iso {X Y Y' : C} (e : ShortExactExtension X Y) (f g : Y ⟶ Y') :
+    Iso (e.pushout (f + g)) ((e.pushout f).baerSum (e.pushout g)) := by
+  let ΔX : X ⟶ X ⊞ X := Limits.biprod.lift (𝟙 X) (𝟙 X)
+  let codiagY' : Y' ⊞ Y' ⟶ Y' := Limits.biprod.desc (𝟙 Y') (𝟙 Y')
+  let df := e.pushoutData f
+  let dg := e.pushoutData g
+  let prod := (e.pushout f).biprod (e.pushout g)
+  let pb := prod.pullback ΔX
+  let po := pb.pushout codiagY'
+  let dpb := prod.pullbackData ΔX
+  let dpo := pb.pushoutData codiagY'
+  have hpb_comm : Limits.biprod.lift df.middleMap dg.middleMap ≫ prod.p = e.p ≫ ΔX := by
+    apply Limits.biprod.hom_ext
+    · simp [ΔX, prod, biprod, df.map_p]
+    · simp [ΔX, prod, biprod, dg.map_p]
+  let ψ : e.middle ⟶ pb.middle :=
+    dpb.isPullback.lift (Limits.biprod.lift df.middleMap dg.middleMap) e.p hpb_comm
+  have hψ_i : e.i ≫ ψ = Limits.biprod.lift f g ≫ pb.i := by
+    apply dpb.isPullback.hom_ext
+    · dsimp [ψ]
+      rw [Category.assoc, dpb.isPullback.lift_fst, Category.assoc, dpb.i_map]
+      apply Limits.biprod.hom_ext
+      · rw [Category.assoc, Limits.biprod.lift_fst, ← df.i_map]
+        simp [prod]
+      · rw [Category.assoc, Limits.biprod.lift_snd, ← dg.i_map]
+        simp [prod]
+    · dsimp [ψ]
+      rw [Category.assoc, dpb.isPullback.lift_snd, e.zero, Category.assoc, pb.zero, comp_zero]
+  have hfg : Limits.biprod.lift f g ≫ codiagY' = f + g := by
+    rw [Limits.biprod.lift_desc, Category.comp_id, Category.comp_id]
+  have hpo_comm : e.i ≫ (ψ ≫ dpo.middleMap) = (f + g) ≫ po.i := by
+    rw [← Category.assoc, hψ_i, Category.assoc, ← dpo.i_map, ← Category.assoc, hfg]
+  let dfg := e.pushoutData (f + g)
+  let φ : (e.pushout (f + g)).middle ⟶ po.middle :=
+    dfg.isPushout.desc (ψ ≫ dpo.middleMap) po.i hpo_comm
+  refine isoOfHom φ (dfg.isPushout.inr_desc _ _ _) ?_
+  apply dfg.isPushout.hom_ext
+  · change dfg.middleMap ≫ (φ ≫ po.p) = dfg.middleMap ≫ (e.pushout (f + g)).p
+    dsimp [φ]
+    rw [← Category.assoc, dfg.isPushout.inl_desc, Category.assoc, dpo.map_p]
+    have hψp : ψ ≫ pb.p = e.p := dpb.isPullback.lift_snd _ _ _
+    rw [hψp, dfg.map_p]
+  · change (e.pushout (f + g)).i ≫ (φ ≫ po.p) = (e.pushout (f + g)).i ≫ (e.pushout (f + g)).p
+    dsimp [φ]
+    rw [← Category.assoc, dfg.isPushout.inr_desc, po.zero, (e.pushout (f + g)).zero]
+
+/-- Pullback distributes over Baer sum of one-fold extensions. -/
+noncomputable def pullback_baerSum_iso {X X' Y : C}
+    (e₁ e₂ : ShortExactExtension X Y) (f : X' ⟶ X) :
+    Iso ((e₁.baerSum e₂).pullback f) ((e₁.pullback f).baerSum (e₂.pullback f)) := by
+  let ΔX : X ⟶ X ⊞ X := Limits.biprod.lift (𝟙 X) (𝟙 X)
+  let ΔX' : X' ⟶ X' ⊞ X' := Limits.biprod.lift (𝟙 X') (𝟙 X')
+  let codiagY : Y ⊞ Y ⟶ Y := Limits.biprod.desc (𝟙 Y) (𝟙 Y)
+  let prod := e₁.biprod e₂
+  let pb := prod.pullback ΔX
+  let po := pb.pushout codiagY
+  let dpb := prod.pullbackData ΔX
+  let dpo := pb.pushoutData codiagY
+  let df₁ := e₁.pullbackData f
+  let df₂ := e₂.pullbackData f
+  let prod' := (e₁.pullback f).biprod (e₂.pullback f)
+  let pb' := prod'.pullback ΔX'
+  let po' := pb'.pushout codiagY
+  let dpb' := prod'.pullbackData ΔX'
+  let dpo' := pb'.pushoutData codiagY
+  let dpf := po.pullbackData f
+  have hpb_comm : (dpb'.middleMap ≫ Limits.biprod.map df₁.middleMap df₂.middleMap) ≫ prod.p =
+      (pb'.p ≫ f) ≫ ΔX := by
+    rw [Category.assoc]
+    have h1 : Limits.biprod.map df₁.middleMap df₂.middleMap ≫ prod.p =
+        prod'.p ≫ Limits.biprod.map f f := by
+      apply Limits.biprod.hom_ext'
+      · simp [prod, prod', biprod, Category.assoc, ← Category.assoc df₁.middleMap, df₁.map_p]
+      · simp [prod, prod', biprod, Category.assoc, ← Category.assoc df₂.middleMap, df₂.map_p]
+    rw [h1, ← Category.assoc, dpb'.map_p, Category.assoc, Category.assoc]
+    apply Limits.biprod.hom_ext <;> simp [ΔX, ΔX', pb']
+  let qPb : pb'.middle ⟶ pb.middle :=
+    dpb.isPullback.lift (dpb'.middleMap ≫ Limits.biprod.map df₁.middleMap df₂.middleMap)
+      (pb'.p ≫ f) hpb_comm
+  have hqPb_i : pb'.i ≫ qPb = pb.i := by
+    apply dpb.isPullback.hom_ext
+    · dsimp [qPb]
+      rw [Category.assoc, dpb.isPullback.lift_fst, ← Category.assoc, dpb'.i_map, dpb.i_map]
+      apply Limits.biprod.hom_ext'
+      · rw [biprod_i, biprod_i, ← Category.assoc, Limits.biprod.inl_map, Category.assoc,
+          Limits.biprod.inl_map, ← Category.assoc, df₁.i_map, Limits.biprod.inl_map]
+      · rw [biprod_i, biprod_i, ← Category.assoc, Limits.biprod.inr_map, Category.assoc,
+          Limits.biprod.inr_map, ← Category.assoc, df₂.i_map, Limits.biprod.inr_map]
+    · dsimp [qPb]
+      rw [Category.assoc, dpb.isPullback.lift_snd, ← Category.assoc, pb'.zero, zero_comp, pb.zero]
+  have hpo_comm : pb'.i ≫ (qPb ≫ dpo.middleMap) = codiagY ≫ po.i := by
+    rw [← Category.assoc, hqPb_i, dpo.i_map]
+  let qPo : po'.middle ⟶ po.middle := dpo'.isPushout.desc (qPb ≫ dpo.middleMap) po.i hpo_comm
+  have hqPo_p : qPo ≫ po.p = po'.p ≫ f := by
+    apply dpo'.isPushout.hom_ext
+    · dsimp [qPo]
+      rw [← Category.assoc, dpo'.isPushout.inl_desc, Category.assoc, dpo.map_p]
+      have hqPbp : qPb ≫ pb.p = pb'.p ≫ f := dpb.isPullback.lift_snd _ _ _
+      rw [hqPbp, ← Category.assoc, dpo'.map_p]
+    · dsimp [qPo]
+      rw [← Category.assoc, dpo'.isPushout.inr_desc, po.zero, ← Category.assoc, po'.zero, zero_comp]
+  let φ : po'.middle ⟶ (po.pullback f).middle := dpf.isPullback.lift qPo po'.p hqPo_p
+  refine (isoOfHom φ ?_ (dpf.isPullback.lift_snd _ _ _)).symm
+  apply dpf.isPullback.hom_ext
+  · dsimp [φ]
+    rw [Category.assoc, dpf.isPullback.lift_fst]
+    dsimp [qPo]
+    rw [dpo'.isPushout.inr_desc, dpf.i_map]
+  · dsimp [φ]
+    rw [Category.assoc, dpf.isPullback.lift_snd, po'.zero, (po.pullback f).zero]
+
+/-- Pullback is additive in the morphism (`e.pullback (f + g) ≅ (e.pullback f) + (e.pullback g)`). -/
+noncomputable def pullback_add_iso {X X' Y : C} (e : ShortExactExtension X Y) (f g : X' ⟶ X) :
+    Iso (e.pullback (f + g)) ((e.pullback f).baerSum (e.pullback g)) := by
+  let ΔX' : X' ⟶ X' ⊞ X' := Limits.biprod.lift (𝟙 X') (𝟙 X')
+  let codiagY : Y ⊞ Y ⟶ Y := Limits.biprod.desc (𝟙 Y) (𝟙 Y)
+  let df := e.pullbackData f
+  let dg := e.pullbackData g
+  let prod := (e.pullback f).biprod (e.pullback g)
+  let pb := prod.pullback ΔX'
+  let po := pb.pushout codiagY
+  let dpb := prod.pullbackData ΔX'
+  let dpo := pb.pushoutData codiagY
+  let dfg := e.pullbackData (f + g)
+  let sumMap : prod.middle ⟶ e.middle := Limits.biprod.desc df.middleMap dg.middleMap
+  have hsum_p : (dpb.middleMap ≫ sumMap) ≫ e.p = pb.p ≫ (f + g) := by
+    rw [Category.assoc]
+    have h1 : sumMap ≫ e.p = prod.p ≫ Limits.biprod.desc f g := by
+      apply Limits.biprod.hom_ext'
+      · dsimp [sumMap]
+        rw [← Category.assoc, Limits.biprod.inl_desc, df.map_p, biprod_p, ← Category.assoc,
+          Limits.biprod.inl_map, Category.assoc, Limits.biprod.inl_desc]
+      · dsimp [sumMap]
+        rw [← Category.assoc, Limits.biprod.inr_desc, dg.map_p, biprod_p, ← Category.assoc,
+          Limits.biprod.inr_map, Category.assoc, Limits.biprod.inr_desc]
+    rw [h1, ← Category.assoc, dpb.map_p, Category.assoc]
+    have hfg : ΔX' ≫ Limits.biprod.desc f g = f + g := by
+      rw [Limits.biprod.lift_desc, Category.id_comp, Category.id_comp]
+    rw [hfg]
+  let ψ : pb.middle ⟶ (e.pullback (f + g)).middle := dfg.isPullback.lift (dpb.middleMap ≫ sumMap) pb.p hsum_p
+  have hψ_i : pb.i ≫ ψ = codiagY ≫ (e.pullback (f + g)).i := by
+    apply dfg.isPullback.hom_ext
+    · dsimp [ψ]
+      rw [Category.assoc, dfg.isPullback.lift_fst, ← Category.assoc, dpb.i_map, Category.assoc,
+        dfg.i_map]
+      apply Limits.biprod.hom_ext'
+      · dsimp [sumMap, codiagY]
+        rw [biprod_i, ← Category.assoc, Limits.biprod.inl_map, Category.assoc,
+          Limits.biprod.inl_desc, df.i_map, ← Category.assoc, Limits.biprod.inl_desc,
+          Category.id_comp]
+      · dsimp [sumMap, codiagY]
+        rw [biprod_i, ← Category.assoc, Limits.biprod.inr_map, Category.assoc,
+          Limits.biprod.inr_desc, dg.i_map, ← Category.assoc, Limits.biprod.inr_desc,
+          Category.id_comp]
+    · dsimp [ψ]
+      rw [Category.assoc, dfg.isPullback.lift_snd, pb.zero, Category.assoc,
+        (e.pullback (f + g)).zero, comp_zero]
+  let φ : po.middle ⟶ (e.pullback (f + g)).middle :=
+    dpo.isPushout.desc ψ (e.pullback (f + g)).i hψ_i
+  refine (isoOfHom φ (dpo.isPushout.inr_desc _ _ _) ?_).symm
+  apply dpo.isPushout.hom_ext
+  · dsimp [φ]
+    rw [← Category.assoc, dpo.isPushout.inl_desc]
+    dsimp [ψ]
+    rw [dfg.isPullback.lift_snd, dpo.map_p]
+  · dsimp [φ]
+    rw [← Category.assoc, dpo.isPushout.inr_desc, (e.pullback (f + g)).zero, po.zero]
+
+end GeneralExact
+
+end ShortExactExtension
+
+namespace YonedaExt
+
+section GeneralExt1
+
+variable {C : Type u} [Category.{v} C] [Preadditive C] [HasFiniteBiproducts C]
+  [QuillenExactCategory C]
+
+/-- Degree-zero Yoneda Ext is additively equivalent to the hom group `X ⟶ Y`. -/
+noncomputable def zero_addEquiv_hom {X Y : C} : YonedaExt X Y 0 ≃+ (X ⟶ Y) where
+  toFun := Equiv.ulift
+  invFun := Equiv.ulift.symm
+  left_inv := Equiv.ulift.left_inv
+  right_inv := Equiv.ulift.right_inv
+  map_add' _ _ := rfl
+
+/-- Isomorphism of one-fold extensions as a `Setoid` on `ShortExactExtension X Y`. -/
+def ext1Setoid (X Y : C) : Setoid (ShortExactExtension X Y) where
+  r e₁ e₂ := Nonempty (ShortExactExtension.Iso e₁ e₂)
+  iseqv :=
+    { refl := fun e => ⟨ShortExactExtension.Iso.refl e⟩
+      symm := fun ⟨h⟩ => ⟨h.symm⟩
+      trans := fun ⟨h₁⟩ ⟨h₂⟩ => ⟨h₁.trans h₂⟩ }
+
+/-- Isomorphism classes of one-fold extensions `0 ⟶ Y ⟶ M ⟶ X ⟶ 0` in a Quillen exact category. -/
+abbrev Ext1Set (X Y : C) : Type (max u v) :=
+  Quotient (ext1Setoid (C := C) X Y)
+
+namespace Ext1Set
+
+variable {X Y : C}
+
+/-- Class of a one-fold extension in `Ext1Set X Y`. -/
+def mk (e : ShortExactExtension X Y) : Ext1Set X Y :=
+  Quotient.mk (ext1Setoid X Y) e
+
+theorem sound {e₁ e₂ : ShortExactExtension X Y} (h : ShortExactExtension.Iso e₁ e₂) :
+    mk e₁ = mk e₂ :=
+  Quotient.sound ⟨h⟩
+
+theorem exact {e₁ e₂ : ShortExactExtension X Y} (h : mk e₁ = mk e₂) :
+    Nonempty (ShortExactExtension.Iso e₁ e₂) :=
+  Quotient.exact h
+
+/-- Baer sum on isomorphism classes of one-fold extensions. -/
+noncomputable def add : Ext1Set X Y → Ext1Set X Y → Ext1Set X Y :=
+  Quotient.lift₂ (fun e₁ e₂ => mk (e₁.baerSum e₂))
+    (fun _ _ _ _ ⟨h₁⟩ ⟨h₂⟩ => sound (ShortExactExtension.baerSum_iso h₁ h₂))
+
+/-- Zero element represented by the split extension `0 ⟶ Y ⟶ Y ⊞ X ⟶ X ⟶ 0`. -/
+noncomputable def zero : Ext1Set X Y :=
+  mk (ShortExactExtension.splitExt X Y)
+
+/-- Additive inverse represented by pushout along `-𝟙 Y` (equivalently pullback along `-𝟙 X`). -/
+noncomputable def neg : Ext1Set X Y → Ext1Set X Y :=
+  Quotient.lift (fun e => mk e.negI)
+    (fun _ _ ⟨h⟩ => sound (ShortExactExtension.PushoutData.iso
+      (ShortExactExtension.negI_pushoutData _) (ShortExactExtension.negI_pushoutData _) h))
+
+noncomputable instance : AddCommGroup (Ext1Set X Y) where
+  add := add
+  zero := zero
+  neg := neg
+  nsmul := @nsmulRec _ ⟨zero⟩ ⟨add⟩
+  nsmul_zero _ := rfl
+  nsmul_succ _ _ := rfl
+  zsmul := @zsmulRec _ ⟨zero⟩ ⟨add⟩ ⟨neg⟩ (@nsmulRec _ ⟨zero⟩ ⟨add⟩)
+  zsmul_zero' _ := rfl
+  zsmul_succ' _ _ := rfl
+  zsmul_neg' _ _ := rfl
+  add_assoc a b c := by
+    induction a using Quotient.inductionOn with | h e₁ =>
+    induction b using Quotient.inductionOn with | h e₂ =>
+    induction c using Quotient.inductionOn with | h e₃ =>
+    exact sound (ShortExactExtension.baerSum_assoc_iso e₁ e₂ e₃)
+  zero_add a := by
+    induction a using Quotient.inductionOn with | h e =>
+    exact sound ((ShortExactExtension.baerSum_comm_iso _ _).trans e.baerSum_zero_right_iso)
+  add_zero a := by
+    induction a using Quotient.inductionOn with | h e =>
+    exact sound e.baerSum_zero_right_iso
+  neg_add_cancel a := by
+    induction a using Quotient.inductionOn with | h e =>
+    exact sound ((ShortExactExtension.baerSum_comm_iso _ _).trans
+      ((e.baerSum e.negI).isoSplitExtOfSplitting e.baerSum_negI_splits))
+  add_comm a b := by
+    induction a using Quotient.inductionOn with | h e₁ =>
+    induction b using Quotient.inductionOn with | h e₂ =>
+    exact sound (ShortExactExtension.baerSum_comm_iso e₁ e₂)
+
+@[simp]
+theorem mk_baerSum (e₁ e₂ : ShortExactExtension X Y) :
+    mk (e₁.baerSum e₂) = mk e₁ + mk e₂ := rfl
+
+@[simp]
+theorem mk_splitExt : mk (ShortExactExtension.splitExt X Y) = 0 := rfl
+
+@[simp]
+theorem mk_negI (e : ShortExactExtension X Y) : mk e.negI = -mk e := rfl
+
+theorem mk_eq_zero_of_splitting (e : ShortExactExtension X Y)
+    (s : e.shortComplex.Splitting) : mk e = 0 :=
+  sound (e.isoSplitExtOfSplitting s)
+
+end Ext1Set
+
+/-- Free-group homomorphism sending a degree-1 Yoneda extension `cons e (ofHom f)` to
+the isomorphism class of `e.pushout f` in `Ext1Set X Y`. -/
+noncomputable def ext1FreeToSet (X Y : C) :
+    PositiveYonedaExtFree X Y 0 →+ Ext1Set X Y :=
+  FreeAbelianGroup.lift fun a =>
+    match a with
+    | YonedaExtension.cons e (YonedaExtension.ofHom f) => Ext1Set.mk (e.pushout f)
+
+@[simp]
+theorem ext1FreeToSet_of {X Y Z : C} (e : ShortExactExtension X Z) (f : Z ⟶ Y) :
+    ext1FreeToSet X Y (FreeAbelianGroup.of (YonedaExtension.cons e (YonedaExtension.ofHom f))) =
+      Ext1Set.mk (e.pushout f) := by
+  simp [ext1FreeToSet]
+
+theorem ext1FreeToSet_vanishes_on_rel {X Y : C} {z : PositiveYonedaExtFree X Y 0}
+    (hz : z ∈ yonedaRelationSubgroup X Y 0) :
+    ext1FreeToSet X Y z = 0 := by
+  refine AddSubgroup.closure_induction (p := fun w _ => ext1FreeToSet X Y w = 0)
+    (fun w hw => ?_) (map_zero _) (fun x y _ _ hx hy => by rw [map_add, hx, hy, add_zero])
+    (fun x _ hx => by rw [map_neg, hx, neg_zero]) hz
+  cases hw with
+  | iso h =>
+      cases h with
+      | cons he ht =>
+          cases ht with
+          | ofHom hf =>
+              subst hf
+              simp only [map_sub, ext1FreeToSet_of]
+              exact sub_eq_zero.mpr (Ext1Set.sound (ShortExactExtension.pushout_iso he _))
+  | chainIso h =>
+      cases h with
+      | cons he ht =>
+          cases ht with
+          | ofHom _ hf =>
+              simp only [map_sub, ext1FreeToSet_of]
+              exact sub_eq_zero.mpr
+                (Ext1Set.sound (ShortExactExtension.pushout_isoBetween he hf.symm))
+  | split e s =>
+      simp only [ShortExactExtension.toYonedaExtension, ext1FreeToSet_of]
+      exact Ext1Set.mk_eq_zero_of_splitting _ (e.pushout_splitting s (𝟙 Y))
+  | baer h =>
+      simp only [map_sub, ShortExactExtension.toYonedaExtension, ext1FreeToSet_of]
+      rw [Ext1Set.sound (ShortExactExtension.pushout_id_iso _),
+        Ext1Set.sound (ShortExactExtension.pushout_id_iso _),
+        Ext1Set.sound (ShortExactExtension.pushout_id_iso _),
+        Ext1Set.sound (ShortExactExtension.baerSumData_iso h),
+        Ext1Set.mk_baerSum]
+      abel
+  | baerChain h =>
+      cases h with
+      | one h =>
+          simp only [map_sub, ShortExactExtension.toYonedaExtension, ext1FreeToSet_of]
+          rw [Ext1Set.sound (ShortExactExtension.pushout_id_iso _),
+            Ext1Set.sound (ShortExactExtension.pushout_id_iso _),
+            Ext1Set.sound (ShortExactExtension.pushout_id_iso _),
+            Ext1Set.sound (ShortExactExtension.baerSumData_iso h),
+            Ext1Set.mk_baerSum]
+          abel
+  | rightSplit h =>
+      cases h with
+      | one e s =>
+          simp only [ShortExactExtension.toYonedaExtension, ext1FreeToSet_of]
+          exact Ext1Set.mk_eq_zero_of_splitting _ (e.pushout_splitting s (𝟙 Y))
+  | splitFactor h =>
+      cases h with
+      | head e s tail =>
+          cases tail with
+          | ofHom f =>
+              simp only [ext1FreeToSet_of]
+              exact Ext1Set.mk_eq_zero_of_splitting _ (e.pushout_splitting s f)
+  | homTail h =>
+      cases h with
+      | one e f d =>
+          simp only [map_sub, ShortExactExtension.toYonedaExtension, ext1FreeToSet_of]
+          refine sub_eq_zero.mpr (Ext1Set.sound ?_)
+          exact (ShortExactExtension.PushoutData.iso (e.pushoutData f) d
+            (ShortExactExtension.Iso.refl e)).trans
+            (ShortExactExtension.pushout_id_iso _).symm
+
+/-- Canonical group isomorphism between `YonedaExt X Y 1` and isomorphism classes of
+one-fold extensions `Ext1Set X Y` under Baer sum. -/
+noncomputable def ext1AddEquiv (X Y : C) : YonedaExt X Y 1 ≃+ Ext1Set X Y :=
+  let toFun : YonedaExt X Y 1 →+ Ext1Set X Y :=
+    QuotientAddGroup.lift (yonedaRelationSubgroup X Y 0) (ext1FreeToSet X Y)
+      (fun _ hz => ext1FreeToSet_vanishes_on_rel hz)
+  let invFun : Ext1Set X Y → YonedaExt X Y 1 :=
+    Quotient.lift (fun e => ofExtension e.toYonedaExtension) (fun e₁ e₂ ⟨h⟩ => by
+      apply QuotientAddGroup.eq.mpr
+      have hgen : YonedaRelGenerator X Y 0
+          (FreeAbelianGroup.of e₁.toYonedaExtension - FreeAbelianGroup.of e₂.toYonedaExtension) :=
+        YonedaRelGenerator.iso (YonedaExtension.Rel.cons h (YonedaExtension.Rel.ofHom (rfl : 𝟙 Y = 𝟙 Y)))
+      have hneg := (yonedaRelationSubgroup X Y 0).neg_mem hgen.mem_relationSubgroup
+      have heq : -(FreeAbelianGroup.of e₁.toYonedaExtension - FreeAbelianGroup.of e₂.toYonedaExtension) =
+          -FreeAbelianGroup.of e₁.toYonedaExtension + FreeAbelianGroup.of e₂.toYonedaExtension := by abel
+      rw [heq] at hneg
+      exact hneg)
+  { toFun := toFun
+    invFun := invFun
+    left_inv := fun x => by
+      induction x using QuotientAddGroup.induction_on with | H z =>
+      induction z using FreeAbelianGroup.induction_on with
+      | zero =>
+          change invFun (toFun 0) = 0
+          rw [map_zero]
+          change ofExtension (ShortExactExtension.splitExt X Y).toYonedaExtension = 0
+          exact (QuotientAddGroup.eq_zero_iff _).mpr
+            (YonedaRelGenerator.split _ (ShortExactExtension.splitExt_splitting X Y)).mem_relationSubgroup
+      | of a =>
+          cases a with
+          | cons e tail =>
+              cases tail with
+              | ofHom f =>
+                  have htf : toFun (QuotientAddGroup.mk (FreeAbelianGroup.of
+                      (YonedaExtension.cons e (YonedaExtension.ofHom f)))) =
+                      Ext1Set.mk (e.pushout f) := by
+                    change ext1FreeToSet X Y (FreeAbelianGroup.of _) = _
+                    exact ext1FreeToSet_of e f
+                  rw [htf]
+                  change ofExtension (e.pushout f).toYonedaExtension =
+                    ofExtension (YonedaExtension.cons e (YonedaExtension.ofHom f))
+                  symm
+                  apply QuotientAddGroup.eq.mpr
+                  have hgen := YonedaRelGenerator.homTail
+                    (YonedaExtension.HomTailData.one e f (e.pushoutData f))
+                  have hneg := (yonedaRelationSubgroup X Y 0).neg_mem hgen.mem_relationSubgroup
+                  have heq : -(FreeAbelianGroup.of (YonedaExtension.cons e (YonedaExtension.ofHom f)) -
+                      FreeAbelianGroup.of (e.pushout f).toYonedaExtension) =
+                      -FreeAbelianGroup.of (YonedaExtension.cons e (YonedaExtension.ofHom f)) +
+                      FreeAbelianGroup.of (e.pushout f).toYonedaExtension := by abel
+                  rw [heq] at hneg
+                  exact hneg
+      | neg a ih =>
+          have hinv_neg : ∀ u : Ext1Set X Y, invFun (-u) = -invFun u := fun u => by
+            induction u using Quotient.inductionOn with | h e =>
+            change ofExtension e.negI.toYonedaExtension = -ofExtension e.toYonedaExtension
+            have hsum_zero : ofExtension (e.baerSum e.negI).toYonedaExtension = 0 :=
+              (QuotientAddGroup.eq_zero_iff _).mpr
+                (YonedaRelGenerator.split _ e.baerSum_negI_splits).mem_relationSubgroup
+            have hbaer : ofExtension (e.baerSum e.negI).toYonedaExtension =
+                ofExtension e.toYonedaExtension + ofExtension e.negI.toYonedaExtension := by
+              haveI : HasBinaryBiproducts C := hasBinaryBiproducts_of_finite_biproducts C
+              have hgen := YonedaRelGenerator.baer (e.baerSumData e.negI)
+              have h0 : ofExtension (e.baerSum e.negI).toYonedaExtension -
+                  ofExtension e.toYonedaExtension -
+                  ofExtension e.negI.toYonedaExtension = 0 := by
+                have := (QuotientAddGroup.eq_zero_iff _).mpr hgen.mem_relationSubgroup
+                simpa [ofExtension, map_sub] using this
+              exact sub_eq_zero.mp (by rw [sub_sub] at h0; exact h0)
+            rw [hbaer] at hsum_zero
+            exact eq_neg_of_add_eq_zero_right hsum_zero
+          change invFun (toFun (-QuotientAddGroup.mk _)) = -QuotientAddGroup.mk _
+          rw [map_neg, hinv_neg, ih]
+      | add x y ihx ihy =>
+          have hinv_add : ∀ u v : Ext1Set X Y, invFun (u + v) = invFun u + invFun v := by
+            intro u v
+            induction u using Quotient.inductionOn with | h e₁ =>
+            induction v using Quotient.inductionOn with | h e₂ =>
+            change ofExtension (e₁.baerSum e₂).toYonedaExtension =
+              ofExtension e₁.toYonedaExtension + ofExtension e₂.toYonedaExtension
+            haveI : HasBinaryBiproducts C := hasBinaryBiproducts_of_finite_biproducts C
+            have hgen := YonedaRelGenerator.baer (e₁.baerSumData e₂)
+            have h0 : ofExtension (e₁.baerSum e₂).toYonedaExtension -
+                ofExtension e₁.toYonedaExtension -
+                ofExtension e₂.toYonedaExtension = 0 := by
+              have := (QuotientAddGroup.eq_zero_iff _).mpr hgen.mem_relationSubgroup
+              simpa [ofExtension, map_sub] using this
+            exact sub_eq_zero.mp (by rw [sub_sub] at h0; exact h0)
+          change invFun (toFun (QuotientAddGroup.mk _ + QuotientAddGroup.mk _)) =
+            QuotientAddGroup.mk _ + QuotientAddGroup.mk _
+          rw [map_add, hinv_add, ihx, ihy]
+    right_inv := fun u => by
+      induction u using Quotient.inductionOn with | h e =>
+      dsimp [toFun, invFun]
+      change ext1FreeToSet X Y (FreeAbelianGroup.of e.toYonedaExtension) = Ext1Set.mk e
+      rw [ShortExactExtension.toYonedaExtension, ext1FreeToSet_of]
+      exact Ext1Set.sound e.pushout_id_iso
+    map_add' := toFun.map_add }
+
+@[simp]
+theorem ext1AddEquiv_ofExtension {X Y : C} (e : ShortExactExtension X Y) :
+    ext1AddEquiv X Y (ofExtension e.toYonedaExtension) = Ext1Set.mk e := by
+  change ext1FreeToSet X Y (FreeAbelianGroup.of e.toYonedaExtension) = Ext1Set.mk e
+  rw [ShortExactExtension.toYonedaExtension, ext1FreeToSet_of]
+  exact Ext1Set.sound e.pushout_id_iso
+
+@[simp]
+theorem ext1AddEquiv_symm_mk {X Y : C} (e : ShortExactExtension X Y) :
+    (ext1AddEquiv X Y).symm (Ext1Set.mk e) = ofExtension e.toYonedaExtension := rfl
+
+/-- Every element of `YonedaExt X Y 1` is represented by a single conflation `ShortExactExtension X Y`. -/
+theorem exists_shortExactExtension_of_ext1 {X Y : C} (x : YonedaExt X Y 1) :
+    ∃ e : ShortExactExtension X Y, x = ofExtension e.toYonedaExtension := by
+  obtain ⟨e, he⟩ := Quotient.exists_rep (ext1AddEquiv X Y x)
+  refine ⟨e, ?_⟩
+  apply (ext1AddEquiv X Y).injective
+  rw [ext1AddEquiv_ofExtension]
+  exact he.symm
+
+/-- Two one-fold extensions define the same class in `Ext¹(X, Y)` if and only if they are isomorphic. -/
+theorem ofExtension_eq_ofExtension_iff_iso {X Y : C}
+    (e₁ e₂ : ShortExactExtension X Y) :
+    ofExtension e₁.toYonedaExtension = ofExtension e₂.toYonedaExtension ↔
+      Nonempty (ShortExactExtension.Iso e₁ e₂) := by
+  constructor
+  · intro h
+    have h' := congrArg (ext1AddEquiv X Y) h
+    rw [ext1AddEquiv_ofExtension, ext1AddEquiv_ofExtension] at h'
+    exact Ext1Set.exact h'
+  · rintro ⟨h⟩
+    apply (ext1AddEquiv X Y).injective
+    rw [ext1AddEquiv_ofExtension, ext1AddEquiv_ofExtension]
+    exact Ext1Set.sound h
+
+/-- A one-fold extension vanishes in `Ext¹(X, Y)` if and only if it splits. -/
+theorem ofExtension_eq_zero_iff_splitting {X Y : C} (e : ShortExactExtension X Y) :
+    ofExtension e.toYonedaExtension = 0 ↔ Nonempty e.shortComplex.Splitting := by
+  constructor
+  · intro h
+    have h0 : ofExtension e.toYonedaExtension =
+        ofExtension (ShortExactExtension.splitExt X Y).toYonedaExtension := by
+      rw [h]
+      symm
+      apply (ext1AddEquiv X Y).injective
+      rw [ext1AddEquiv_ofExtension, map_zero, Ext1Set.mk_splitExt]
+    obtain ⟨iso⟩ := (ofExtension_eq_ofExtension_iff_iso e (ShortExactExtension.splitExt X Y)).mp h0
+    let s := ShortExactExtension.splitExt_splitting X Y
+    refine ⟨e.splittingOfSection (s.s ≫ iso.middleIso.inv) ?_⟩
+    have hinv : iso.middleIso.inv ≫ e.p = (ShortExactExtension.splitExt X Y).p := iso.symm.hom_p
+    rw [Category.assoc, hinv]
+    exact s.s_g
+  · rintro ⟨s⟩
+    apply (ext1AddEquiv X Y).injective
+    rw [ext1AddEquiv_ofExtension, map_zero]
+    exact Ext1Set.mk_eq_zero_of_splitting e s
+
+/-- Covariant functorial action `f_* : Ext¹(X, Y) →+ Ext¹(X, Y')` via pushout along `f : Y ⟶ Y'`. -/
+noncomputable def ext1PushoutMap {X Y Y' : C} (f : Y ⟶ Y') :
+    YonedaExt X Y 1 →+ YonedaExt X Y' 1 :=
+  (ext1AddEquiv X Y').symm.toAddMonoidHom.comp
+    ((AddMonoidHom.mk'
+      (Quotient.lift (s := ext1Setoid X Y) (fun e => Ext1Set.mk (e.pushout f))
+        (fun _ _ ⟨h⟩ => Ext1Set.sound (ShortExactExtension.pushout_iso h f)))
+      (fun a b => by
+        induction a using Quotient.inductionOn with | h e₁ =>
+        induction b using Quotient.inductionOn with | h e₂ =>
+        exact Ext1Set.sound (ShortExactExtension.pushout_baerSum_iso e₁ e₂ f))).comp
+      (ext1AddEquiv X Y).toAddMonoidHom)
+
+/-- Contravariant functorial action `f^* : Ext¹(X, Y) →+ Ext¹(X', Y)` via pullback along `f : X' ⟶ X`. -/
+noncomputable def ext1PullbackMap {X X' Y : C} (f : X' ⟶ X) :
+    YonedaExt X Y 1 →+ YonedaExt X' Y 1 :=
+  (ext1AddEquiv X' Y).symm.toAddMonoidHom.comp
+    ((AddMonoidHom.mk'
+      (Quotient.lift (s := ext1Setoid X Y) (fun e => Ext1Set.mk (e.pullback f))
+        (fun _ _ ⟨h⟩ => Ext1Set.sound (ShortExactExtension.pullback_iso h f)))
+      (fun a b => by
+        induction a using Quotient.inductionOn with | h e₁ =>
+        induction b using Quotient.inductionOn with | h e₂ =>
+        exact Ext1Set.sound (ShortExactExtension.pullback_baerSum_iso e₁ e₂ f))).comp
+      (ext1AddEquiv X Y).toAddMonoidHom)
+
+@[simp]
+theorem ext1PushoutMap_ofExtension {X Y Y' : C} (f : Y ⟶ Y') (e : ShortExactExtension X Y) :
+    ext1PushoutMap f (ofExtension e.toYonedaExtension) =
+      ofExtension (e.pushout f).toYonedaExtension := by
+  dsimp only [ext1PushoutMap, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom,
+    AddMonoidHom.mk'_apply]
+  change (ext1AddEquiv X Y').symm
+    (Quotient.lift _ _ (ext1AddEquiv X Y (ofExtension e.toYonedaExtension))) = _
+  rw [ext1AddEquiv_ofExtension]
+  rfl
+
+@[simp]
+theorem ext1PullbackMap_ofExtension {X X' Y : C} (f : X' ⟶ X) (e : ShortExactExtension X Y) :
+    ext1PullbackMap f (ofExtension e.toYonedaExtension) =
+      ofExtension (e.pullback f).toYonedaExtension := by
+  dsimp only [ext1PullbackMap, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom,
+    AddMonoidHom.mk'_apply]
+  change (ext1AddEquiv X' Y).symm
+    (Quotient.lift _ _ (ext1AddEquiv X Y (ofExtension e.toYonedaExtension))) = _
+  rw [ext1AddEquiv_ofExtension]
+  rfl
+
+/-- Additive inverse in `Ext¹(X, Y)` equals pushout along `-𝟙 Y`. -/
+theorem neg_ofExtension_eq_pushout_neg_id {X Y : C} (e : ShortExactExtension X Y) :
+    -ofExtension e.toYonedaExtension = ofExtension (e.pushout (-𝟙 Y)).toYonedaExtension := by
+  apply (ext1AddEquiv X Y).injective
+  rw [map_neg, ext1AddEquiv_ofExtension, ext1AddEquiv_ofExtension, ← Ext1Set.mk_negI]
+  exact Ext1Set.sound (ShortExactExtension.PushoutData.iso e.negI_pushoutData
+    (e.pushoutData (-𝟙 Y)) (ShortExactExtension.Iso.refl e))
+
+/-- Additive inverse in `Ext¹(X, Y)` equals pullback along `-𝟙 X`. -/
+theorem neg_ofExtension_eq_pullback_neg_id {X Y : C} (e : ShortExactExtension X Y) :
+    -ofExtension e.toYonedaExtension = ofExtension (e.pullback (-𝟙 X)).toYonedaExtension := by
+  apply (ext1AddEquiv X Y).injective
+  rw [map_neg, ext1AddEquiv_ofExtension, ext1AddEquiv_ofExtension, ← Ext1Set.mk_negI]
+  exact Ext1Set.sound (e.negI_iso_negP.trans
+    (ShortExactExtension.PullbackData.iso e.negP_pullbackData
+      (e.pullbackData (-𝟙 X)) (ShortExactExtension.Iso.refl e)))
+
+/-- Pushout along `-𝟙 Y` is negation on `Ext¹(X, Y)`. -/
+theorem ext1PushoutMap_neg_id {X Y : C} (x : YonedaExt X Y 1) :
+    ext1PushoutMap (-𝟙 Y) x = -x := by
+  obtain ⟨e, rfl⟩ := exists_shortExactExtension_of_ext1 x
+  rw [ext1PushoutMap_ofExtension, neg_ofExtension_eq_pushout_neg_id]
+
+/-- Pullback along `-𝟙 X` is negation on `Ext¹(X, Y)`. -/
+theorem ext1PullbackMap_neg_id {X Y : C} (x : YonedaExt X Y 1) :
+    ext1PullbackMap (-𝟙 X) x = -x := by
+  obtain ⟨e, rfl⟩ := exists_shortExactExtension_of_ext1 x
+  rw [ext1PullbackMap_ofExtension, neg_ofExtension_eq_pullback_neg_id]
+
+/-- Covariant identity law for `Ext¹`. -/
+theorem ext1PushoutMap_id {X Y : C} (x : YonedaExt X Y 1) :
+    ext1PushoutMap (𝟙 Y) x = x := by
+  obtain ⟨e, rfl⟩ := exists_shortExactExtension_of_ext1 x
+  rw [ext1PushoutMap_ofExtension]
+  exact (ofExtension_eq_ofExtension_iff_iso _ _).mpr ⟨e.pushout_id_iso⟩
+
+/-- Covariant composition law for `Ext¹`. -/
+theorem ext1PushoutMap_comp {X Y Y' Y'' : C} (f : Y ⟶ Y') (g : Y' ⟶ Y'')
+    (x : YonedaExt X Y 1) :
+    ext1PushoutMap (f ≫ g) x = ext1PushoutMap g (ext1PushoutMap f x) := by
+  obtain ⟨e, rfl⟩ := exists_shortExactExtension_of_ext1 x
+  rw [ext1PushoutMap_ofExtension, ext1PushoutMap_ofExtension, ext1PushoutMap_ofExtension]
+  exact (ofExtension_eq_ofExtension_iff_iso _ _).mpr ⟨(e.pushout_comp_iso f g).symm⟩
+
+/-- Additivity of covariant pushout action in the morphism variable. -/
+theorem ext1PushoutMap_add {X Y Y' : C} (f g : Y ⟶ Y') (x : YonedaExt X Y 1) :
+    ext1PushoutMap (f + g) x = ext1PushoutMap f x + ext1PushoutMap g x := by
+  obtain ⟨e, rfl⟩ := exists_shortExactExtension_of_ext1 x
+  apply (ext1AddEquiv X Y').injective
+  rw [map_add, ext1PushoutMap_ofExtension, ext1PushoutMap_ofExtension, ext1PushoutMap_ofExtension,
+    ext1AddEquiv_ofExtension, ext1AddEquiv_ofExtension, ext1AddEquiv_ofExtension, ← Ext1Set.mk_baerSum]
+  exact Ext1Set.sound (e.pushout_add_iso f g)
+
+/-- Pushout along `0 : Y ⟶ Y'` is the zero map on `Ext¹`. -/
+theorem ext1PushoutMap_zero {X Y Y' : C} (x : YonedaExt X Y 1) :
+    ext1PushoutMap (0 : Y ⟶ Y') x = 0 := by
+  have h := ext1PushoutMap_add (0 : Y ⟶ Y') (0 : Y ⟶ Y') x
+  rw [zero_add] at h
+  have h' : ext1PushoutMap (0 : Y ⟶ Y') x + ext1PushoutMap (0 : Y ⟶ Y') x =
+      ext1PushoutMap (0 : Y ⟶ Y') x + 0 := by
+    rw [← h, add_zero]
+  exact add_left_cancel h'
+
+/-- Contravariant identity law for `Ext¹`. -/
+theorem ext1PullbackMap_id {X Y : C} (x : YonedaExt X Y 1) :
+    ext1PullbackMap (𝟙 X) x = x := by
+  obtain ⟨e, rfl⟩ := exists_shortExactExtension_of_ext1 x
+  rw [ext1PullbackMap_ofExtension]
+  exact (ofExtension_eq_ofExtension_iff_iso _ _).mpr ⟨e.pullback_id_iso⟩
+
+/-- Contravariant composition law for `Ext¹`. -/
+theorem ext1PullbackMap_comp {X X' X'' Y : C} (f : X' ⟶ X) (g : X'' ⟶ X')
+    (x : YonedaExt X Y 1) :
+    ext1PullbackMap (g ≫ f) x = ext1PullbackMap g (ext1PullbackMap f x) := by
+  obtain ⟨e, rfl⟩ := exists_shortExactExtension_of_ext1 x
+  rw [ext1PullbackMap_ofExtension, ext1PullbackMap_ofExtension, ext1PullbackMap_ofExtension]
+  exact (ofExtension_eq_ofExtension_iff_iso _ _).mpr ⟨(e.pullback_comp_iso f g).symm⟩
+
+/-- Additivity of contravariant pullback action in the morphism variable. -/
+theorem ext1PullbackMap_add {X X' Y : C} (f g : X' ⟶ X) (x : YonedaExt X Y 1) :
+    ext1PullbackMap (f + g) x = ext1PullbackMap f x + ext1PullbackMap g x := by
+  obtain ⟨e, rfl⟩ := exists_shortExactExtension_of_ext1 x
+  apply (ext1AddEquiv X' Y).injective
+  rw [map_add, ext1PullbackMap_ofExtension, ext1PullbackMap_ofExtension, ext1PullbackMap_ofExtension,
+    ext1AddEquiv_ofExtension, ext1AddEquiv_ofExtension, ext1AddEquiv_ofExtension, ← Ext1Set.mk_baerSum]
+  exact Ext1Set.sound (e.pullback_add_iso f g)
+
+/-- Pullback along `0 : X' ⟶ X` is the zero map on `Ext¹`. -/
+theorem ext1PullbackMap_zero {X X' Y : C} (x : YonedaExt X Y 1) :
+    ext1PullbackMap (0 : X' ⟶ X) x = 0 := by
+  have h := ext1PullbackMap_add (0 : X' ⟶ X) (0 : X' ⟶ X) x
+  rw [zero_add] at h
+  have h' : ext1PullbackMap (0 : X' ⟶ X) x + ext1PullbackMap (0 : X' ⟶ X) x =
+      ext1PullbackMap (0 : X' ⟶ X) x + 0 := by
+    rw [← h, add_zero]
+  exact add_left_cancel h'
+
+/-- Bifunctoriality: covariant pushout and contravariant pullback commute on `Ext¹`. -/
+theorem ext1PullbackMap_ext1PushoutMap_comm {X X' Y Y' : C}
+    (f : X' ⟶ X) (g : Y ⟶ Y') (x : YonedaExt X Y 1) :
+    ext1PushoutMap g (ext1PullbackMap f x) = ext1PullbackMap f (ext1PushoutMap g x) := by
+  obtain ⟨e, rfl⟩ := exists_shortExactExtension_of_ext1 x
+  rw [ext1PullbackMap_ofExtension, ext1PushoutMap_ofExtension,
+    ext1PushoutMap_ofExtension, ext1PullbackMap_ofExtension]
+  exact (ofExtension_eq_ofExtension_iff_iso _ _).mpr ⟨e.pullback_pushout_comm_iso f g⟩
+
+end GeneralExt1
+
+section LongExactSequence
+
+variable {C : Type u} [Category.{v} C] [Preadditive C] [HasFiniteBiproducts C]
+  [QuillenExactCategory C]
+
+/-- Covariant `Hom(X, A) →+ Hom(X, B)` induced by `e.i : A ⟶ B`. -/
+def covHomMap_i {A B : C} (e : ShortExactExtension B A) (X : C) :
+    (X ⟶ A) →+ (X ⟶ e.middle) where
+  toFun f := f ≫ e.i
+  map_zero' := zero_comp
+  map_add' _ _ := Preadditive.add_comp _ _ _ _ _ _
+
+/-- Covariant `Hom(X, B) →+ Hom(X, C)` induced by `e.p : B ⟶ C`. -/
+def covHomMap_p {A B : C} (e : ShortExactExtension B A) (X : C) :
+    (X ⟶ e.middle) →+ (X ⟶ B) where
+  toFun g := g ≫ e.p
+  map_zero' := zero_comp
+  map_add' _ _ := Preadditive.add_comp _ _ _ _ _ _
+
+/-- Covariant connecting homomorphism `δ⁰ : Hom(X, C) →+ Ext¹(X, A)` given by pullback
+of `e : 0 ⟶ A ⟶ B ⟶ C ⟶ 0`. -/
+noncomputable def covConnectingZero {A B : C} (e : ShortExactExtension B A) (X : C) :
+    (X ⟶ B) →+ YonedaExt X A 1 where
+  toFun h := ext1PullbackMap h (ofExtension e.toYonedaExtension)
+  map_zero' := ext1PullbackMap_zero _
+  map_add' f g := ext1PullbackMap_add f g _
+
+/-- Covariant `Ext¹(X, A) →+ Ext¹(X, B)` induced by `e.i`. -/
+noncomputable def covExt1Map_i {A B : C} (e : ShortExactExtension B A) (X : C) :
+    YonedaExt X A 1 →+ YonedaExt X e.middle 1 :=
+  ext1PushoutMap e.i
+
+/-- Covariant `Ext¹(X, B) →+ Ext¹(X, C)` induced by `e.p`. -/
+noncomputable def covExt1Map_p {A B : C} (e : ShortExactExtension B A) (X : C) :
+    YonedaExt X e.middle 1 →+ YonedaExt X B 1 :=
+  ext1PushoutMap e.p
+
+/-- Exactness at `Hom(X, A)`: `covHomMap_i e X` is injective. -/
+theorem covLongExact_exact_hom_A {A B : C} (e : ShortExactExtension B A) (X : C)
+    {f : X ⟶ A} (hf : covHomMap_i e X f = 0) : f = 0 := by
+  haveI : Mono e.i := QuillenExactCategory.mono_of_conflation e.conflation
+  rw [← cancel_mono e.i, zero_comp]
+  exact hf
+
+/-- Exactness at `Hom(X, B)`: `ker (covHomMap_p e X) = im (covHomMap_i e X)`. -/
+theorem covLongExact_exact_hom_B {A B : C} (e : ShortExactExtension B A) (X : C)
+    (g : X ⟶ e.middle) :
+    covHomMap_p e X g = 0 ↔ ∃ f : X ⟶ A, covHomMap_i e X f = g := by
+  constructor
+  · intro hg
+    obtain ⟨hlim⟩ := QuillenExactCategory.isKernel_of_conflation e.conflation
+    obtain ⟨f, hf⟩ := KernelFork.IsLimit.lift' hlim g hg
+    exact ⟨f, hf⟩
+  · rintro ⟨f, rfl⟩
+    change (f ≫ e.i) ≫ e.p = 0
+    rw [Category.assoc, e.zero, comp_zero]
+
+/-- Exactness at `Hom(X, C)`: `ker (covConnectingZero e X) = im (covHomMap_p e X)`. -/
+theorem covLongExact_exact_hom_C {A B : C} (e : ShortExactExtension B A) (X : C)
+    (h : X ⟶ B) :
+    covConnectingZero e X h = 0 ↔ ∃ g : X ⟶ e.middle, covHomMap_p e X g = h := by
+  change ext1PullbackMap h (ofExtension e.toYonedaExtension) = 0 ↔ _
+  rw [ext1PullbackMap_ofExtension, ofExtension_eq_zero_iff_splitting]
+  let dpb := e.pullbackData h
+  constructor
+  · rintro ⟨s⟩
+    refine ⟨s.s ≫ dpb.middleMap, ?_⟩
+    change (s.s ≫ dpb.middleMap) ≫ e.p = h
+    have hsg : (s.s : X ⟶ (e.pullback h).middle) ≫ (e.pullback h).p = 𝟙 X := s.s_g
+    rw [Category.assoc, dpb.map_p, ← Category.assoc, hsg]
+    exact Category.id_comp h
+  · rintro ⟨g, hg⟩
+    have hcomm : g ≫ e.p = 𝟙 X ≫ h := by rw [Category.id_comp]; exact hg
+    let sec : X ⟶ (e.pullback h).middle := dpb.isPullback.lift g (𝟙 X) hcomm
+    exact ⟨(e.pullback h).splittingOfSection sec (dpb.isPullback.lift_snd _ _ _)⟩
+
+/-- Exactness at `Ext¹(X, A)`: `ker (covExt1Map_i e X) = im (covConnectingZero e X)`. -/
+theorem covLongExact_exact_ext1_A {A B : C} (e : ShortExactExtension B A) (X : C)
+    (x : YonedaExt X A 1) :
+    covExt1Map_i e X x = 0 ↔ ∃ h : X ⟶ B, covConnectingZero e X h = x := by
+  obtain ⟨d, rfl⟩ := exists_shortExactExtension_of_ext1 x
+  change ext1PushoutMap e.i (ofExtension d.toYonedaExtension) = 0 ↔ _
+  rw [ext1PushoutMap_ofExtension, ofExtension_eq_zero_iff_splitting]
+  constructor
+  · rintro ⟨s⟩
+    let dpo := d.pushoutData e.i
+    let q : d.middle ⟶ e.middle := dpo.middleMap ≫ s.r
+    have hfr : (d.pushout e.i).i ≫ (s.r : (d.pushout e.i).middle ⟶ e.middle) = 𝟙 e.middle := s.f_r
+    have hq_i : d.i ≫ q = e.i := by
+      dsimp [q]
+      rw [← Category.assoc, ← dpo.i_map, Category.assoc, hfr, Category.comp_id]
+    have hcomp_zero : d.i ≫ (q ≫ e.p) = 0 := by
+      rw [← Category.assoc, hq_i, e.zero]
+    obtain ⟨hcolim⟩ := QuillenExactCategory.isCokernel_of_conflation d.conflation
+    let h : X ⟶ B := hcolim.desc (CokernelCofork.ofπ (q ≫ e.p) hcomp_zero)
+    have hh : d.p ≫ h = q ≫ e.p :=
+      hcolim.fac (CokernelCofork.ofπ (q ≫ e.p) hcomp_zero) WalkingParallelPair.one
+    refine ⟨h, ?_⟩
+    change ext1PullbackMap h (ofExtension e.toYonedaExtension) = ofExtension d.toYonedaExtension
+    rw [ext1PullbackMap_ofExtension]
+    refine (ofExtension_eq_ofExtension_iff_iso _ _).mpr ⟨?_⟩
+    let dpb := e.pullbackData h
+    let φ : d.middle ⟶ (e.pullback h).middle := dpb.isPullback.lift q d.p hh.symm
+    refine (ShortExactExtension.isoOfHom φ ?_ (dpb.isPullback.lift_snd _ _ _)).symm
+    apply dpb.isPullback.hom_ext
+    · dsimp [φ]
+      rw [Category.assoc, dpb.isPullback.lift_fst, hq_i, dpb.i_map]
+    · dsimp [φ]
+      rw [Category.assoc, dpb.isPullback.lift_snd, d.zero, (e.pullback h).zero]
+  · rintro ⟨h, hh⟩
+    have hiso : Nonempty (ShortExactExtension.Iso (e.pullback h) d) := by
+      rw [← ofExtension_eq_ofExtension_iff_iso]
+      simpa [covConnectingZero] using hh
+    obtain ⟨iso⟩ := hiso
+    have hpo_iso : ShortExactExtension.Iso ((e.pullback h).pushout e.i) (d.pushout e.i) :=
+      ShortExactExtension.pushout_iso iso e.i
+    let dpb := e.pullbackData h
+    let dpo := (e.pullback h).pushoutData e.i
+    have hcomm : (e.pullback h).i ≫ dpb.middleMap = e.i ≫ 𝟙 e.middle := by
+      rw [dpb.i_map, Category.comp_id]
+    let r : ((e.pullback h).pushout e.i).middle ⟶ e.middle :=
+      dpo.isPushout.desc dpb.middleMap (𝟙 e.middle) hcomm
+    have hr : ((e.pullback h).pushout e.i).i ≫ r = 𝟙 e.middle := dpo.isPushout.inr_desc _ _ _
+    have hinv_i : (d.pushout e.i).i ≫ hpo_iso.middleIso.inv = ((e.pullback h).pushout e.i).i :=
+      hpo_iso.symm.i_hom
+    refine ⟨(d.pushout e.i).splittingOfRetraction (hpo_iso.middleIso.inv ≫ r) ?_⟩
+    rw [← Category.assoc, hinv_i, hr]
+
+/-- Exactness at `Ext¹(X, B)`: `ker (covExt1Map_p e X) = im (covExt1Map_i e X)`. -/
+theorem covLongExact_exact_ext1_B {A B : C} (e : ShortExactExtension B A) (X : C)
+    (x : YonedaExt X e.middle 1) :
+    covExt1Map_p e X x = 0 ↔ ∃ y : YonedaExt X A 1, covExt1Map_i e X y = x := by
+  constructor
+  · intro hx
+    obtain ⟨d, rfl⟩ := exists_shortExactExtension_of_ext1 x
+    change ext1PushoutMap e.p (ofExtension d.toYonedaExtension) = 0 at hx
+    rw [ext1PushoutMap_ofExtension, ofExtension_eq_zero_iff_splitting] at hx
+    obtain ⟨s⟩ := hx
+    let dpo := d.pushoutData e.p
+    let P := (d.pushout e.p).middle
+    let q : d.middle ⟶ P := dpo.middleMap
+    have hcomp_infl :=
+      QuillenExactCategory.inflation_comp e.inflation_i d.inflation_i
+    have hq_zero : (e.i ≫ d.i) ≫ q = 0 := by
+      dsimp [q]
+      rw [Category.assoc, ← dpo.i_map, ← Category.assoc, e.zero, zero_comp]
+    have hepi_ep : Epi e.p := QuillenExactCategory.epi_of_conflation e.conflation
+    obtain ⟨hcolim_e⟩ := QuillenExactCategory.isCokernel_of_conflation e.conflation
+    have hcolim_q : IsColimit (CokernelCofork.ofπ q hq_zero) :=
+      CokernelCofork.IsColimit.ofπ _ _
+        (fun {W} t ht => by
+          have ht' : e.i ≫ (d.i ≫ t) = 0 := by rw [← Category.assoc]; exact ht
+          let u : B ⟶ W := hcolim_e.desc (CokernelCofork.ofπ (d.i ≫ t) ht')
+          have hu : e.p ≫ u = d.i ≫ t :=
+            hcolim_e.fac (CokernelCofork.ofπ (d.i ≫ t) ht') WalkingParallelPair.one
+          exact dpo.isPushout.desc t u hu.symm)
+        (fun {W} t ht => dpo.isPushout.inl_desc _ _ _)
+        (fun {W} t ht m hm => by
+          apply dpo.isPushout.hom_ext
+          · rw [hm, dpo.isPushout.inl_desc]
+          · dsimp only
+            rw [dpo.isPushout.inr_desc, ← cancel_epi e.p, ← Category.assoc, dpo.i_map,
+              Category.assoc, hm]
+            have hfac : e.p ≫ hcolim_e.desc (CokernelCofork.ofπ (d.i ≫ t)
+                (by rw [← Category.assoc]; exact ht)) = d.i ≫ t :=
+              hcolim_e.fac _ WalkingParallelPair.one
+            exact hfac.symm)
+    obtain ⟨Q, q', hzero', hconf'⟩ := hcomp_infl
+    obtain ⟨hcolim_q'⟩ := QuillenExactCategory.isCokernel_of_conflation hconf'
+    let isoQP : Q ≅ P := hcolim_q'.coconePointUniqueUpToIso hcolim_q
+    have hq_fac : q' ≫ isoQP.hom = q :=
+      hcolim_q'.comp_coconePointUniqueUpToIso_hom hcolim_q WalkingParallelPair.one
+    let scM : ShortComplex C := ShortComplex.mk (e.i ≫ d.i) q hq_zero
+    have hconfM : QuillenExactCategory.Conflation scM := by
+      let scIso : ShortComplex.mk (e.i ≫ d.i) q' hzero' ≅ scM :=
+        ShortComplex.isoMk (CategoryTheory.Iso.refl A) (CategoryTheory.Iso.refl d.middle) isoQP
+          (by simp [scM]) (by simpa [scM] using hq_fac.symm)
+      exact QuillenExactCategory.conflation_iso_transport scIso hconf'
+    let extM : ShortExactExtension P A :=
+      { middle := d.middle, i := e.i ≫ d.i, p := q, zero := hq_zero, conflation := hconfM }
+    let sec : X ⟶ P := s.s
+    have hsec : sec ≫ (d.pushout e.p).p = 𝟙 X := s.s_g
+    let dA : ShortExactExtension X A := extM.pullback sec
+    let dpb := extM.pullbackData sec
+    let dpoA := dA.pushoutData e.i
+    have hcommA : dA.i ≫ dpb.middleMap = e.i ≫ d.i := dpb.i_map
+    let φ : (dA.pushout e.i).middle ⟶ d.middle :=
+      dpoA.isPushout.desc dpb.middleMap d.i hcommA
+    have hφ_p : φ ≫ d.p = (dA.pushout e.i).p := by
+      apply dpoA.isPushout.hom_ext
+      · dsimp [φ]
+        rw [← Category.assoc, dpoA.isPushout.inl_desc, dpoA.map_p,
+          ← dpo.map_p, ← Category.assoc]
+        change (dpb.middleMap ≫ extM.p) ≫ (d.pushout e.p).p = dA.p
+        rw [dpb.map_p, Category.assoc, hsec, Category.comp_id]
+      · dsimp [φ]
+        rw [← Category.assoc, dpoA.isPushout.inr_desc, d.zero, (dA.pushout e.i).zero]
+    refine ⟨ofExtension dA.toYonedaExtension, ?_⟩
+    change ext1PushoutMap e.i (ofExtension dA.toYonedaExtension) = ofExtension d.toYonedaExtension
+    rw [ext1PushoutMap_ofExtension]
+    exact (ofExtension_eq_ofExtension_iff_iso _ _).mpr
+      ⟨ShortExactExtension.isoOfHom φ (dpoA.isPushout.inr_desc _ _ _) hφ_p⟩
+  · rintro ⟨y, rfl⟩
+    change ext1PushoutMap e.p (ext1PushoutMap e.i y) = 0
+    rw [← ext1PushoutMap_comp, e.zero, ext1PushoutMap_zero]
+
+/-- Contravariant `Hom(C, Y) →+ Hom(B, Y)` induced by `e.p : B ⟶ C`. -/
+def contraHomMap_p {A B : C} (e : ShortExactExtension B A) (Y : C) :
+    (B ⟶ Y) →+ (e.middle ⟶ Y) where
+  toFun f := e.p ≫ f
+  map_zero' := comp_zero
+  map_add' _ _ := Preadditive.comp_add _ _ _ _ _ _
+
+/-- Contravariant `Hom(B, Y) →+ Hom(A, Y)` induced by `e.i : A ⟶ B`. -/
+def contraHomMap_i {A B : C} (e : ShortExactExtension B A) (Y : C) :
+    (e.middle ⟶ Y) →+ (A ⟶ Y) where
+  toFun g := e.i ≫ g
+  map_zero' := comp_zero
+  map_add' _ _ := Preadditive.comp_add _ _ _ _ _ _
+
+/-- Contravariant connecting homomorphism `δ⁰ : Hom(A, Y) →+ Ext¹(C, Y)` given by pushout
+of `e : 0 ⟶ A ⟶ B ⟶ C ⟶ 0`. -/
+noncomputable def contraConnectingZero {A B : C} (e : ShortExactExtension B A) (Y : C) :
+    (A ⟶ Y) →+ YonedaExt B Y 1 where
+  toFun h := ext1PushoutMap h (ofExtension e.toYonedaExtension)
+  map_zero' := ext1PushoutMap_zero _
+  map_add' f g := ext1PushoutMap_add f g _
+
+/-- Contravariant `Ext¹(C, Y) →+ Ext¹(B, Y)` induced by `e.p`. -/
+noncomputable def contraExt1Map_p {A B : C} (e : ShortExactExtension B A) (Y : C) :
+    YonedaExt B Y 1 →+ YonedaExt e.middle Y 1 :=
+  ext1PullbackMap e.p
+
+/-- Contravariant `Ext¹(B, Y) →+ Ext¹(A, Y)` induced by `e.i`. -/
+noncomputable def contraExt1Map_i {A B : C} (e : ShortExactExtension B A) (Y : C) :
+    YonedaExt e.middle Y 1 →+ YonedaExt A Y 1 :=
+  ext1PullbackMap e.i
+
+/-- Contravariant exactness at `Hom(C, Y)`: `contraHomMap_p e Y` is injective. -/
+theorem contraLongExact_exact_hom_C {A B : C} (e : ShortExactExtension B A) (Y : C)
+    {f : B ⟶ Y} (hf : contraHomMap_p e Y f = 0) : f = 0 := by
+  haveI : Epi e.p := QuillenExactCategory.epi_of_conflation e.conflation
+  rw [← cancel_epi e.p, comp_zero]
+  exact hf
+
+/-- Contravariant exactness at `Hom(B, Y)`: `ker (contraHomMap_i e Y) = im (contraHomMap_p e Y)`. -/
+theorem contraLongExact_exact_hom_B {A B : C} (e : ShortExactExtension B A) (Y : C)
+    (g : e.middle ⟶ Y) :
+    contraHomMap_i e Y g = 0 ↔ ∃ f : B ⟶ Y, contraHomMap_p e Y f = g := by
+  constructor
+  · intro hg
+    obtain ⟨hcolim⟩ := QuillenExactCategory.isCokernel_of_conflation e.conflation
+    obtain ⟨f, hf⟩ := CokernelCofork.IsColimit.desc' hcolim g hg
+    exact ⟨f, hf⟩
+  · rintro ⟨f, rfl⟩
+    change e.i ≫ e.p ≫ f = 0
+    rw [← Category.assoc, e.zero, zero_comp]
+
+/-- Contravariant exactness at `Hom(A, Y)`: `ker (contraConnectingZero e Y) = im (contraHomMap_i e Y)`. -/
+theorem contraLongExact_exact_hom_A {A B : C} (e : ShortExactExtension B A) (Y : C)
+    (h : A ⟶ Y) :
+    contraConnectingZero e Y h = 0 ↔ ∃ g : e.middle ⟶ Y, contraHomMap_i e Y g = h := by
+  change ext1PushoutMap h (ofExtension e.toYonedaExtension) = 0 ↔ _
+  rw [ext1PushoutMap_ofExtension, ofExtension_eq_zero_iff_splitting]
+  let dpo := e.pushoutData h
+  constructor
+  · rintro ⟨s⟩
+    refine ⟨dpo.middleMap ≫ s.r, ?_⟩
+    have hfr : (e.pushout h).i ≫ (s.r : (e.pushout h).middle ⟶ Y) = 𝟙 Y := s.f_r
+    change e.i ≫ dpo.middleMap ≫ s.r = h
+    rw [← Category.assoc, ← dpo.i_map, Category.assoc, hfr, Category.comp_id]
+  · rintro ⟨g, hg⟩
+    have hcomm : e.i ≫ g = h ≫ 𝟙 Y := by rw [Category.comp_id]; exact hg
+    let ret : (e.pushout h).middle ⟶ Y := dpo.isPushout.desc g (𝟙 Y) hcomm
+    exact ⟨(e.pushout h).splittingOfRetraction ret (dpo.isPushout.inr_desc _ _ _)⟩
+
+/-- Contravariant exactness at `Ext¹(C, Y)`: `ker (contraExt1Map_p e Y) = im (contraConnectingZero e Y)`. -/
+theorem contraLongExact_exact_ext1_C {A B : C} (e : ShortExactExtension B A) (Y : C)
+    (x : YonedaExt B Y 1) :
+    contraExt1Map_p e Y x = 0 ↔ ∃ h : A ⟶ Y, contraConnectingZero e Y h = x := by
+  obtain ⟨d, rfl⟩ := exists_shortExactExtension_of_ext1 x
+  change ext1PullbackMap e.p (ofExtension d.toYonedaExtension) = 0 ↔ _
+  rw [ext1PullbackMap_ofExtension, ofExtension_eq_zero_iff_splitting]
+  constructor
+  · rintro ⟨s⟩
+    let dpb := d.pullbackData e.p
+    let q : e.middle ⟶ d.middle := s.s ≫ dpb.middleMap
+    have hq_p : q ≫ d.p = e.p := by
+      dsimp [q]
+      rw [Category.assoc, dpb.map_p, ← Category.assoc,
+        show s.s ≫ (d.pullback e.p).p = 𝟙 e.middle from s.s_g, Category.id_comp]
+    have hcomp_zero : (e.i ≫ q) ≫ d.p = 0 := by
+      rw [Category.assoc, hq_p, e.zero]
+    obtain ⟨hlim⟩ := QuillenExactCategory.isKernel_of_conflation d.conflation
+    let h : A ⟶ Y := hlim.lift (KernelFork.ofι (e.i ≫ q) hcomp_zero)
+    have hh : h ≫ d.i = e.i ≫ q :=
+      hlim.fac (KernelFork.ofι (e.i ≫ q) hcomp_zero) WalkingParallelPair.zero
+    refine ⟨h, ?_⟩
+    change ext1PushoutMap h (ofExtension e.toYonedaExtension) = ofExtension d.toYonedaExtension
+    rw [ext1PushoutMap_ofExtension]
+    refine (ofExtension_eq_ofExtension_iff_iso _ _).mpr ⟨?_⟩
+    let dpo := e.pushoutData h
+    let φ : (e.pushout h).middle ⟶ d.middle := dpo.isPushout.desc q d.i hh.symm
+    refine ShortExactExtension.isoOfHom φ (dpo.isPushout.inr_desc _ _ _) ?_
+    apply dpo.isPushout.hom_ext
+    · dsimp [φ]
+      rw [← Category.assoc, dpo.isPushout.inl_desc, hq_p, dpo.map_p]
+    · dsimp [φ]
+      rw [← Category.assoc, dpo.isPushout.inr_desc, d.zero, (e.pushout h).zero]
+  · rintro ⟨h, hh⟩
+    have hiso : Nonempty (ShortExactExtension.Iso (e.pushout h) d) := by
+      rw [← ofExtension_eq_ofExtension_iff_iso]
+      simpa [contraConnectingZero] using hh
+    obtain ⟨iso⟩ := hiso
+    have hpb_iso : ShortExactExtension.Iso ((e.pushout h).pullback e.p) (d.pullback e.p) :=
+      ShortExactExtension.pullback_iso iso e.p
+    let dpo := e.pushoutData h
+    let dpb := (e.pushout h).pullbackData e.p
+    have hcomm : dpo.middleMap ≫ (e.pushout h).p = 𝟙 e.middle ≫ e.p := by
+      rw [dpo.map_p, Category.id_comp]
+    let sec : e.middle ⟶ ((e.pushout h).pullback e.p).middle :=
+      dpb.isPullback.lift dpo.middleMap (𝟙 e.middle) hcomm
+    have hsec : sec ≫ ((e.pushout h).pullback e.p).p = 𝟙 e.middle := dpb.isPullback.lift_snd _ _ _
+    refine ⟨(d.pullback e.p).splittingOfSection (sec ≫ hpb_iso.middleIso.hom) ?_⟩
+    rw [Category.assoc, hpb_iso.hom_p, hsec]
+
+/-- Contravariant exactness at `Ext¹(B, Y)`: `ker (contraExt1Map_i e Y) = im (contraExt1Map_p e Y)`. -/
+theorem contraLongExact_exact_ext1_B {A B : C} (e : ShortExactExtension B A) (Y : C)
+    (x : YonedaExt e.middle Y 1) :
+    contraExt1Map_i e Y x = 0 ↔ ∃ y : YonedaExt B Y 1, contraExt1Map_p e Y y = x := by
+  constructor
+  · intro hx
+    obtain ⟨d, rfl⟩ := exists_shortExactExtension_of_ext1 x
+    change ext1PullbackMap e.i (ofExtension d.toYonedaExtension) = 0 at hx
+    rw [ext1PullbackMap_ofExtension, ofExtension_eq_zero_iff_splitting] at hx
+    obtain ⟨s⟩ := hx
+    let dpb := d.pullbackData e.i
+    let P := (d.pullback e.i).middle
+    let q : P ⟶ d.middle := dpb.middleMap
+    have hcomp_defl :=
+      QuillenExactCategory.deflation_comp d.deflation_p e.deflation_p
+    have hq_zero : q ≫ (d.p ≫ e.p) = 0 := by
+      rw [← Category.assoc, dpb.map_p, Category.assoc, e.zero, comp_zero]
+    have hmono_ei : Mono e.i := QuillenExactCategory.mono_of_conflation e.conflation
+    obtain ⟨hlim_e⟩ := QuillenExactCategory.isKernel_of_conflation e.conflation
+    have hlim_q : IsLimit (KernelFork.ofι q hq_zero) :=
+      KernelFork.IsLimit.ofι _ _
+        (fun {W} t ht => by
+          have ht' : (t ≫ d.p) ≫ e.p = 0 := by rw [Category.assoc]; exact ht
+          let u : W ⟶ A := hlim_e.lift (KernelFork.ofι (t ≫ d.p) ht')
+          have hu : u ≫ e.i = t ≫ d.p :=
+            hlim_e.fac (KernelFork.ofι (t ≫ d.p) ht') WalkingParallelPair.zero
+          exact dpb.isPullback.lift t u hu.symm)
+        (fun {W} t ht => dpb.isPullback.lift_fst _ _ _)
+        (fun {W} t ht m hm => by
+          apply dpb.isPullback.hom_ext
+          · rw [hm, dpb.isPullback.lift_fst]
+          · dsimp only
+            rw [dpb.isPullback.lift_snd, ← cancel_mono e.i, Category.assoc, ← dpb.map_p,
+              ← Category.assoc, hm]
+            have hfac : hlim_e.lift (KernelFork.ofι (t ≫ d.p)
+                (by rw [Category.assoc]; exact ht)) ≫ e.i = t ≫ d.p :=
+              hlim_e.fac _ WalkingParallelPair.zero
+            exact hfac.symm)
+    obtain ⟨K, k', hzero', hconf'⟩ := hcomp_defl
+    obtain ⟨hlim_k'⟩ := QuillenExactCategory.isKernel_of_conflation hconf'
+    let isoKP : K ≅ P := hlim_k'.conePointUniqueUpToIso hlim_q
+    have hq_fac : isoKP.hom ≫ q = k' :=
+      hlim_k'.conePointUniqueUpToIso_hom_comp hlim_q WalkingParallelPair.zero
+    let scM : ShortComplex C := ShortComplex.mk q (d.p ≫ e.p) hq_zero
+    have hconfM : QuillenExactCategory.Conflation scM := by
+      let scIso : ShortComplex.mk k' (d.p ≫ e.p) hzero' ≅ scM :=
+        ShortComplex.isoMk isoKP (CategoryTheory.Iso.refl d.middle) (CategoryTheory.Iso.refl B)
+          (by simpa [scM] using hq_fac)
+          (by simp [scM])
+      exact QuillenExactCategory.conflation_iso_transport scIso hconf'
+    let extM : ShortExactExtension B P :=
+      { middle := d.middle, i := q, p := d.p ≫ e.p, zero := hq_zero, conflation := hconfM }
+    let ret : P ⟶ Y := s.r
+    have hret : (d.pullback e.i).i ≫ ret = 𝟙 Y := s.f_r
+    let dC : ShortExactExtension B Y := extM.pushout ret
+    let dpo := extM.pushoutData ret
+    let dpbC := dC.pullbackData e.p
+    have hcommC : dpo.middleMap ≫ dC.p = d.p ≫ e.p := dpo.map_p
+    let φ : d.middle ⟶ (dC.pullback e.p).middle :=
+      dpbC.isPullback.lift dpo.middleMap d.p hcommC
+    have hφ_i : d.i ≫ φ = (dC.pullback e.p).i := by
+      apply dpbC.isPullback.hom_ext
+      · dsimp [φ]
+        rw [Category.assoc, dpbC.isPullback.lift_fst, dpbC.i_map, ← dpb.i_map, Category.assoc]
+        change (d.pullback e.i).i ≫ (extM.i ≫ dpo.middleMap) = dC.i
+        rw [← dpo.i_map, ← Category.assoc, hret, Category.id_comp]
+      · dsimp [φ]
+        rw [Category.assoc, dpbC.isPullback.lift_snd, d.zero, (dC.pullback e.p).zero]
+    refine ⟨ofExtension dC.toYonedaExtension, ?_⟩
+    change ext1PullbackMap e.p (ofExtension dC.toYonedaExtension) = ofExtension d.toYonedaExtension
+    rw [ext1PullbackMap_ofExtension]
+    exact (ofExtension_eq_ofExtension_iff_iso _ _).mpr
+      ⟨(ShortExactExtension.isoOfHom φ hφ_i (dpbC.isPullback.lift_snd _ _ _)).symm⟩
+  · rintro ⟨y, rfl⟩
+    change ext1PullbackMap e.i (ext1PullbackMap e.p y) = 0
+    rw [← ext1PullbackMap_comp, e.zero, ext1PullbackMap_zero]
+
+/-- Higher contravariant connecting homomorphism `δⁿ : Extⁿ(A, Y) →+ Extⁿ⁺¹(C, Y)` (`n ≥ 1`)
+given by left Yoneda splice with `e : 0 ⟶ A ⟶ B ⟶ C ⟶ 0`. -/
+noncomputable def contraConnecting {A B : C} (e : ShortExactExtension B A) (Y : C) (n : ℕ) :
+    YonedaExt A Y (n + 1) →+ YonedaExt B Y ((n + 1) + 1) :=
+  leftProductByExtension e n
+
+end LongExactSequence
+
+section MetrizableHigherProperties
+
+/-- Composing a Yoneda extension tail with the identity morphism is the identity. -/
+theorem composeTailHom_id_eq {C : Type u} [Category.{v} C] [Preadditive C]
+    [HasFiniteBiproducts C] [QuillenExactCategory C]
+    {X Y : C} : {n : ℕ} → (a : YonedaExtension X Y (n + 1)) →
+      YonedaExtension.composeTailHom (𝟙 Y) a = a
+  | 0, YonedaExtension.cons e (YonedaExtension.ofHom f) => by
+      simp [YonedaExtension.composeTailHom]
+  | n + 1, YonedaExtension.cons e tail => by
+      simp [YonedaExtension.composeTailHom, composeTailHom_id_eq tail]
+
+/-- Composing a Yoneda extension tail respects morphism composition. -/
+theorem composeTailHom_comp_eq {C : Type u} [Category.{v} C] [Preadditive C]
+    [HasFiniteBiproducts C] [QuillenExactCategory C]
+    {X Y Y' Y'' : C} (f : Y ⟶ Y') (g : Y' ⟶ Y'') :
+    {n : ℕ} → (a : YonedaExtension X Y (n + 1)) →
+      YonedaExtension.composeTailHom (f ≫ g) a =
+        YonedaExtension.composeTailHom g (YonedaExtension.composeTailHom f a)
+  | 0, YonedaExtension.cons e (YonedaExtension.ofHom h) => by
+      simp [YonedaExtension.composeTailHom, Category.assoc]
+  | n + 1, YonedaExtension.cons e tail => by
+      simp [YonedaExtension.composeTailHom, composeTailHom_comp_eq f g tail]
+
+/-- Contravariant identity law for higher-degree `Extⁿ` on `MetrizableLCA`. -/
+theorem pullbackHeadMap_metrizable_id {X Y : MetrizableLCA.{u}} (n : ℕ)
+    (x : YonedaExt (C := MetrizableLCA.{u}) X Y (n + 1)) :
+    pullbackHeadMap_metrizable (Y := Y) (𝟙 X) n x = x := by
+  induction x using QuotientAddGroup.induction_on with | H z =>
+  induction z using FreeAbelianGroup.induction_on with
+  | zero => exact map_zero _
+  | of a =>
+      change pullbackHeadMap_metrizable (Y := Y) (𝟙 X) n (ofExtension a) = ofExtension a
+      rw [pullbackHeadMap_metrizable_ofExtension]
+      exact ofExtension_pullbackHeadId_eq a
+  | neg a ih =>
+      change pullbackHeadMap_metrizable (Y := Y) (𝟙 X) n (-QuotientAddGroup.mk _) =
+        -QuotientAddGroup.mk _
+      rw [map_neg, ih]
+  | add a b iha ihb =>
+      change pullbackHeadMap_metrizable (Y := Y) (𝟙 X) n
+        (QuotientAddGroup.mk _ + QuotientAddGroup.mk _) =
+        QuotientAddGroup.mk _ + QuotientAddGroup.mk _
+      rw [map_add, iha, ihb]
+
+/-- Contravariant composition law for higher-degree `Extⁿ` on `MetrizableLCA`. -/
+theorem pullbackHeadMap_metrizable_comp {X X' X'' Y : MetrizableLCA.{u}}
+    (f : X' ⟶ X) (g : X'' ⟶ X') (n : ℕ)
+    (x : YonedaExt (C := MetrizableLCA.{u}) X Y (n + 1)) :
+    pullbackHeadMap_metrizable (Y := Y) (g ≫ f) n x =
+      pullbackHeadMap_metrizable (Y := Y) g n
+        (pullbackHeadMap_metrizable (Y := Y) f n x) := by
+  induction x using QuotientAddGroup.induction_on with | H z =>
+  induction z using FreeAbelianGroup.induction_on with
+  | zero => simp
+  | of a =>
+      change pullbackHeadMap_metrizable (Y := Y) (g ≫ f) n (ofExtension a) =
+        pullbackHeadMap_metrizable (Y := Y) g n
+          (pullbackHeadMap_metrizable (Y := Y) f n (ofExtension a))
+      rw [pullbackHeadMap_metrizable_ofExtension, pullbackHeadMap_metrizable_ofExtension,
+        pullbackHeadMap_metrizable_ofExtension]
+      cases a with
+      | cons e tail =>
+          apply ofExtension_eq_ofExtension_of_rel
+          refine YonedaExtension.Rel.cons ?_ (YonedaExtension.Rel.refl tail)
+          have h1 : ShortExactExtension.Iso (MetrizableLCA.shortExactExtensionPullback e (g ≫ f))
+              (e.pullback (g ≫ f)) :=
+            ShortExactExtension.PullbackData.iso
+              (MetrizableLCA.shortExactExtensionPullbackData e (g ≫ f))
+              (e.pullbackData (g ≫ f)) (ShortExactExtension.Iso.refl e)
+          have h2 : ShortExactExtension.Iso (MetrizableLCA.shortExactExtensionPullback e f)
+              (e.pullback f) :=
+            ShortExactExtension.PullbackData.iso
+              (MetrizableLCA.shortExactExtensionPullbackData e f)
+              (e.pullbackData f) (ShortExactExtension.Iso.refl e)
+          have h3 : ShortExactExtension.Iso
+              (MetrizableLCA.shortExactExtensionPullback
+                (MetrizableLCA.shortExactExtensionPullback e f) g)
+              ((e.pullback f).pullback g) :=
+            ShortExactExtension.PullbackData.iso
+              (MetrizableLCA.shortExactExtensionPullbackData _ g)
+              ((e.pullback f).pullbackData g) h2
+          exact (h1.trans (e.pullback_comp_iso f g).symm).trans h3.symm
+  | neg a ih =>
+      change pullbackHeadMap_metrizable (Y := Y) (g ≫ f) n (-QuotientAddGroup.mk _) =
+        pullbackHeadMap_metrizable (Y := Y) g n
+          (pullbackHeadMap_metrizable (Y := Y) f n (-QuotientAddGroup.mk _))
+      rw [map_neg, map_neg, map_neg, ih]
+  | add a b iha ihb =>
+      change pullbackHeadMap_metrizable (Y := Y) (g ≫ f) n
+        (QuotientAddGroup.mk _ + QuotientAddGroup.mk _) =
+        pullbackHeadMap_metrizable (Y := Y) g n
+          (pullbackHeadMap_metrizable (Y := Y) f n (QuotientAddGroup.mk _ + QuotientAddGroup.mk _))
+      rw [map_add, map_add, map_add, iha, ihb]
+
+/-- Additivity of higher-degree pullback action in the morphism variable on `MetrizableLCA`. -/
+theorem pullbackHeadMap_metrizable_add {X X' Y : MetrizableLCA.{u}}
+    (f g : X' ⟶ X) (n : ℕ)
+    (x : YonedaExt (C := MetrizableLCA.{u}) X Y (n + 1)) :
+    pullbackHeadMap_metrizable (Y := Y) (f + g) n x =
+      pullbackHeadMap_metrizable (Y := Y) f n x +
+        pullbackHeadMap_metrizable (Y := Y) g n x := by
+  induction x using QuotientAddGroup.induction_on with | H z =>
+  induction z using FreeAbelianGroup.induction_on with
+  | zero => simp
+  | of a =>
+      change pullbackHeadMap_metrizable (Y := Y) (f + g) n (ofExtension a) =
+        pullbackHeadMap_metrizable (Y := Y) f n (ofExtension a) +
+          pullbackHeadMap_metrizable (Y := Y) g n (ofExtension a)
+      rw [pullbackHeadMap_metrizable_ofExtension, pullbackHeadMap_metrizable_ofExtension,
+        pullbackHeadMap_metrizable_ofExtension]
+      cases n with
+      | zero =>
+          cases a with
+          | cons e tail =>
+              cases tail with
+              | ofHom h =>
+                  apply (ext1AddEquiv X' Y).injective
+                  rw [map_add]
+                  have heval : ∀ (k : X' ⟶ X),
+                      ext1AddEquiv X' Y (ofExtension (YonedaExtension.cons
+                        (MetrizableLCA.shortExactExtensionPullback e k)
+                        (YonedaExtension.ofHom h))) =
+                      Ext1Set.mk ((e.pullback k).pushout h) := fun k => by
+                    have h1 : ext1AddEquiv X' Y (ofExtension (YonedaExtension.cons
+                        (MetrizableLCA.shortExactExtensionPullback e k)
+                        (YonedaExtension.ofHom h))) =
+                      Ext1Set.mk ((MetrizableLCA.shortExactExtensionPullback e k).pushout h) :=
+                      ext1FreeToSet_of (MetrizableLCA.shortExactExtensionPullback e k) h
+                    rw [h1]
+                    exact Ext1Set.sound (ShortExactExtension.pushout_iso
+                      (ShortExactExtension.PullbackData.iso
+                        (MetrizableLCA.shortExactExtensionPullbackData e k)
+                        (e.pullbackData k) (ShortExactExtension.Iso.refl e)) h)
+                  change ext1AddEquiv X' Y (ofExtension (YonedaExtension.cons
+                      (MetrizableLCA.shortExactExtensionPullback e (f + g))
+                      (YonedaExtension.ofHom h))) =
+                    ext1AddEquiv X' Y (ofExtension (YonedaExtension.cons
+                      (MetrizableLCA.shortExactExtensionPullback e f)
+                      (YonedaExtension.ofHom h))) +
+                    ext1AddEquiv X' Y (ofExtension (YonedaExtension.cons
+                      (MetrizableLCA.shortExactExtensionPullback e g)
+                      (YonedaExtension.ofHom h)))
+                  rw [heval (f + g), heval f, heval g, ← Ext1Set.mk_baerSum]
+                  exact Ext1Set.sound
+                    ((ShortExactExtension.pushout_iso (e.pullback_add_iso f g) h).trans
+                      (ShortExactExtension.pushout_baerSum_iso _ _ h))
+      | succ m =>
+          cases a with
+          | cons e tail =>
+              have hpb_f : ShortExactExtension.Iso
+                  (MetrizableLCA.shortExactExtensionPullback e f) (e.pullback f) :=
+                ShortExactExtension.PullbackData.iso
+                  (MetrizableLCA.shortExactExtensionPullbackData e f)
+                  (e.pullbackData f) (ShortExactExtension.Iso.refl e)
+              have hpb_g : ShortExactExtension.Iso
+                  (MetrizableLCA.shortExactExtensionPullback e g) (e.pullback g) :=
+                ShortExactExtension.PullbackData.iso
+                  (MetrizableLCA.shortExactExtensionPullbackData e g)
+                  (e.pullbackData g) (ShortExactExtension.Iso.refl e)
+              have hpb_fg : ShortExactExtension.Iso
+                  (MetrizableLCA.shortExactExtensionPullback e (f + g))
+                  ((e.pullback f).baerSum (e.pullback g)) :=
+                (ShortExactExtension.PullbackData.iso
+                  (MetrizableLCA.shortExactExtensionPullbackData e (f + g))
+                  (e.pullbackData (f + g)) (ShortExactExtension.Iso.refl e)).trans
+                  (e.pullback_add_iso f g)
+              have hsum_eq : ofExtension (YonedaExtension.cons
+                  (MetrizableLCA.shortExactExtensionPullback e (f + g)) tail) =
+                ofExtension (YonedaExtension.cons
+                  ((e.pullback f).baerSum (e.pullback g)) tail) :=
+                ofExtension_eq_ofExtension_of_rel
+                  (YonedaExtension.Rel.cons hpb_fg (YonedaExtension.Rel.refl tail))
+              have hf_eq : ofExtension (YonedaExtension.cons
+                  (MetrizableLCA.shortExactExtensionPullback e f) tail) =
+                ofExtension (YonedaExtension.cons (e.pullback f) tail) :=
+                ofExtension_eq_ofExtension_of_rel
+                  (YonedaExtension.Rel.cons hpb_f (YonedaExtension.Rel.refl tail))
+              have hg_eq : ofExtension (YonedaExtension.cons
+                  (MetrizableLCA.shortExactExtensionPullback e g) tail) =
+                ofExtension (YonedaExtension.cons (e.pullback g) tail) :=
+                ofExtension_eq_ofExtension_of_rel
+                  (YonedaExtension.Rel.cons hpb_g (YonedaExtension.Rel.refl tail))
+              change ofExtension (YonedaExtension.cons
+                  (MetrizableLCA.shortExactExtensionPullback e (f + g)) tail) =
+                ofExtension (YonedaExtension.cons
+                  (MetrizableLCA.shortExactExtensionPullback e f) tail) +
+                ofExtension (YonedaExtension.cons
+                  (MetrizableLCA.shortExactExtensionPullback e g) tail)
+              rw [hsum_eq, hf_eq, hg_eq]
+              have hbaer : YonedaRelGenerator X' Y (m + 1)
+                  (FreeAbelianGroup.of (YonedaExtension.cons
+                      ((e.pullback f).baerSum (e.pullback g)) tail) -
+                    FreeAbelianGroup.of (YonedaExtension.cons (e.pullback f) tail) -
+                    FreeAbelianGroup.of (YonedaExtension.cons (e.pullback g) tail)) :=
+                YonedaRelGenerator.baerChain
+                  (YonedaExtension.BaerSumData.head
+                    ((e.pullback f).baerSumData (e.pullback g)) tail)
+              have h0 : ofExtension (YonedaExtension.cons
+                    ((e.pullback f).baerSum (e.pullback g)) tail) -
+                  ofExtension (YonedaExtension.cons (e.pullback f) tail) -
+                  ofExtension (YonedaExtension.cons (e.pullback g) tail) = 0 := by
+                have := (QuotientAddGroup.eq_zero_iff _).mpr hbaer.mem_relationSubgroup
+                simpa [ofExtension, map_sub] using this
+              exact sub_eq_zero.mp (by rw [sub_sub] at h0; exact h0)
+  | neg a ih =>
+      change pullbackHeadMap_metrizable (Y := Y) (f + g) n (-QuotientAddGroup.mk _) =
+        pullbackHeadMap_metrizable (Y := Y) f n (-QuotientAddGroup.mk _) +
+          pullbackHeadMap_metrizable (Y := Y) g n (-QuotientAddGroup.mk _)
+      rw [map_neg, map_neg, map_neg, ih, neg_add]
+  | add a b iha ihb =>
+      change pullbackHeadMap_metrizable (Y := Y) (f + g) n
+        (QuotientAddGroup.mk _ + QuotientAddGroup.mk _) =
+        pullbackHeadMap_metrizable (Y := Y) f n (QuotientAddGroup.mk _ + QuotientAddGroup.mk _) +
+          pullbackHeadMap_metrizable (Y := Y) g n (QuotientAddGroup.mk _ + QuotientAddGroup.mk _)
+      rw [map_add, map_add, map_add, iha, ihb]
+      abel
+
+/-- Covariant identity law for higher-degree `Extⁿ` on `MetrizableLCA`. -/
+theorem composeTailHomMap_metrizable_id {X Y : MetrizableLCA.{u}} (n : ℕ)
+    (x : YonedaExt (C := MetrizableLCA.{u}) X Y (n + 1)) :
+    composeTailHomMap_metrizable (X := X) (𝟙 Y) n x = x := by
+  induction x using QuotientAddGroup.induction_on with | H z =>
+  induction z using FreeAbelianGroup.induction_on with
+  | zero => exact map_zero _
+  | of a =>
+      change composeTailHomMap_metrizable (X := X) (𝟙 Y) n (ofExtension a) = ofExtension a
+      rw [composeTailHomMap_metrizable_ofExtension, composeTailHom_id_eq]
+  | neg a ih =>
+      change composeTailHomMap_metrizable (X := X) (𝟙 Y) n (-QuotientAddGroup.mk _) =
+        -QuotientAddGroup.mk _
+      rw [map_neg, ih]
+  | add a b iha ihb =>
+      change composeTailHomMap_metrizable (X := X) (𝟙 Y) n
+        (QuotientAddGroup.mk _ + QuotientAddGroup.mk _) =
+        QuotientAddGroup.mk _ + QuotientAddGroup.mk _
+      rw [map_add, iha, ihb]
+
+/-- Covariant composition law for higher-degree `Extⁿ` on `MetrizableLCA`. -/
+theorem composeTailHomMap_metrizable_comp {X Y Y' Y'' : MetrizableLCA.{u}}
+    (f : Y ⟶ Y') (g : Y' ⟶ Y'') (n : ℕ)
+    (x : YonedaExt (C := MetrizableLCA.{u}) X Y (n + 1)) :
+    composeTailHomMap_metrizable (X := X) (f ≫ g) n x =
+      composeTailHomMap_metrizable (X := X) g n
+        (composeTailHomMap_metrizable (X := X) f n x) := by
+  induction x using QuotientAddGroup.induction_on with | H z =>
+  induction z using FreeAbelianGroup.induction_on with
+  | zero => simp
+  | of a =>
+      change composeTailHomMap_metrizable (X := X) (f ≫ g) n (ofExtension a) =
+        composeTailHomMap_metrizable (X := X) g n
+          (composeTailHomMap_metrizable (X := X) f n (ofExtension a))
+      rw [composeTailHomMap_metrizable_ofExtension, composeTailHomMap_metrizable_ofExtension,
+        composeTailHomMap_metrizable_ofExtension, composeTailHom_comp_eq]
+  | neg a ih =>
+      change composeTailHomMap_metrizable (X := X) (f ≫ g) n (-QuotientAddGroup.mk _) =
+        composeTailHomMap_metrizable (X := X) g n
+          (composeTailHomMap_metrizable (X := X) f n (-QuotientAddGroup.mk _))
+      rw [map_neg, map_neg, map_neg, ih]
+  | add a b iha ihb =>
+      change composeTailHomMap_metrizable (X := X) (f ≫ g) n
+        (QuotientAddGroup.mk _ + QuotientAddGroup.mk _) =
+        composeTailHomMap_metrizable (X := X) g n
+          (composeTailHomMap_metrizable (X := X) f n
+            (QuotientAddGroup.mk _ + QuotientAddGroup.mk _))
+      rw [map_add, map_add, map_add, iha, ihb]
+
+/-- Additivity of higher-degree covariant tail action in the morphism variable on `MetrizableLCA`. -/
+theorem composeTailHomMap_metrizable_add :
+    (n : ℕ) → {X Y Y' : MetrizableLCA.{u}} → (f g : Y ⟶ Y') →
+    (x : YonedaExt (C := MetrizableLCA.{u}) X Y (n + 1)) →
+    composeTailHomMap_metrizable (X := X) (f + g) n x =
+      composeTailHomMap_metrizable (X := X) f n x +
+        composeTailHomMap_metrizable (X := X) g n x
+  | 0, X, Y, Y', f, g, x => by
+      induction x using QuotientAddGroup.induction_on with | H z =>
+      induction z using FreeAbelianGroup.induction_on with
+      | zero => simp
+      | of a =>
+          cases a with
+          | cons e tail =>
+              cases tail with
+              | ofHom h =>
+                  change ofExtension (YonedaExtension.cons e (YonedaExtension.ofHom (h ≫ (f + g)))) =
+                    ofExtension (YonedaExtension.cons e (YonedaExtension.ofHom (h ≫ f))) +
+                      ofExtension (YonedaExtension.cons e (YonedaExtension.ofHom (h ≫ g)))
+                  apply (ext1AddEquiv X Y').injective
+                  rw [map_add]
+                  have heval : ∀ (k : _ ⟶ Y'),
+                      ext1AddEquiv X Y' (ofExtension (YonedaExtension.cons e
+                        (YonedaExtension.ofHom k))) = Ext1Set.mk (e.pushout k) := fun k => by
+                    exact ext1FreeToSet_of e k
+                  rw [heval, heval, heval, Preadditive.comp_add, ← Ext1Set.mk_baerSum]
+                  exact Ext1Set.sound (e.pushout_add_iso (h ≫ f) (h ≫ g))
+      | neg a ih =>
+          change composeTailHomMap_metrizable (X := X) (f + g) 0 (-QuotientAddGroup.mk _) =
+            composeTailHomMap_metrizable (X := X) f 0 (-QuotientAddGroup.mk _) +
+              composeTailHomMap_metrizable (X := X) g 0 (-QuotientAddGroup.mk _)
+          rw [map_neg, map_neg, map_neg, ih, neg_add]
+      | add a b iha ihb =>
+          change composeTailHomMap_metrizable (X := X) (f + g) 0
+            (QuotientAddGroup.mk _ + QuotientAddGroup.mk _) =
+            composeTailHomMap_metrizable (X := X) f 0 (QuotientAddGroup.mk _ + QuotientAddGroup.mk _) +
+              composeTailHomMap_metrizable (X := X) g 0 (QuotientAddGroup.mk _ + QuotientAddGroup.mk _)
+          rw [map_add, map_add, map_add, iha, ihb]
+          abel
+  | n + 1, X, Y, Y', f, g, x => by
+      induction x using QuotientAddGroup.induction_on with | H z =>
+      induction z using FreeAbelianGroup.induction_on with
+      | zero => simp
+      | of a =>
+          cases a with
+          | cons e tail =>
+              have hstep : ∀ (k : Y ⟶ Y'),
+                  composeTailHomMap_metrizable (X := X) k (n + 1)
+                    (ofExtension (YonedaExtension.cons e tail)) =
+                  leftProductByExtension e n
+                    (composeTailHomMap_metrizable k n (ofExtension tail)) := fun _ => rfl
+              change composeTailHomMap_metrizable (X := X) (f + g) (n + 1)
+                (ofExtension (YonedaExtension.cons e tail)) =
+                composeTailHomMap_metrizable (X := X) f (n + 1)
+                  (ofExtension (YonedaExtension.cons e tail)) +
+                composeTailHomMap_metrizable (X := X) g (n + 1)
+                  (ofExtension (YonedaExtension.cons e tail))
+              rw [hstep (f + g), hstep f, hstep g,
+                composeTailHomMap_metrizable_add n f g (ofExtension tail), map_add]
+      | neg a ih =>
+          change composeTailHomMap_metrizable (X := X) (f + g) (n + 1) (-QuotientAddGroup.mk _) =
+            composeTailHomMap_metrizable (X := X) f (n + 1) (-QuotientAddGroup.mk _) +
+              composeTailHomMap_metrizable (X := X) g (n + 1) (-QuotientAddGroup.mk _)
+          rw [map_neg, map_neg, map_neg, ih, neg_add]
+      | add a b iha ihb =>
+          change composeTailHomMap_metrizable (X := X) (f + g) (n + 1)
+            (QuotientAddGroup.mk _ + QuotientAddGroup.mk _) =
+            composeTailHomMap_metrizable (X := X) f (n + 1)
+              (QuotientAddGroup.mk _ + QuotientAddGroup.mk _) +
+              composeTailHomMap_metrizable (X := X) g (n + 1)
+                (QuotientAddGroup.mk _ + QuotientAddGroup.mk _)
+          rw [map_add, map_add, map_add, iha, ihb]
+          abel
+
+/-- Bifunctoriality in all positive degrees: head pullback and tail composition commute. -/
+theorem pullbackHeadMap_composeTailHomMap_comm {X X' Y Y' : MetrizableLCA.{u}}
+    (f : X' ⟶ X) (g : Y ⟶ Y') (n : ℕ)
+    (x : YonedaExt (C := MetrizableLCA.{u}) X Y (n + 1)) :
+    composeTailHomMap_metrizable (X := X') g n (pullbackHeadMap_metrizable (Y := Y) f n x) =
+      pullbackHeadMap_metrizable (Y := Y') f n (composeTailHomMap_metrizable (X := X) g n x) := by
+  induction x using QuotientAddGroup.induction_on with | H z =>
+  induction z using FreeAbelianGroup.induction_on with
+  | zero => simp
+  | of a =>
+      change composeTailHomMap_metrizable (X := X') g n
+          (pullbackHeadMap_metrizable (Y := Y) f n (ofExtension a)) =
+        pullbackHeadMap_metrizable (Y := Y') f n
+          (composeTailHomMap_metrizable (X := X) g n (ofExtension a))
+      rw [pullbackHeadMap_metrizable_ofExtension, composeTailHomMap_metrizable_ofExtension,
+        composeTailHomMap_metrizable_ofExtension, pullbackHeadMap_metrizable_ofExtension]
+      cases a with
+      | cons e tail =>
+          cases tail with
+          | ofHom h => rfl
+          | cons e' tail' => rfl
+  | neg a ih =>
+      change composeTailHomMap_metrizable (X := X') g n
+          (pullbackHeadMap_metrizable (Y := Y) f n (-QuotientAddGroup.mk _)) =
+        pullbackHeadMap_metrizable (Y := Y') f n
+          (composeTailHomMap_metrizable (X := X) g n (-QuotientAddGroup.mk _))
+      rw [map_neg, map_neg, map_neg, map_neg, ih]
+  | add a b iha ihb =>
+      change composeTailHomMap_metrizable (X := X') g n
+          (pullbackHeadMap_metrizable (Y := Y) f n (QuotientAddGroup.mk _ + QuotientAddGroup.mk _)) =
+        pullbackHeadMap_metrizable (Y := Y') f n
+          (composeTailHomMap_metrizable (X := X) g n (QuotientAddGroup.mk _ + QuotientAddGroup.mk _))
+      rw [map_add, map_add, map_add, map_add, iha, ihb]
+
+/-- Additive equivalence transporting `YonedaExt` along an equality of degrees. -/
+noncomputable def degCast {X Y : MetrizableLCA.{u}} {a b : ℕ} (h : a = b) :
+    YonedaExt (C := MetrizableLCA.{u}) X Y a ≃+
+      YonedaExt (C := MetrizableLCA.{u}) X Y b := by
+  subst h
+  exact AddEquiv.refl _
+
+lemma degCast_symm_cancel {X Y : MetrizableLCA.{u}} {a b : ℕ} (h : a = b)
+    (z : YonedaExt (C := MetrizableLCA.{u}) X Y b) :
+    degCast h (degCast h.symm z) = z := by
+  subst h
+  rfl
+
+/-- Unified bilinear Yoneda splice product `Extᵐ(X, Y) × Extⁿ(Y, Z) → Extⁿ⁺ᵐ(X, Z)` across
+all degrees `m, n ≥ 0`, extending `yonedaProduct` with degree-zero composition, pullback,
+and pushout/tail composition. -/
+noncomputable def yonedaProductAll {X Y Z : MetrizableLCA.{u}} :
+    (m n : ℕ) →
+      YonedaExt (C := MetrizableLCA.{u}) X Y m →+
+        (YonedaExt (C := MetrizableLCA.{u}) Y Z n →+
+          YonedaExt (C := MetrizableLCA.{u}) X Z (n + m))
+  | 0, 0 =>
+      { toFun := fun f =>
+          { toFun := fun g =>
+              zero_addEquiv_hom.symm (zero_addEquiv_hom f ≫ zero_addEquiv_hom g)
+            map_zero' := by rw [map_zero, Limits.comp_zero, map_zero]
+            map_add' := fun g₁ g₂ => by
+              rw [map_add, Preadditive.comp_add, map_add] }
+        map_zero' := by
+          ext g
+          change zero_addEquiv_hom.symm (zero_addEquiv_hom 0 ≫ zero_addEquiv_hom g) = 0
+          rw [map_zero, Limits.zero_comp, map_zero]
+        map_add' := fun f₁ f₂ => by
+          ext g
+          change zero_addEquiv_hom.symm (zero_addEquiv_hom (f₁ + f₂) ≫ zero_addEquiv_hom g) =
+            zero_addEquiv_hom.symm (zero_addEquiv_hom f₁ ≫ zero_addEquiv_hom g) +
+              zero_addEquiv_hom.symm (zero_addEquiv_hom f₂ ≫ zero_addEquiv_hom g)
+          rw [map_add, Preadditive.add_comp, map_add] }
+  | 0, n + 1 =>
+      { toFun := fun f => pullbackHeadMap_metrizable (Y := Z) (zero_addEquiv_hom f) n
+        map_zero' := by
+          ext y
+          have h := pullbackHeadMap_metrizable_add (Y := Z) (0 : X ⟶ Y) (0 : X ⟶ Y) n y
+          rw [zero_add] at h
+          have h' : pullbackHeadMap_metrizable (Y := Z) (0 : X ⟶ Y) n y +
+              pullbackHeadMap_metrizable (Y := Z) (0 : X ⟶ Y) n y =
+              pullbackHeadMap_metrizable (Y := Z) (0 : X ⟶ Y) n y + 0 := by
+            rw [← h, add_zero]
+          exact add_left_cancel h'
+        map_add' := fun f₁ f₂ => by
+          ext y
+          exact pullbackHeadMap_metrizable_add (zero_addEquiv_hom f₁) (zero_addEquiv_hom f₂) n y }
+  | m + 1, 0 =>
+      { toFun := fun x =>
+          { toFun := fun g =>
+              degCast (Nat.zero_add (m + 1)).symm
+                (composeTailHomMap_metrizable (X := X) (zero_addEquiv_hom g) m x)
+            map_zero' := by
+              have h := composeTailHomMap_metrizable_add m (0 : Y ⟶ Z) (0 : Y ⟶ Z) x
+              rw [zero_add] at h
+              have h' : composeTailHomMap_metrizable (X := X) (0 : Y ⟶ Z) m x +
+                  composeTailHomMap_metrizable (X := X) (0 : Y ⟶ Z) m x =
+                  composeTailHomMap_metrizable (X := X) (0 : Y ⟶ Z) m x + 0 := by
+                rw [← h, add_zero]
+              rw [map_zero, add_left_cancel h', map_zero]
+            map_add' := fun g₁ g₂ => by
+              rw [map_add, composeTailHomMap_metrizable_add, map_add] }
+        map_zero' := by
+          ext g
+          change degCast (Nat.zero_add (m + 1)).symm
+            (composeTailHomMap_metrizable (X := X) (zero_addEquiv_hom g) m 0) = 0
+          rw [map_zero, map_zero]
+        map_add' := fun x₁ x₂ => by
+          ext g
+          change degCast (Nat.zero_add (m + 1)).symm
+            (composeTailHomMap_metrizable (X := X) (zero_addEquiv_hom g) m (x₁ + x₂)) =
+            degCast (Nat.zero_add (m + 1)).symm
+              (composeTailHomMap_metrizable (X := X) (zero_addEquiv_hom g) m x₁) +
+            degCast (Nat.zero_add (m + 1)).symm
+              (composeTailHomMap_metrizable (X := X) (zero_addEquiv_hom g) m x₂)
+          rw [map_add, map_add] }
+  | m + 1, n + 1 =>
+      { toFun := fun x =>
+          (degCast (by omega : n + (m + 1) + 1 = (n + 1) + (m + 1))).toAddMonoidHom.comp
+            (yonedaProduct m n x)
+        map_zero' := by
+          ext y
+          change degCast _ (yonedaProduct m n 0 y) = 0
+          simp [yonedaProduct_zero_left]
+        map_add' := fun x₁ x₂ => by
+          ext y
+          change degCast _ (yonedaProduct m n (x₁ + x₂) y) =
+            degCast _ (yonedaProduct m n x₁ y) + degCast _ (yonedaProduct m n x₂ y)
+          simp [yonedaProduct_add_left] }
+
+/-- Left unit law for the unified Yoneda product: splicing on the left with `𝟙 X ∈ Ext⁰(X, X)`
+is the identity. -/
+theorem yonedaProductAll_id_left {X Y : MetrizableLCA.{u}} :
+    (n : ℕ) → (y : YonedaExt (C := MetrizableLCA.{u}) X Y n) →
+      yonedaProductAll 0 n (zero_addEquiv_hom.symm (𝟙 X)) y = y
+  | 0, y => by
+      change zero_addEquiv_hom.symm (zero_addEquiv_hom (zero_addEquiv_hom.symm (𝟙 X)) ≫
+        zero_addEquiv_hom y) = y
+      rw [AddEquiv.apply_symm_apply, Category.id_comp, AddEquiv.symm_apply_apply]
+  | n + 1, y => by
+      change pullbackHeadMap_metrizable (Y := Y)
+        (zero_addEquiv_hom (zero_addEquiv_hom.symm (𝟙 X))) n y = y
+      rw [AddEquiv.apply_symm_apply]
+      exact pullbackHeadMap_metrizable_id n y
+
+/-- Right unit law for the unified Yoneda product: splicing on the right with `𝟙 Y ∈ Ext⁰(Y, Y)`
+is the identity. -/
+theorem yonedaProductAll_id_right {X Y : MetrizableLCA.{u}} :
+    (m : ℕ) → (x : YonedaExt (C := MetrizableLCA.{u}) X Y m) →
+      degCast (Nat.zero_add m) (yonedaProductAll m 0 x (zero_addEquiv_hom.symm (𝟙 Y))) = x
+  | 0, x => by
+      change zero_addEquiv_hom.symm (zero_addEquiv_hom x ≫
+        zero_addEquiv_hom (zero_addEquiv_hom.symm (𝟙 Y))) = x
+      rw [AddEquiv.apply_symm_apply, Category.comp_id, AddEquiv.symm_apply_apply]
+  | m + 1, x => by
+      change degCast (Nat.zero_add (m + 1)) (degCast (Nat.zero_add (m + 1)).symm
+        (composeTailHomMap_metrizable (X := X)
+          (zero_addEquiv_hom (zero_addEquiv_hom.symm (𝟙 Y))) m x)) = x
+      rw [degCast_symm_cancel, AddEquiv.apply_symm_apply]
+      exact composeTailHomMap_metrizable_id m x
+
+/-- Higher covariant connecting homomorphism `δⁿ : Extⁿ(X, C) →+ Extⁿ⁺¹(X, A)` (`n ≥ 1`)
+on `MetrizableLCA`, given by right Yoneda splice with `e : 0 ⟶ A ⟶ B ⟶ C ⟶ 0`. -/
+noncomputable def covConnecting_metrizable {A B : MetrizableLCA.{u}}
+    (e : ShortExactExtension (C := MetrizableLCA.{u}) B A) (X : MetrizableLCA.{u}) (n : ℕ) :
+    YonedaExt (C := MetrizableLCA.{u}) X B (n + 1) →+
+      YonedaExt (C := MetrizableLCA.{u}) X A ((0 + (n + 1)) + 1) :=
+  { toFun := fun x => yonedaProduct n 0 x (ofExtension e.toYonedaExtension)
+    map_zero' := by simp [yonedaProduct_zero_left]
+    map_add' := fun x₁ x₂ => by simp [yonedaProduct_add_left] }
+
+end MetrizableHigherProperties
+
+end YonedaExt
+
 namespace MetrizableLCA
 
 /-- Yoneda Ext groups for the strict exact category of metrizable LCA groups. -/
@@ -7565,8 +10389,71 @@ noncomputable def yonedaExtZeroEquivHom (X Y : MetrizableLCA.{u}) :
     yonedaExt X Y 0 ≃ (X ⟶ Y) :=
   YonedaExt.zero_equiv_hom (C := MetrizableLCA.{u}) (X := X) (Y := Y)
 
+/-- Degree-zero metrizable LCA Yoneda Ext is additively isomorphic to the morphism group. -/
+noncomputable def yonedaExtZeroAddEquivHom (X Y : MetrizableLCA.{u}) :
+    yonedaExt X Y 0 ≃+ (X ⟶ Y) :=
+  YonedaExt.zero_addEquiv_hom (C := MetrizableLCA.{u}) (X := X) (Y := Y)
+
+/-- Additive inverse in `Ext¹` for `MetrizableLCA` via pushout along `-𝟙 Y`. -/
+theorem yonedaExt1_neg_eq_pushout_neg_id {X Y : MetrizableLCA.{u}}
+    (e : ShortExactExtension (C := MetrizableLCA.{u}) X Y) :
+    -YonedaExt.ofExtension e.toYonedaExtension =
+      YonedaExt.ofExtension (e.pushout (-𝟙 Y)).toYonedaExtension :=
+  YonedaExt.neg_ofExtension_eq_pushout_neg_id e
+
+/-- Additive inverse in `Ext¹` for `MetrizableLCA` via pullback along `-𝟙 X`. -/
+theorem yonedaExt1_neg_eq_pullback_neg_id {X Y : MetrizableLCA.{u}}
+    (e : ShortExactExtension (C := MetrizableLCA.{u}) X Y) :
+    -YonedaExt.ofExtension e.toYonedaExtension =
+      YonedaExt.ofExtension (e.pullback (-𝟙 X)).toYonedaExtension :=
+  YonedaExt.neg_ofExtension_eq_pullback_neg_id e
+
+/-- Covariant 6-term exact `Hom`-`Ext¹` sequence for a strict short exact sequence
+`0 ⟶ A ─i→ B ─p→ C ⟶ 0` in `MetrizableLCA`. -/
+theorem covLongExact_of_strictShortExact {A B C X : MetrizableLCA.{u}}
+    (i : A ⟶ B) (p : B ⟶ C) (zero : i ≫ p = 0)
+    (h : MetrizableLCA.strictShortExact (ShortComplex.mk i p zero)) :
+    let e := shortExactExtensionOfStrictShortExact i p zero h
+    (∀ f : X ⟶ A, YonedaExt.covHomMap_i e X f = 0 → f = 0) ∧
+    (∀ g : X ⟶ B, YonedaExt.covHomMap_p e X g = 0 ↔
+      ∃ f : X ⟶ A, YonedaExt.covHomMap_i e X f = g) ∧
+    (∀ k : X ⟶ C, YonedaExt.covConnectingZero e X k = 0 ↔
+      ∃ g : X ⟶ B, YonedaExt.covHomMap_p e X g = k) ∧
+    (∀ x : yonedaExt X A 1, YonedaExt.covExt1Map_i e X x = 0 ↔
+      ∃ k : X ⟶ C, YonedaExt.covConnectingZero e X k = x) ∧
+    (∀ x : yonedaExt X B 1, YonedaExt.covExt1Map_p e X x = 0 ↔
+      ∃ y : yonedaExt X A 1, YonedaExt.covExt1Map_i e X y = x) := by
+  intro e
+  exact ⟨fun _ hf => YonedaExt.covLongExact_exact_hom_A e X hf,
+    YonedaExt.covLongExact_exact_hom_B e X,
+    YonedaExt.covLongExact_exact_hom_C e X,
+    YonedaExt.covLongExact_exact_ext1_A e X,
+    YonedaExt.covLongExact_exact_ext1_B e X⟩
+
+/-- Contravariant 6-term exact `Hom`-`Ext¹` sequence for a strict short exact sequence
+`0 ⟶ A ─i→ B ─p→ C ⟶ 0` in `MetrizableLCA`. -/
+theorem contraLongExact_of_strictShortExact {A B C Y : MetrizableLCA.{u}}
+    (i : A ⟶ B) (p : B ⟶ C) (zero : i ≫ p = 0)
+    (h : MetrizableLCA.strictShortExact (ShortComplex.mk i p zero)) :
+    let e := shortExactExtensionOfStrictShortExact i p zero h
+    (∀ f : C ⟶ Y, YonedaExt.contraHomMap_p e Y f = 0 → f = 0) ∧
+    (∀ g : B ⟶ Y, YonedaExt.contraHomMap_i e Y g = 0 ↔
+      ∃ f : C ⟶ Y, YonedaExt.contraHomMap_p e Y f = g) ∧
+    (∀ k : A ⟶ Y, YonedaExt.contraConnectingZero e Y k = 0 ↔
+      ∃ g : B ⟶ Y, YonedaExt.contraHomMap_i e Y g = k) ∧
+    (∀ x : yonedaExt C Y 1, YonedaExt.contraExt1Map_p e Y x = 0 ↔
+      ∃ k : A ⟶ Y, YonedaExt.contraConnectingZero e Y k = x) ∧
+    (∀ x : yonedaExt B Y 1, YonedaExt.contraExt1Map_i e Y x = 0 ↔
+      ∃ y : yonedaExt C Y 1, YonedaExt.contraExt1Map_p e Y y = x) := by
+  intro e
+  exact ⟨fun _ hf => YonedaExt.contraLongExact_exact_hom_C e Y hf,
+    YonedaExt.contraLongExact_exact_hom_B e Y,
+    YonedaExt.contraLongExact_exact_hom_A e Y,
+    YonedaExt.contraLongExact_exact_ext1_C e Y,
+    YonedaExt.contraLongExact_exact_ext1_B e Y⟩
+
 /-- The `Ext¹` class represented by a strict short exact sequence of metrizable LCA groups. -/
-def yonedaExtOfStrictShortExact {X Y M : MetrizableLCA.{u}}
+noncomputable def yonedaExtOfStrictShortExact {X Y M : MetrizableLCA.{u}}
     (i : Y ⟶ M) (p : M ⟶ X) (zero : i ≫ p = 0)
     (h : MetrizableLCA.strictShortExact (ShortComplex.mk i p zero)) :
     yonedaExt X Y 1 :=
@@ -7585,7 +10472,7 @@ theorem yonedaExtOfStrictShortExact_eq {X Y M : MetrizableLCA.{u}}
 The `Ext¹` class represented by a canonical Quillen conflation of metrizable
 LCA groups.
 -/
-def yonedaExtOfQuillenConflation {X Y M : MetrizableLCA.{u}}
+noncomputable def yonedaExtOfQuillenConflation {X Y M : MetrizableLCA.{u}}
     (i : Y ⟶ M) (p : M ⟶ X) (zero : i ≫ p = 0)
     (h : QuillenExactCategory.Conflation (ShortComplex.mk i p zero)) :
     yonedaExt X Y 1 :=
@@ -7605,7 +10492,7 @@ theorem yonedaExtOfQuillenConflation_eq {X Y M : MetrizableLCA.{u}}
 The `Ext¹` class represented by the closed-inclusion/open-surjection
 algebraically exact data in the LCA challenge statement.
 -/
-def yonedaExtOfClosedInclusionOpenSurjectionAlgebraicExact
+noncomputable def yonedaExtOfClosedInclusionOpenSurjectionAlgebraicExact
     {X Y M : MetrizableLCA.{u}} (i : Y ⟶ M) (p : M ⟶ X)
     (zero : i ≫ p = 0)
     (hclosed : IsClosedEmbedding (i : Y → M))

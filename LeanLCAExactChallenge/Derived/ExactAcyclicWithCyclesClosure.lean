@@ -34,7 +34,7 @@ open scoped ZeroObject
 
 namespace ExactAcyclicWithCyclesClosure
 
-variable (C : Type u) [Category.{v} C] [Preadditive C] [QuillenExactCategory C]
+variable (C : Type u) [Category.{v} C] [Preadditive C] [HasFiniteBiproducts C] [QuillenExactCategory C]
 
 /-- Extract corrected mapping-cone acyclicity from a corrected bounded weak equivalence. -/
 theorem exactAcyclicWithCycles_mappingCone_of_boundedExactWeakEquivalenceWithCycles

@@ -9,6 +9,7 @@ import LeanLCAExactChallenge.Infinity.QuotientAlexanderWhitneyDifferentialCompon
 /-! # Alexander--Whitney face expansions -/
 
 set_option autoImplicit false
+set_option backward.isDefEq.respectTransparency false
 
 noncomputable section
 
@@ -274,7 +275,7 @@ theorem alternatingAlexanderWhitneySummand_pair
   simp only [← Category.assoc]
   rw [cancel_mono]
   apply eq_of_heq
-  apply (comp_eqToHom_heq _ _).trans
+  refine HEq.trans ?_ (comp_eqToHom_heq (C := QuotientModule) _ _).symm
   apply tensor_map_subinterval_heq
   omega
 

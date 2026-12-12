@@ -185,7 +185,7 @@ lemma cokernelDesc_unique {k : B ⟶ Z} (hk : f ≫ k = 0) (m : cokernelObj f �
       (AddSubgroup.isClosed_topologicalClosure _) q with ⟨b, rfl⟩
   have hm_fun := congrArg (fun q : B ⟶ Z => q b) hm
   have hdesc := congrArg (fun q : B ⟶ Z => q b) (cokernelπ_desc f hk)
-  simpa using hm_fun.trans hdesc.symm
+  exact hm_fun.trans hdesc.symm
 
 /-- The closed-range quotient is a categorical cokernel. -/
 def cokernelIsColimit :
@@ -268,7 +268,7 @@ lemma coequalizerπ_surjective {A B : MetrizableLCA.{u}} (f g : A ⟶ B) :
     exact IsColimit.comp_coconePointUniqueUpToIso_hom hcf
       (colimit.isColimit (parallelPair f g)) WalkingParallelPair.one
   have hck : cf.π = cokernelπ (f - g) := by
-    simp [cf, ck]
+    rfl
   have hsurj : Function.Surjective
       ((cf.π ≫ e.hom : B ⟶ (coequalizer f g : MetrizableLCA.{u})) :
         B → (coequalizer f g : MetrizableLCA.{u})) := by
@@ -298,7 +298,7 @@ lemma coequalizerπ_openMap {A B : MetrizableLCA.{u}} (f g : A ⟶ B) :
     exact IsColimit.comp_coconePointUniqueUpToIso_hom hcf
       (colimit.isColimit (parallelPair f g)) WalkingParallelPair.one
   have hck : cf.π = cokernelπ (f - g) := by
-    simp [cf, ck]
+    rfl
   have hopen : IsOpenMap
       ((cf.π ≫ e.hom : B ⟶ (coequalizer f g : MetrizableLCA.{u})) :
         B → (coequalizer f g : MetrizableLCA.{u})) := by

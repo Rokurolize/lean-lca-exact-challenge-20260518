@@ -33,6 +33,7 @@ the ordinary simplex category.
 -/
 
 set_option autoImplicit false
+set_option backward.isDefEq.respectTransparency false
 
 noncomputable section
 
@@ -321,21 +322,37 @@ lemma lt_ordinalSumCut_iff {U A B : SimplexCategory}
   exact Tuple.lt_card_lt_iff_apply_lt_of_monotone q.toOrderHom.monotone
 
 /-- Tensor maps preserve the left/right summand of every vertex. -/
+private lemma tensorHomOf_toOrderHom_val
+    {A B A' B' : SimplexCategory} (f : A ⟶ A') (g : B ⟶ B')
+    (j : Fin (A.len + B.len + 2)) :
+    ((AugmentedSimplexCategory.tensorHomOf f g).toOrderHom j).val =
+      (Fin.addCases (motive := fun _ ↦ Fin ((A'.len + 1) + (B'.len + 1)))
+        (fun i : Fin (A.len + 1) ↦ Fin.castAdd (B'.len + 1) (f.toOrderHom i))
+        (fun i : Fin (B.len + 1) ↦ Fin.natAdd (A'.len + 1) (g.toOrderHom i))
+        (j.cast (Nat.succ_add A.len (B.len + 1)).symm)).val := by
+  unfold AugmentedSimplexCategory.tensorHomOf
+  simp [SimplexCategory.eqToHom_toOrderHom]
+  rfl
+
 lemma tensorHomOf_apply_lt_iff
     {A B A' B' : SimplexCategory} (f : A ⟶ A') (g : B ⟶ B')
     (j : Fin (A.len + B.len + 2)) :
     ((AugmentedSimplexCategory.tensorHomOf f g).toOrderHom j).val < A'.len + 1 ↔
       j.val < A.len + 1 := by
+  rw [tensorHomOf_toOrderHom_val]
   let k : Fin ((A.len + 1) + (B.len + 1)) :=
     j.cast (Nat.succ_add A.len (B.len + 1)).symm
   have hj : j = k.cast (Nat.succ_add A.len (B.len + 1)) := rfl
-  rw [hj]
+  change (Fin.addCases (motive := fun _ ↦ Fin ((A'.len + 1) + (B'.len + 1)))
+    (fun i : Fin (A.len + 1) ↦ Fin.castAdd (B'.len + 1) (f.toOrderHom i))
+    (fun i : Fin (B.len + 1) ↦ Fin.natAdd (A'.len + 1) (g.toOrderHom i)) k).val < A'.len + 1 ↔
+    k.val < A.len + 1
   cases k using Fin.addCases with
   | left k =>
-      simp [AugmentedSimplexCategory.tensorHomOf, AugmentedSimplexCategory.tensorObjOf]
-      omega
+      simp
+      exact ⟨fun _ => Fin.is_le _, fun _ => Fin.is_le _⟩
   | right k =>
-      simp [AugmentedSimplexCategory.tensorHomOf, AugmentedSimplexCategory.tensorObjOf]
+      simp
       omega
 
 /-- Consequently the cut is invariant under morphisms induced by ordinal-sum
@@ -527,10 +544,8 @@ def tensorCostructuredStarIsTerminal : Limits.IsTerminal tensorCostructuredStar 
   intro s f
   apply CostructuredArrow.hom_ext
   ext
-  · apply Quiver.Hom.unop_inj
-    apply WithInitial.starInitial.hom_ext
-  · apply Quiver.Hom.unop_inj
-    apply WithInitial.starInitial.hom_ext
+  · apply WithInitial.starInitial.hom_ext
+  · apply WithInitial.starInitial.hom_ext
 
 /-- The augmented-degree value of the canonical singleton augmentation is a
 terminal set. -/
@@ -1205,8 +1220,10 @@ lemma augmentedInclusion_tensor_rightCoface (m n : ℕ) (j : Fin (n + 2)) :
         (⟨m + 1 + j.val, by omega⟩ : Fin (m + n + 3)) := by
       apply Fin.mk_lt_mk.mpr
       omega
-    simp [AugmentedSimplexCategory.tensorHomOf, SimplexCategory.δ,
-      Fin.addCases, Fin.succAbove, hkm, hlt]
+    rw [tensorHomOf_toOrderHom_val]
+    change _ =
+      ((⟨m + 1 + j.val, by omega⟩ : Fin (m + n + 3)).succAbove k).val
+    simp [Fin.addCases, Fin.succAbove, hkm, hlt]
   · let b : Fin (n + 1) := ⟨k.val - (m + 1), by omega⟩
     have hkm : ¬ k.val ≤ m := by omega
     have hbval : b.castSucc.val = k.val - (m + 1) := rfl
@@ -1230,9 +1247,15 @@ lemma augmentedInclusion_tensor_rightCoface (m n : ℕ) (j : Fin (n + 2)) :
           (⟨m + 1 + j.val, by omega⟩ : Fin (m + n + 3)) := by
         apply Fin.mk_lt_mk.mpr
         omega
-      simp [AugmentedSimplexCategory.tensorHomOf, SimplexCategory.δ,
-        Fin.addCases, Fin.succAbove, hkm, hsubFin, hb, hlt]
-      simp only [Fin.val_cast, Fin.val_castSucc] at *
+      rw [tensorHomOf_toOrderHom_val]
+      change _ =
+        ((⟨m + 1 + j.val, by omega⟩ : Fin (m + n + 3)).succAbove k).val
+      have hδb : ((SimplexCategory.δ j).toOrderHom b).val = b.val := by
+        change (j.succAbove b).val = b.val
+        rw [Fin.succAbove_of_castSucc_lt j b hb]
+        rfl
+      rw [Fin.succAbove_of_castSucc_lt _ k hlt]
+      simp [Fin.addCases, hk, hsubFin, hδb, b]
       omega
     · have hb' : ¬ k.val - (m + 1) < j.val := by
         simpa [b, Fin.lt_def] using hb
@@ -1240,9 +1263,15 @@ lemma augmentedInclusion_tensor_rightCoface (m n : ℕ) (j : Fin (n + 2)) :
           (⟨m + 1 + j.val, by omega⟩ : Fin (m + n + 3)) := by
         simp only [Fin.lt_def]
         omega
-      simp [AugmentedSimplexCategory.tensorHomOf, SimplexCategory.δ,
-        Fin.addCases, Fin.succAbove, hkm, hsubFin, hb, hlt]
-      simp only [Fin.val_cast, Fin.val_castSucc] at *
+      rw [tensorHomOf_toOrderHom_val]
+      change _ =
+        ((⟨m + 1 + j.val, by omega⟩ : Fin (m + n + 3)).succAbove k).val
+      have hδb : ((SimplexCategory.δ j).toOrderHom b).val = b.val + 1 := by
+        change (j.succAbove b).val = b.val + 1
+        rw [Fin.succAbove_of_le_castSucc j b (not_lt.mp hb)]
+        rfl
+      rw [Fin.succAbove_of_le_castSucc _ k (not_lt.mp hlt)]
+      simp [Fin.addCases, hk, hsubFin, hδb, b]
       omega
 
 /-- Restriction of an augmented representable at an ordinary simplex is the
@@ -2348,7 +2377,6 @@ theorem simplicialJoinRightInclusion_naturality_left
       (Category.assoc _ _ _).symm
     _ = _ := by
       rw [hpref]
-      congr 1
 
 /-- Under the standard representable join isomorphism, the right-factor inclusion is the
 right-block ordinal embedding. -/
@@ -3396,7 +3424,6 @@ noncomputable def representableJoinHornDiagramIso
       intro a
       dsimp [representableJoinHornDiagramComponentIso,
         representableJoinHornSourceDiagram, representableJoinHornRangeDiagram]
-      simp only [Iso.trans_hom]
       dsimp [simplicialSetIsoRangeOfMono]
       apply (cancel_mono (SSet.Subcomplex.range
         ((representableJoinHornCocone.{u} m i).ι.app
@@ -3426,7 +3453,6 @@ noncomputable def representableJoinHornDiagramIso
       intro a
       dsimp [representableJoinHornDiagramComponentIso,
         representableJoinHornSourceDiagram, representableJoinHornRangeDiagram]
-      simp only [Iso.trans_hom]
       dsimp [simplicialSetIsoRangeOfMono]
       apply (cancel_mono (SSet.Subcomplex.range
         ((representableJoinHornCocone.{u} m i).ι.app

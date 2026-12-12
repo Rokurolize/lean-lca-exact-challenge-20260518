@@ -464,7 +464,18 @@ theorem restriction_evaluateWord_of_length
               ({ length := k + 1, intermediate := intermediate } : DrinfeldWord X Y) d
               ((eqToHom
                 (AnnihilatingEnrichedFunctorData.summandModule_succ d).symm).hom u))
-      refine TensorProduct.induction_on u ?_ ?_ ?_
+      refine TensorProduct.induction_on
+        (motive := fun u =>
+          (AnnihilatingEnrichedFunctorData.restriction G).evaluateWord
+              ({ length := k + 1, intermediate := intermediate } : DrinfeldWord X Y) d
+              ((eqToHom
+                (AnnihilatingEnrichedFunctorData.summandModule_succ d).symm).hom u) =
+            (G.map (Opposite.op Y) (Opposite.op X)).f n
+              (quotientWordElement
+                ({ length := k + 1, intermediate := intermediate } : DrinfeldWord X Y) d
+                ((eqToHom
+                  (AnnihilatingEnrichedFunctorData.summandModule_succ d).symm).hom u)))
+        u ?_ ?_ ?_
       · simp only [map_zero, quotientWordElement_zero]
       · intro x t
         apply restriction_evaluateWord_positive_tensor G d x t

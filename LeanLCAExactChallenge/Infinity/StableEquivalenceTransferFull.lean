@@ -76,7 +76,6 @@ lemma internalHomEvaluationAtVertex_vertex
     _ = p ≫ (MonoidalCategory.rightUnitor X.obj).inv ≫
         (MonoidalCategory.rightUnitor X.obj).hom ≫ f.hom := by
       rw [MonoidalClosed.whiskerLeft_curry'_ihom_ev_app]
-      rfl
     _ = p ≫ f.hom := by simp
 
 /-- Evaluate an invertible `2`-cell at a vertex. -/

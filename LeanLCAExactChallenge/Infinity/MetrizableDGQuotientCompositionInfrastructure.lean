@@ -10,6 +10,7 @@ import LeanLCAExactChallenge.Infinity.MetrizableDGQuotientDifferentialCancellati
 /-! # Merge and transport infrastructure for corrected Drinfeld quotient composition -/
 
 set_option autoImplicit false
+set_option backward.isDefEq.respectTransparency false
 
 noncomputable section
 
@@ -30,7 +31,8 @@ theorem dgCochainCompTensorOfEq_tmul_identity_right
   change x.comp (CochainComplex.HomComplex.Cochain.ofHom (𝟙 L.obj))
     (Int.add_zero p) = x
   ext i
-  simp
+  simp [CochainComplex.HomComplex.Cochain.comp_zero_cochain_v,
+    CochainComplex.HomComplex.Cochain.ofHom_v]
 
 theorem dgCochainCompTensorOfEq_identity_left_tmul
     (K L : ComplexCategory) (p : ℤ)
@@ -41,7 +43,8 @@ theorem dgCochainCompTensorOfEq_identity_left_tmul
   change (CochainComplex.HomComplex.Cochain.ofHom (𝟙 K.obj)).comp x
     (Int.zero_add p) = x
   ext i
-  simp
+  simp [CochainComplex.HomComplex.Cochain.zero_cochain_comp_v,
+    CochainComplex.HomComplex.Cochain.ofHom_v]
 
 def identityCochainInclusion (K : ComplexCategory) :
     𝟙_ (ModuleCat.{0} ℤ) ⟶ (dgHomZModuleCochainComplex K K).X 0 :=
@@ -2165,8 +2168,7 @@ theorem DegreeProfile.nil_append_transport
                 (nil_append w)).symm i.succ =
             appendRightArrowIndex (w := nil X X) i := by
         apply Fin.ext
-        simp only [Fin.val_cast, Fin.val_succ, appendRightArrowIndex,
-          Fin.val_mk, nil]
+        simp [appendRightArrowIndex, nil]
         omega
       rw [hindex]
       change appendArrowDegree (nilDegreeProfile X X 0) d
@@ -2312,10 +2314,10 @@ theorem quotientGradedModule_eqToHom_ι_of_eq
         eqToHom (congrArg largeSummandModule k) ≫
         Limits.Sigma.ι
           (fun q : GradedSummandIndex X Y m ↦ largeSummandModule q) t := by
-  rw [quotientGradedModule_eqToHom_ι]
-  slice_rhs 2 3 =>
-    exact Limits.Sigma.eqToHom_comp_ι
-      (fun q : GradedSummandIndex X Y m ↦ largeSummandModule q) k
+  subst h
+  dsimp [GradedSummandIndex.castTotal] at k
+  subst k
+  simp
 
 theorem largeSummandAssocTransport
     {W X Y Z : ComplexCategory}
@@ -2576,7 +2578,6 @@ theorem compositionBoundaryModule_assoc_of_middle_nil
   rw [appendArrowDegree_boundary, appendArrowDegree_boundary]
   rw [Fin.eq_zero (Fin.last (nil X Y).length)]
   rw [Int.add_assoc]
-  rfl
 
 def tripleCompositionBoundaryModule
     {W X Y Z : ComplexCategory} {u : DrinfeldWord W X}
@@ -3742,7 +3743,6 @@ theorem summandRightUnitTarget_transport
   simp only [summandRightUnitIso, summandLastFactorIso,
     summandModuleTransportIso, Iso.trans_hom, eqToIso.hom,
     eqToIso.inv, eqToHom_trans]
-  congr 1
 
 @[reassoc]
 theorem summandLeftUnitTarget_transport
@@ -3760,7 +3760,6 @@ theorem summandLeftUnitTarget_transport
   simp only [summandLeftUnitIso, summandFirstFactorIso,
     summandModuleTransportIso, Iso.trans_hom, eqToIso.hom,
     eqToIso.inv, eqToHom_trans]
-  congr 1
 
 def compositionMergedFactor
     {X Y Z : ComplexCategory} {w : DrinfeldWord X Y} {v : DrinfeldWord Y Z}

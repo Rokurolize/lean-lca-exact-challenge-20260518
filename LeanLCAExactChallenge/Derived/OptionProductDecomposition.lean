@@ -640,7 +640,7 @@ noncomputable def optionProductDegreeFanWithEvaluatedTargetsIsLimit {J : Type w}
   let hs' : IsLimit ((Cone.postcompose α.hom).obj s) :=
     (IsLimit.postcomposeHomEquiv α s).symm hs
   exact IsLimit.ofIsoLimit hs' <|
-    Cone.extInv eP.symm (by
+    Cone.ext eP.symm (by
       intro j
       rcases j with ⟨j⟩
       cases j

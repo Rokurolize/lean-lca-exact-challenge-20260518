@@ -52,11 +52,11 @@ def hornOpIso (n : ℕ) (i : Fin (n + 1)) :
       exact hx')
   hom_inv_id := by
     apply (cancel_mono (SSet.horn n i).op.ι).1
-    simp only [Category.assoc, SSet.Subcomplex.lift_ι]
+    erw [Category.assoc, SSet.Subcomplex.lift_ι, ← Category.assoc, SSet.Subcomplex.lift_ι]
     simp
   inv_hom_id := by
     apply (cancel_mono (SSet.horn n i.rev).ι).1
-    simp only [Category.assoc, SSet.Subcomplex.lift_ι]
+    erw [Category.assoc, SSet.Subcomplex.lift_ι, ← Category.assoc, SSet.Subcomplex.lift_ι]
     simp
 
 @[reassoc (attr := simp)]

@@ -10,6 +10,7 @@ import LeanLCAExactChallenge.Infinity.JoinBoundaryHornCorner
 /-! # Projections from diagram-under-slices -/
 
 set_option autoImplicit false
+set_option backward.isDefEq.respectTransparency false
 
 noncomputable section
 
@@ -944,7 +945,7 @@ lemma leftFace_image_leftJoinTargetIso_hom_eq_joinCell
         exact congrArg Fin.val heq
       · exact ⟨⟨(x k).val, hleft⟩, by apply Fin.ext; rfl⟩
     · right
-      let j : Fin (n + 2) := ⟨(x k).val - (m + 2), by omega⟩
+      let j : Fin (n + 2) := ⟨(x k).val - (m + 2), by have := (x k).isLt; omega⟩
       exact ⟨j, by apply Fin.ext; dsimp [j]; omega⟩
   · intro h k
     simp only [Finset.mem_compl, Finset.mem_singleton]

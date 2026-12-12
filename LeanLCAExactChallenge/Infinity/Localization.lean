@@ -44,7 +44,8 @@ def relativeNerveEdgeMarking {C : Type u} [Category.{v} C]
     refine ⟨CategoryTheory.nerveEquiv x, CategoryTheory.nerveEquiv x,
       𝟙 _, R.weakEquivalences.id_mem _, ?_⟩
     rw [CategoryTheory.nerve.edgeMk_id]
-    simp
+    exact congrArg (fun z => (SSet.Edge.id z).edge)
+      (CategoryTheory.nerveEquiv.symm_apply_apply x).symm
 
 /-- A simplicial map inverts a marking when every marked edge becomes an equivalence edge. -/
 def InvertsMarkedEdges {X Y : SSet.{u}} (W : EdgeMarking X) (F : X ⟶ Y) : Prop :=
@@ -214,7 +215,7 @@ def InvertingHomotopyFunctorProperty {X : SSet.{u}}
     z : SSet.hoFunctor.obj ((ihom X).obj Q) =>
       InvertsMarkedEdges W
         (internalHomVertexMap X Q
-          (SSet.hoFunctor.obj.equiv ((ihom X).obj Q) z))
+          (SSet.HomotopyCategory.objEquiv z))
 
 /-- The full subcategory of the bicategorical hom-category on marking-inverting maps. -/
 abbrev InvertingHomotopyFunctorCategory {X : SSet.{u}}

@@ -10,6 +10,7 @@ import Mathlib.Algebra.Homology.Monoidal
 /-! # DG enrichment for the corrected Drinfeld quotient -/
 
 set_option autoImplicit false
+set_option backward.isDefEq.respectTransparency false
 
 noncomputable section
 

@@ -201,7 +201,19 @@ theorem evaluateWord_head_contraction_apply_tensor
       eqToIso.hom, eqToIso.inv] at hcancel
     exact hcancel
   rw [← ht]
-  refine TensorProduct.induction_on u ?_ ?_ ?_
+  refine TensorProduct.induction_on
+    (motive := fun u =>
+      E.evaluateWord
+          (({ length := k + 2, intermediate := intermediate } : DrinfeldWord X Y).eraseIntermediate 0)
+          (d.contract 0)
+          ((contractionTensorMap d 0).hom
+            ((eqToHom (summandModule_succ d).symm).hom
+              (x ⊗ₜ[ℤ] (eqToHom (tailRawCoordinateEq d).symm).hom u))) =
+        E.composeElement X (intermediate 0).obj Y (d.arrowDegree 0) (tailDegree d) (n + 1)
+          (headContractionOutputDegreeEq d) (E.firstFactorMap d x)
+          (E.evaluateWord (tailWord (Y := Y) intermediate) (tailDegreeProfile d)
+            ((eqToHom (tailRawCoordinateEq d).symm).hom u)))
+    u ?_ ?_ ?_
   · simp only [map_zero, TensorProduct.tmul_zero]
     change 0 = (E.composeSecondMap X (intermediate 0).obj Y
       (d.arrowDegree 0) (tailDegree d) (n + 1)
@@ -211,8 +223,7 @@ theorem evaluateWord_head_contraction_apply_tensor
     rw [headRawInput_eq]
     unfold firstFactorMap
     simp only [LinearMap.comp_apply]
-    convert E.evaluateWord_head_contraction_apply_raw d x y r using 1
-    congr 1
+    exact E.evaluateWord_head_contraction_apply_raw d x y r
   · intro a b ha hb
     simp only [map_add, TensorProduct.tmul_add]
     have hsum := congrArg₂ (· + ·) ha hb
@@ -452,7 +463,11 @@ theorem evaluateWord_d_succ
       eqToIso.hom, eqToIso.inv] at hcancel
     exact hcancel
   rw [← hu]
-  refine TensorProduct.induction_on v ?_ ?_ ?_
+  refine TensorProduct.induction_on
+    (motive := fun v =>
+      (E.differentialAfterEvaluate d) ((eqToHom (summandModule_succ d).symm).hom v) =
+        (E.evaluateTotalDifferential d) ((eqToHom (summandModule_succ d).symm).hom v))
+    v ?_ ?_ ?_
   · simp only [map_zero]
   · intro x t
     exact E.differentialAfterEvaluate_succ_apply_tensor d htail x t

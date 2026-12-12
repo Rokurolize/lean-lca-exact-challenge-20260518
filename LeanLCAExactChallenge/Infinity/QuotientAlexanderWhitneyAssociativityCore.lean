@@ -15,6 +15,7 @@ normalized associativity proof.
 -/
 
 set_option autoImplicit false
+set_option backward.isDefEq.respectTransparency false
 
 noncomputable section
 
@@ -63,7 +64,6 @@ theorem pInftyToNormalized_comp_normalizedAlexanderWhitney
       simpa only [pXY] using
         DoldKan.PInftyToNormalizedMooreComplex_comp_inclusionOfMooreComplexMap
           (X ⊗ Y)]
-    rfl
   exact hdef.trans (hinc.trans
     (pInfty_comp_compressedAlexanderWhitneyToNormalized X Y))
 

@@ -18,6 +18,7 @@ map `Map(J,Q) ⟶ EqEdge(Q)`.  No lifting property for the unrestricted map is a
 -/
 
 set_option autoImplicit false
+set_option backward.isDefEq.respectTransparency false
 
 noncomputable section
 
@@ -243,7 +244,7 @@ theorem weakArrowEvaluationFamily_π (Q : SSet.{max u v})
         Limits.Pi.π (fun _ : WeakEquivalenceArrow C R ↦
           (ihom (Δ[1] : SSet.{max u v})).obj Q) a =
       internalHomPrecomp (weakArrowSimplex R a) Q := by
-  exact Limits.Pi.lift_π _ _
+  exact Limits.Pi.lift_comp_π _ _
 
 set_option maxHeartbeats 800000 in
 -- Elaborating the full-subcomplex membership equivalence unfolds two internal homs.
@@ -290,7 +291,7 @@ theorem weakArrowEvaluationToEquivalenceEdges_π_comp_inclusion
         (equivalenceEdgeInternalHom Q).ι =
       (relativeInternalHom (relativeNerveEdgeMarking R) Q).ι ≫
         internalHomPrecomp (weakArrowSimplex R a) Q := by
-  rw [weakArrowEvaluationToEquivalenceEdges, ← Category.assoc, Limits.Pi.lift_π]
+  rw [weakArrowEvaluationToEquivalenceEdges, ← Category.assoc, Limits.Pi.lift_comp_π]
   exact SSet.Subcomplex.lift_ι _ _
 
 /-- Product of the inclusions of the equivalence-edge subcomplexes. -/

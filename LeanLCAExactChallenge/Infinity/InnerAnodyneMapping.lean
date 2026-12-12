@@ -28,6 +28,7 @@ strict section, this upgrades the deformation retraction to an adjoint equivalen
 -/
 
 set_option autoImplicit false
+set_option backward.isDefEq.respectTransparency false
 
 noncomputable section
 

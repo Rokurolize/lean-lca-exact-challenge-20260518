@@ -20,6 +20,7 @@ No quotient carrier or localization claim is made in this file.
 -/
 
 set_option autoImplicit false
+set_option backward.isDefEq.respectTransparency false
 
 noncomputable section
 
@@ -477,17 +478,14 @@ def factorDifferential {X Y : ComplexCategory} {w : DrinfeldWord X Y} {n : ℤ}
   · subst j
     exact (dgHomZModuleCochainComplex (w.arrowSource i) (w.arrowTarget i)).d
       (d.arrowDegree i) ((d.raise i).arrowDegree i)
-  · have hdeg : (d.raise i).arrowDegree j = d.arrowDegree j := by
-      simp [DegreeProfile.raise, h]
-    rw [factorModule, factorModule, hdeg]
-    exact 𝟙 _
+  · exact eqToHom (by simp [factorModule, DegreeProfile.raise, h])
 
 theorem factorDifferential_self_comp {X Y : ComplexCategory}
     {w : DrinfeldWord X Y} {n : ℤ} (d : DegreeProfile w n)
     (i : Fin (w.length + 1)) :
     factorDifferential d i i ≫ factorDifferential (d.raise i) i i = 0 := by
   unfold factorDifferential
-  simp only [eq_self, dif_pos]
+  simp only [↓reduceDIte]
   exact (dgHomZModuleCochainComplex (w.arrowSource i) (w.arrowTarget i)).d_comp_d
     (d.arrowDegree i) ((d.raise i).arrowDegree i) (((d.raise i).raise i).arrowDegree i)
 
@@ -647,7 +645,6 @@ theorem TensorMapData.ofFn_tensorMap_comp_eq_zero_of_component
             TensorMapData.tensorMap]
           rw [hi]
           simp
-          rfl
       | succ i =>
           simp only [TensorMapData.ofFn, TensorMapData.comp,
             TensorMapData.tensorMap]
@@ -655,7 +652,6 @@ theorem TensorMapData.ofFn_tensorMap_comp_eq_zero_of_component
             (fun j : Fin k ↦ P j.succ) (fun j ↦ f j.succ)
             (fun j ↦ g j.succ) i hi]
           simp
-          rfl
 
 theorem TensorMapData.ofFn_tensorMap_comp_heq_of_pointwise
     {k : ℕ} (M N₁ P N₂ : Fin k → ModuleCat.{0} ℤ)
@@ -1002,7 +998,7 @@ def nilSummandIsoOriginal (X Y : ComplexCategory) {n : ℤ}
   have hdeg : d.arrowDegree 0 = n := by
     have hd := d.totalDegree
     rw [Fin.sum_univ_succ] at hd
-    simpa [nil] using hd
+    simpa [nil, Fin.sum_univ_zero] using hd
   have hsource : (nil X Y).arrowSource 0 = X := rfl
   have htarget : (nil X Y).arrowTarget 0 = Y := by
     change (nil X Y).vertex (0 : Fin 1).succ = Y
@@ -1017,7 +1013,7 @@ def nilSummandIsoOriginal (X Y : ComplexCategory) {n : ℤ}
 def nilDegreeProfile (X Y : ComplexCategory) (n : ℤ) :
     DegreeProfile (nil X Y) n where
   arrowDegree _ := n
-  totalDegree := by simp [nil]
+  totalDegree := by simp [nil, Fin.sum_univ_one]
 
 theorem nilDegreeProfile_raise (X Y : ComplexCategory) (n : ℤ)
     (i : Fin ((nil X Y).length + 1)) :
@@ -1429,7 +1425,7 @@ theorem singletonContractionTensorMap_contractingElement
     simp [i₀, singletonContractionTensorMap,
       singletonAdjacentTargetIsoOriginal,
       singletonContractedSummandIsoOriginal,
-      singletonContractedSummandIsoAdjacentTarget]
+      singletonContractedSummandIsoAdjacentTarget, Category.assoc]
   have happ := congrArg (fun f ↦ f.hom (singletonContractingElement A)) hmap
   change (singletonContractedSummandIsoOriginal A.obj A.obj A
         (singletonContractingDegreeProfile A) i₀).hom

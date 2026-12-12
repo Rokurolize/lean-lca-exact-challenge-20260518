@@ -182,7 +182,7 @@ lemma contractible_cycle_splitting_id [IsIdempotentComplete C] (i : ℤ) :
     _ = 𝟙 (K.X i) := (contractible_homotopy_id_eq K h i).symm
 
 noncomputable def exactAcyclicWithCyclesDataOfContractingHomotopy
-    [QuillenExactCategory C] [IsIdempotentComplete C]
+    [HasFiniteBiproducts C] [QuillenExactCategory C] [IsIdempotentComplete C]
     (K : CochainComplex C ℤ) (h : Homotopy (𝟙 K) (0 : K ⟶ K)) :
     ExactAcyclicWithCyclesData C K where
   Z i := (contractibleCycleSplitting K h i).Z
@@ -208,7 +208,7 @@ noncomputable def exactAcyclicWithCyclesDataOfContractingHomotopy
       _ = K.d i (i + 1) := contractible_d_comp_cycleEnd_next K h i
 
 theorem exactAcyclicWithCycles_of_contractingHomotopy
-    (C : Type u) [Category.{v} C] [Preadditive C] [QuillenExactCategory C]
+    (C : Type u) [Category.{v} C] [Preadditive C] [HasFiniteBiproducts C] [QuillenExactCategory C]
     [IsIdempotentComplete C]
     (K : CochainComplex C ℤ) (h : Homotopy (𝟙 K) (0 : K ⟶ K)) :
     exactAcyclicWithCycles C K :=
@@ -239,7 +239,8 @@ theorem mappingCone_contractingHomotopy_of_homotopyEquiv
     hZero
 
 theorem boundedExactWeakEquivalenceWithCycles_of_contractibleMappingCone
-    [HasBinaryBiproducts C] [QuillenExactCategory C] [IsIdempotentComplete C]
+    [HasBinaryBiproducts C] [HasFiniteBiproducts C] [QuillenExactCategory C]
+    [IsIdempotentComplete C]
     {K L : BoundedComplexCategory C} (f : K ⟶ L)
     (h : Homotopy
       (𝟙 (CochainComplex.mappingCone ((BoundedComplexCategory.ι C).map f))) 0) :
@@ -248,7 +249,8 @@ theorem boundedExactWeakEquivalenceWithCycles_of_contractibleMappingCone
     (CochainComplex.mappingCone ((BoundedComplexCategory.ι C).map f)) h
 
 theorem boundedExactWeakEquivalenceWithCycles_id
-    [HasBinaryBiproducts C] [QuillenExactCategory C] [IsIdempotentComplete C]
+    [HasBinaryBiproducts C] [HasFiniteBiproducts C] [QuillenExactCategory C]
+    [IsIdempotentComplete C]
     (K : BoundedComplexCategory C) :
     boundedExactWeakEquivalenceWithCycles C (𝟙 K) := by
   apply boundedExactWeakEquivalenceWithCycles_of_contractibleMappingCone
@@ -257,12 +259,13 @@ theorem boundedExactWeakEquivalenceWithCycles_id
     CochainComplex.mappingCone.homotopyToZeroOfId ((BoundedComplexCategory.ι C).obj K)
 
 noncomputable instance boundedExactWeakEquivalenceWithCycles_containsIdentities
-    [HasBinaryBiproducts C] [QuillenExactCategory C] [IsIdempotentComplete C] :
+    [HasBinaryBiproducts C] [HasFiniteBiproducts C] [QuillenExactCategory C]
+    [IsIdempotentComplete C] :
     (boundedExactWeakEquivalenceWithCycles C).ContainsIdentities where
   id_mem K := boundedExactWeakEquivalenceWithCycles_id (C := C) K
 
 theorem boundedExactWeakEquivalenceWithCycles_of_homotopyEquiv
-    [HasZeroObject C] [HasBinaryBiproducts C] [QuillenExactCategory C]
+    [HasZeroObject C] [HasBinaryBiproducts C] [HasFiniteBiproducts C] [QuillenExactCategory C]
     [IsIdempotentComplete C] {K L : BoundedComplexCategory C} {f : K ⟶ L}
     (hf : HomologicalComplex.homotopyEquivalences C (ComplexShape.up ℤ)
       ((BoundedComplexCategory.ι C).map f)) :
@@ -275,7 +278,7 @@ theorem boundedExactWeakEquivalenceWithCycles_of_homotopyEquiv
   exact exactAcyclicWithCycles_of_contractingHomotopy C (CochainComplex.mappingCone e.hom) h
 
 theorem homotopyEquivalences_le_boundedExactWeakEquivalenceWithCycles
-    [HasZeroObject C] [HasBinaryBiproducts C] [QuillenExactCategory C]
+    [HasZeroObject C] [HasBinaryBiproducts C] [HasFiniteBiproducts C] [QuillenExactCategory C]
     [IsIdempotentComplete C] :
     (HomologicalComplex.homotopyEquivalences C (ComplexShape.up ℤ)).inverseImage
       (BoundedComplexCategory.ι C) ≤ boundedExactWeakEquivalenceWithCycles C := by

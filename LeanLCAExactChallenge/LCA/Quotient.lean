@@ -36,9 +36,9 @@ variable (X : MetrizableLCA.{u}) (N : AddSubgroup X)
 
 lemma quotient_metrizableSpace (hN : IsClosed (N : Set X)) :
     TopologicalSpace.MetrizableSpace (X ⧸ N) := by
-  letI : UniformSpace (X ⧸ N) := IsTopologicalAddGroup.rightUniformSpace (X ⧸ N)
-  haveI : IsUniformAddGroup (X ⧸ N) := isUniformAddGroup_of_addCommGroup
-  haveI : (uniformity (X ⧸ N)).IsCountablyGenerated := by
+  let _ : UniformSpace (X ⧸ N) := IsTopologicalAddGroup.rightUniformSpace (X ⧸ N)
+  have _ : IsUniformAddGroup (X ⧸ N) := isUniformAddGroup_of_addCommGroup
+  have _ : (uniformity (X ⧸ N)).IsCountablyGenerated := by
     exact IsUniformAddGroup.uniformity_countably_generated
   infer_instance
 
