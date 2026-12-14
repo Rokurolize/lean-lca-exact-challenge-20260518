@@ -52,7 +52,7 @@ theorem MorphismProperty.le_map_inverseImage_of_full_essSurj
     rw [Functor.map_preimage]
     simp
 
-variable (C : Type u) [Category.{v} C] [Preadditive C] [QuillenExactCategory C]
+variable (C : Type u) [Category.{v} C] [Preadditive C] [HasFiniteBiproducts C] [QuillenExactCategory C]
 
 /-- Corrected acyclic complexes as an object predicate on the homotopy category. -/
 def exactAcyclicWithCyclesHomotopyObject :
@@ -1571,8 +1571,8 @@ noncomputable abbrev DboundedWithCycles.pretriangulatedOfBoundedVerdierLocalizat
     dsimp [F]
     infer_instance
   exact
-    { distinguishedTriangles := fun T =>
-        F.mapTriangle.obj T ∈ distTriang (BoundedExactAcyclicWithCyclesHomotopyVerdierCategory C)
+    { distinguishedTriangles := { T |
+        F.mapTriangle.obj T ∈ distTriang (BoundedExactAcyclicWithCyclesHomotopyVerdierCategory C) }
       isomorphic_distinguished := by
         intro T₁ hT₁ T₂ e
         exact isomorphic_distinguished _ hT₁ _ (F.mapTriangle.mapIso e)

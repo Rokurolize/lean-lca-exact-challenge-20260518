@@ -898,7 +898,9 @@ theorem ordinaryChain_delta_two (d : TriangleData C) :
         dsimp [F]
         change (Fin.last 2).succAbove i = i.castSucc
         exact Fin.succAbove_last_apply i)
-      (h_map := fun _ _ _ ↦ Subsingleton.elim _ _)
+      (h_map := fun _ _ _ ↦ by
+        dsimp [F]
+        exact Subsingleton.elim _ _)
   change d.ordinaryChain.whiskerLeft F = edgeChain C d.f₀₁
   rw [hF]
   calc

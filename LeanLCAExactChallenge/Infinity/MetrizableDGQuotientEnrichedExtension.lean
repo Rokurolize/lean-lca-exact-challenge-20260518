@@ -71,7 +71,7 @@ noncomputable def restriction
         ((G.obj K ⟶[QuotientDGCochain] G.obj K).d (-1) 0)
             ((G.map K K).f (-1) x) =
           (G.map K K).f 0 ((K ⟶[QuotientDGCochain] K).d (-1) 0 x) := by
-      simpa only [ModuleCat.comp_apply] using hcomm
+      exact hcomm
     change ((G.obj K ⟶[QuotientDGCochain] G.obj K).d (-1) 0)
         ((G.map K K).f (-1) x) = targetDGIdentityElement (G.obj K)
     rw [hcomm']

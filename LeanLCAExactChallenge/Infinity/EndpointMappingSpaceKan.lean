@@ -80,8 +80,15 @@ theorem endpointFiberHornUnionProductCorrespondence
     · have hp₀ := congrArg
           (fun z ↦ z ≫ CartesianMonoidalCategory.fst
             ((ihom (Δ[0] : SSet.{u})).obj Q) ((ihom (Δ[0] : SSet.{u})).obj Q)) hp
-      simp only [Category.assoc, e, endpointEvaluation,
-        CartesianMonoidalCategory.lift_fst, q, endpointPoint] at hp₀
+      have hef : e ≫ CartesianMonoidalCategory.fst
+          ((ihom (Δ[0] : SSet.{u})).obj Q) ((ihom (Δ[0] : SSet.{u})).obj Q) =
+          (MonoidalClosed.pre (SSet.stdSimplex.δ (1 : Fin 2))).app Q :=
+        CartesianMonoidalCategory.lift_fst _ _
+      have hqf : q ≫ CartesianMonoidalCategory.fst
+          ((ihom (Δ[0] : SSet.{u})).obj Q) ((ihom (Δ[0] : SSet.{u})).obj Q) =
+          MonoidalClosed.curry' (endpointVertex Q x) :=
+        CartesianMonoidalCategory.lift_fst _ _
+      simp only [Category.assoc, hef, hqf] at hp₀
       have hp₀' := congrArg MonoidalClosed.uncurry hp₀
       simp only [MonoidalClosed.uncurry_natural_left] at hp₀'
       rw [BraidedCategory.braiding_naturality_right_assoc,
@@ -91,8 +98,15 @@ theorem endpointFiberHornUnionProductCorrespondence
     · have hp₁ := congrArg
           (fun z ↦ z ≫ CartesianMonoidalCategory.snd
             ((ihom (Δ[0] : SSet.{u})).obj Q) ((ihom (Δ[0] : SSet.{u})).obj Q)) hp
-      simp only [Category.assoc, e, endpointEvaluation,
-        CartesianMonoidalCategory.lift_snd, q, endpointPoint] at hp₁
+      have hes : e ≫ CartesianMonoidalCategory.snd
+          ((ihom (Δ[0] : SSet.{u})).obj Q) ((ihom (Δ[0] : SSet.{u})).obj Q) =
+          (MonoidalClosed.pre (SSet.stdSimplex.δ (0 : Fin 2))).app Q :=
+        CartesianMonoidalCategory.lift_snd _ _
+      have hqs : q ≫ CartesianMonoidalCategory.snd
+          ((ihom (Δ[0] : SSet.{u})).obj Q) ((ihom (Δ[0] : SSet.{u})).obj Q) =
+          MonoidalClosed.curry' (endpointVertex Q y) :=
+        CartesianMonoidalCategory.lift_snd _ _
+      simp only [Category.assoc, hes, hqs] at hp₁
       have hp₁' := congrArg MonoidalClosed.uncurry hp₁
       simp only [MonoidalClosed.uncurry_natural_left] at hp₁'
       rw [BraidedCategory.braiding_naturality_right_assoc,

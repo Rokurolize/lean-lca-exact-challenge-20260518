@@ -606,9 +606,8 @@ theorem coherentTriangleMap_face (i : Fin 3) :
     coherentIntervalSimplex, simplicialNerveMap]
   rw [show SSet.stdSimplex.δ i =
       SSet.stdSimplex.map (SimplexCategory.δ i) by rfl,
-    SSet.yonedaEquiv_map,
-    SSet.yonedaEquiv_symm_app_objEquiv_symm]
-  rw [Equiv.apply_symm_apply]
+    SSet.yonedaEquiv_map]
+  simp only [Equiv.apply_symm_apply]
   change EnrichedFunctor.comp SSet (triangleFaceFunctor i)
       (EnrichedFunctor.id SSet CoherentTriangle) =
     EnrichedFunctor.comp SSet (EnrichedFunctor.id SSet CoherentInterval)

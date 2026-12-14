@@ -1029,10 +1029,7 @@ theorem evaluateWord_contract_zero_remainder
     simp only [eqToHom_trans]
   rw [hinput] at hprofileEval
   have hresult := htransport.symm.trans hprofileEval.symm
-  convert hresult using 1
-  · dsimp only [wSource, dSource, xSource]
-    congr 1
-  · rfl
+  exact hresult
 
 /-- The normalized head-contraction and remainder degrees add to the full differential target. -/
 def contractZeroEvaluationDegreeEq

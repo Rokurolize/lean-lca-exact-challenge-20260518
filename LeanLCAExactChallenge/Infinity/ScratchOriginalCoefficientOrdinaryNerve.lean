@@ -423,7 +423,8 @@ theorem quotientNormalizedAlexanderWhitneyUnit_isIso :
 
 theorem quotientDoldKanInverseLaxUnit_isIso :
     IsIso (Functor.LaxMonoidal.ε quotientModuleDoldKanEquivalence.inverse) := by
-  letI : IsIso QuotientDoldKanMonoidal.normalizedAlexanderWhitneyUnit :=
+  letI := QuotientDoldKanMonoidal.normalizedMooreOplaxMonoidal
+  haveI : IsIso (Functor.OplaxMonoidal.η quotientModuleDoldKanEquivalence.functor) :=
     quotientNormalizedAlexanderWhitneyUnit_isIso
   simp only [Adjunction.rightAdjointLaxMonoidal_ε, Adjunction.homEquiv_unit]
   infer_instance

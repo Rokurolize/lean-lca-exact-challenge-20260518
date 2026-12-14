@@ -9,6 +9,7 @@ import LeanLCAExactChallenge.Infinity.SimplicialJoin
 /-! # Monomorphisms assembled from ranges over a multispan -/
 
 set_option autoImplicit false
+set_option backward.isDefEq.respectTransparency false
 
 noncomputable section
 
@@ -96,11 +97,10 @@ noncomputable def linearMultispanDiagramIso :
     (by
       intro a
       dsimp [linearMultispanComponentIso, linearMultispanRangeFunctor]
-      simp only [Iso.trans_hom]
-      dsimp [simplicialSetIsoRangeOfMono]
+      dsimp [Iso.trans_hom, simplicialSetIsoRangeOfMono]
       apply (cancel_mono (SSet.Subcomplex.range
         (c.ι.app (.right ((MultispanShape.ofLinearOrder I).fst a)) ≫ f)).ι).mp
-      simp only [Category.assoc]
+      erw [Category.assoc]
       change (F.map (WalkingMultispan.Hom.fst a) ≫
           c.ι.app (.right ((MultispanShape.ofLinearOrder I).fst a))) ≫ f =
         c.ι.app (.left a) ≫ f
@@ -109,11 +109,10 @@ noncomputable def linearMultispanDiagramIso :
     (by
       intro a
       dsimp [linearMultispanComponentIso, linearMultispanRangeFunctor]
-      simp only [Iso.trans_hom]
-      dsimp [simplicialSetIsoRangeOfMono]
+      dsimp [Iso.trans_hom, simplicialSetIsoRangeOfMono]
       apply (cancel_mono (SSet.Subcomplex.range
         (c.ι.app (.right ((MultispanShape.ofLinearOrder I).snd a)) ≫ f)).ι).mp
-      simp only [Category.assoc]
+      erw [Category.assoc]
       change (F.map (WalkingMultispan.Hom.snd a) ≫
           c.ι.app (.right ((MultispanShape.ofLinearOrder I).snd a))) ≫ f =
         c.ι.app (.left a) ≫ f

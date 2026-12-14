@@ -40,7 +40,8 @@ universe w v u
 
 namespace LeanLCAExactChallenge
 
-variable (C : Type u) [Category.{v} C] [Preadditive C] [QuillenExactCategory C]
+variable (C : Type u) [Category.{v} C] [Preadditive C] [HasFiniteBiproducts C]
+  [QuillenExactCategory C]
 
 /--
 Correct exact-category acyclicity data for a cochain complex.
@@ -99,13 +100,13 @@ theorem deflation_proj (h : ExactAcyclicWithCyclesData C K) (i : ℤ) :
     QuillenExactCategory.deflation (h.proj i) :=
   ⟨h.Z i, h.incl i, h.zero i, h.conflation i⟩
 
-omit [QuillenExactCategory C] in
+omit [HasFiniteBiproducts C] [QuillenExactCategory C] in
 /-- Componentwise `hom ≫ inv` cancellation for an isomorphism of cochain complexes. -/
 theorem hom_f_inv_f {K L : CochainComplex C ℤ} (e : K ≅ L) (i : ℤ) :
     e.hom.f i ≫ e.inv.f i = 𝟙 (K.X i) := by
   rw [← HomologicalComplex.comp_f, e.hom_inv_id, HomologicalComplex.id_f]
 
-omit [QuillenExactCategory C] in
+omit [HasFiniteBiproducts C] [QuillenExactCategory C] in
 /-- Componentwise `inv ≫ hom` cancellation for an isomorphism of cochain complexes. -/
 theorem inv_f_hom_f {K L : CochainComplex C ℤ} (e : K ≅ L) (i : ℤ) :
     e.inv.f i ≫ e.hom.f i = 𝟙 (L.X i) := by
@@ -114,7 +115,6 @@ theorem inv_f_hom_f {K L : CochainComplex C ℤ} (e : K ≅ L) (i : ℤ) :
 /-- Transport corrected cycle-object acyclicity data along an isomorphism of
 cochain complexes. The cycle objects stay the same; the structure maps are
 conjugated by the componentwise isomorphisms. -/
-@[simps Z incl proj]
 def ofIso {K L : CochainComplex C ℤ} (h : ExactAcyclicWithCyclesData C K)
     (e : K ≅ L) : ExactAcyclicWithCyclesData C L where
   Z := h.Z

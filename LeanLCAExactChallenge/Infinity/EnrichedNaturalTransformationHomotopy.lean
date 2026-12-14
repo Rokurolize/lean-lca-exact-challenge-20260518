@@ -68,7 +68,6 @@ theorem SSetUnitGradedNatTrans.map_postcompose_eq_precompose
       α.precompose X Y := by
   have h := α.naturality X Y
   dsimp [SSetCentralUnit, Center.tensorUnit] at h
-  simp only [Iso.trans_hom, Iso.symm_hom] at h
   have h' := congrArg
     (fun k ↦ (λ_ (X ⟶[SSet] Y)).inv ≫ k) h
   simp only [Category.assoc, Iso.inv_hom_id_assoc] at h'
@@ -130,7 +129,6 @@ noncomputable def ofComponentHom
   app X := eHomEquiv SSet (app X)
   naturality X Y := by
     dsimp [SSetCentralUnit, Center.tensorUnit]
-    simp only [Iso.trans_hom, Iso.symm_hom]
     apply (cancel_epi (λ_ (X ⟶[SSet] Y)).inv).1
     simp only [Category.assoc, Iso.inv_hom_id_assoc]
     have h := naturality X Y

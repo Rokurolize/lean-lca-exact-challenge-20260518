@@ -9,6 +9,7 @@ import Mathlib.Algebra.Homology.ShortComplex.Ab
 import Mathlib.Algebra.Homology.ShortComplex.ConcreteCategory
 import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
 import Mathlib.Topology.Algebra.OpenSubgroup
+import Mathlib.Topology.Compactness.LocallyCompact
 import Mathlib.Topology.Constructions
 
 /-!
@@ -121,8 +122,8 @@ lemma strictShortExact_of_exact_of_topology {S : ShortComplex MetrizableLCA.{u}}
   open_map := hopen
   surjective := hsurj
   algebraic_exact := by
-    letI := hhom
-    letI := hpres
+    let _ := hhom
+    let _ := hpres
     intro x₂ hx₂
     exact (ShortComplex.exact_iff_of_hasForget S).mp hS x₂ hx₂
 
@@ -321,6 +322,126 @@ noncomputable def cokernelCoforkOfStrictShortExact {S : ShortComplex MetrizableL
   refine ⟨lift, ?_⟩
   ext x
   exact lift_spec x
+
+/-- A closed-inclusion / open-map short complex in `MetrizableLCA` that is a
+categorical kernel–cokernel pair in `MetrizableLCA` itself is strictly short exact. -/
+theorem strictShortExact_of_closed_inclusion_open_map_kernel_cokernel
+    {S : ShortComplex MetrizableLCA.{u}}
+    (hclosed : IsClosedEmbedding (S.f : S.X₁ → S.X₂))
+    (hopen : IsOpenMap (S.g : S.X₂ → S.X₃))
+    (hkernel : IsLimit (KernelFork.ofι S.f S.zero))
+    (hcokernel : IsColimit (CokernelCofork.ofπ S.g S.zero)) :
+    strictShortExact S := by
+  have _ : Epi S.g := epi_of_isColimit_cofork hcokernel
+  refine
+    { closed_inclusion := hclosed
+      open_map := hopen
+      surjective :=
+        surjective_of_cokernelSubgroup_eq_top_of_isOpenMap S.g
+          (cokernelSubgroup_eq_top_of_cokernelπ_eq_zero S.g (cokernelπ_eq_zero_of_epi S.g))
+          hopen
+      algebraic_exact := ?_ }
+  intro x₂ hx₂
+  have hkerClosed : IsClosed (S.g.hom.toAddMonoidHom.ker : Set S.X₂) :=
+    isClosed_singleton.preimage S.g.hom.continuous
+  let K : MetrizableLCA.{u} :=
+    { carrier := S.g.hom.toAddMonoidHom.ker
+      locallyCompactSpace := by
+        change LocallyCompactSpace {x : S.X₂ // x ∈ (S.g.hom.toAddMonoidHom.ker : Set S.X₂)}
+        exact hkerClosed.locallyCompactSpace
+      metrizableSpace := by
+        change TopologicalSpace.MetrizableSpace
+          {x : S.X₂ // x ∈ (S.g.hom.toAddMonoidHom.ker : Set S.X₂)}
+        infer_instance }
+  let ι : K ⟶ S.X₂ :=
+    { hom' :=
+        { toFun := fun x => x.1
+          map_zero' := rfl
+          map_add' := fun _ _ => rfl
+          continuous_toFun := continuous_subtype_val } }
+  have hιg : ι ≫ S.g = 0 := by
+    ext x
+    exact x.2
+  let lift : K ⟶ S.X₁ := hkernel.lift (KernelFork.ofι ι hιg)
+  have hlift : lift ≫ S.f = ι :=
+    hkernel.fac (KernelFork.ofι ι hιg) WalkingParallelPair.zero
+  refine ⟨lift ⟨x₂, hx₂⟩, ?_⟩
+  exact congrArg (fun h : K ⟶ S.X₂ => h ⟨x₂, hx₂⟩) hlift
+
+/-- Categorical kernel–cokernel characterization of strict short exact sequences
+directly in `MetrizableLCA`. -/
+theorem strictShortExact_iff_closed_inclusion_open_map_kernel_cokernel
+    {S : ShortComplex MetrizableLCA.{u}} :
+    strictShortExact S ↔
+      IsClosedEmbedding (S.f : S.X₁ → S.X₂) ∧
+      IsOpenMap (S.g : S.X₂ → S.X₃) ∧
+      Nonempty (IsLimit (KernelFork.ofι S.f S.zero)) ∧
+      Nonempty (IsColimit (CokernelCofork.ofπ S.g S.zero)) := by
+  constructor
+  · intro hS
+    exact ⟨hS.closed_inclusion, hS.open_map,
+      ⟨kernelForkOfStrictShortExact hS⟩, ⟨cokernelCoforkOfStrictShortExact hS⟩⟩
+  · rintro ⟨hclosed, hopen, ⟨hkernel⟩, ⟨hcokernel⟩⟩
+    exact strictShortExact_of_closed_inclusion_open_map_kernel_cokernel
+      hclosed hopen hkernel hcokernel
+
+/-- In a strict short exact sequence `A ─i→ B ─p→ C`, the algebraic range of `i`
+equals the algebraic kernel of `p`. -/
+lemma range_eq_ker_of_strictShortExact {S : ShortComplex MetrizableLCA.{u}}
+    (hS : strictShortExact S) :
+    S.f.hom.toAddMonoidHom.range = S.g.hom.toAddMonoidHom.ker := by
+  ext x₂
+  exact ((algebraic_kernel_of_strict hS).2 x₂).symm
+
+/-- Explicit algebraic quotient isomorphism `B ⧸ range(i) ≃+ C` for any strict
+short exact sequence `A ─i→ B ─p→ C`. -/
+noncomputable def quotientRangeAddEquivOfStrictShortExact
+    {S : ShortComplex MetrizableLCA.{u}} (hS : strictShortExact S) :
+    (S.X₂ ⧸ S.f.hom.toAddMonoidHom.range) ≃+ S.X₃ :=
+  (QuotientAddGroup.quotientAddEquivOfEq (range_eq_ker_of_strictShortExact hS)).trans
+    (QuotientAddGroup.quotientKerEquivOfSurjective S.g.hom.toAddMonoidHom hS.surjective)
+
+@[simp]
+lemma quotientRangeAddEquivOfStrictShortExact_apply_mk
+    {S : ShortComplex MetrizableLCA.{u}} (hS : strictShortExact S) (x : S.X₂) :
+    quotientRangeAddEquivOfStrictShortExact hS (x : S.X₂ ⧸ S.f.hom.toAddMonoidHom.range) =
+      S.g x :=
+  rfl
+
+/-- Explicit quotient isomorphism `B ⧸ range(i) ≅ C` in `AddCommGrpCat` for any
+strict short exact sequence `A ─i→ B ─p→ C`. -/
+noncomputable def quotientRangeAddCommGrpIsoOfStrictShortExact
+    {S : ShortComplex MetrizableLCA.{u}} (hS : strictShortExact S) :
+    AddCommGrpCat.of (S.X₂ ⧸ S.f.hom.toAddMonoidHom.range) ≅
+      forgetToAddCommGrpCat.obj S.X₃ :=
+  (quotientRangeAddEquivOfStrictShortExact hS).toAddCommGrpIso
+
+/-- Explicit topological/categorical quotient isomorphism `B ⧸ range(i) ≅ C` in
+`MetrizableLCA` for any strict short exact sequence `A ─i→ B ─p→ C`. -/
+noncomputable def quotientRangeIsoOfStrictShortExact
+    {S : ShortComplex MetrizableLCA.{u}} (hS : strictShortExact S) :
+    quotientObj S.X₂ S.f.hom.toAddMonoidHom.range
+      (by simpa [AddMonoidHom.coe_range] using hS.closed_inclusion.isClosed_range) ≅ S.X₃ := by
+  have hR : IsClosed (S.f.hom.toAddMonoidHom.range : Set S.X₂) := by
+    simpa [AddMonoidHom.coe_range] using hS.closed_inclusion.isClosed_range
+  let φ : quotientObj S.X₂ S.f.hom.toAddMonoidHom.range hR ⟶ S.X₃ :=
+    quotientLift S.X₂ S.f.hom.toAddMonoidHom.range hR S.g
+      (le_of_eq (range_eq_ker_of_strictShortExact hS))
+  have hbij : Function.Bijective (φ : quotientObj S.X₂ S.f.hom.toAddMonoidHom.range hR → S.X₃) := by
+    have hfun : (φ : quotientObj S.X₂ S.f.hom.toAddMonoidHom.range hR → S.X₃) =
+        (quotientRangeAddEquivOfStrictShortExact hS :
+          (S.X₂ ⧸ S.f.hom.toAddMonoidHom.range) → S.X₃) := by
+      funext q
+      rcases QuotientAddGroup.mk'_surjective S.f.hom.toAddMonoidHom.range q with ⟨x, rfl⟩
+      rfl
+    rw [hfun]
+    exact (quotientRangeAddEquivOfStrictShortExact hS).bijective
+  have hopen : IsOpenMap (φ : quotientObj S.X₂ S.f.hom.toAddMonoidHom.range hR → S.X₃) := by
+    apply isOpenMap_of_comp_surjective
+      (quotientMap S.X₂ S.f.hom.toAddMonoidHom.range hR) φ
+      (quotientMap_surjective S.X₂ S.f.hom.toAddMonoidHom.range hR)
+    simpa [φ] using hS.open_map
+  exact isoOfBijectiveOpenMap φ hbij hopen
 
 /-- Coordinatewise product of two short complexes. -/
 def strictShortExactBiprodComplex (S T : ShortComplex MetrizableLCA.{u}) :

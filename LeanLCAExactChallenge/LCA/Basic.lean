@@ -18,6 +18,20 @@ The category of metrizable locally compact abelian groups used by the challenge.
 
 Objects are bundled topological additive commutative groups that are locally
 compact and metrizable.  Morphisms are continuous additive homomorphisms.
+
+## Universe and smallness convention
+
+- `MetrizableLCA.{u} : Type (u + 1)` is universe-polymorphic in `u`: each object
+  bundles a carrier `carrier : Type u` together with `AddCommGroup`,
+  `TopologicalSpace`, `IsTopologicalAddGroup`, `LocallyCompactSpace`, and
+  `TopologicalSpace.MetrizableSpace` instances.
+- Morphisms `Hom A B : Type u` wrap `A →ₜ+ B`, so `MetrizableLCA.{u}` carries a
+  `Category.{u, u + 1}` instance (i.e., it is locally `u`-small and large).
+- Downstream constructions (`Ext`, `D^b(MetrizableLCA)`) instantiate `u = 0`,
+  working in the locally small category `MetrizableLCA.{0} : Type 1` whose
+  Hom-sets live in `Type 0`.  `MetrizableLCA.{0}` is essentially large (not
+  essentially small) because every discrete abelian group in `Type 0` is
+  metrizable and locally compact.
 -/
 
 set_option autoImplicit false
@@ -373,6 +387,9 @@ instance : HasBinaryBiproducts MetrizableLCA.{u} where
 
 instance instHasFiniteProducts : HasFiniteProducts MetrizableLCA.{u} :=
   hasFiniteProducts_of_has_binary_and_terminal
+
+instance instHasFiniteBiproducts : HasFiniteBiproducts MetrizableLCA.{u} :=
+  HasFiniteBiproducts.of_hasFiniteProducts
 
 /-- The explicit product model is canonically isomorphic to mathlib's chosen binary biproduct. -/
 noncomputable def biprodObjIsoBiprod (A B : MetrizableLCA.{u}) :

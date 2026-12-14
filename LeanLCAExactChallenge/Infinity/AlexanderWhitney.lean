@@ -24,6 +24,7 @@ complete the oplax package.
 -/
 
 set_option autoImplicit false
+set_option backward.isDefEq.respectTransparency false
 
 noncomputable section
 
@@ -564,7 +565,7 @@ theorem first_summand_eq_pair (p q : ℕ) :
   simp only [← Category.assoc]
   rw [cancel_mono]
   apply eq_of_heq
-  apply (comp_eqToHom_heq _ _).trans
+  apply HEq.trans _ (comp_eqToHom_heq _ _).symm
   apply tensor_map_subinterval_heq
   omega
 
@@ -603,7 +604,7 @@ theorem second_summand_eq_pair (p q : ℕ) :
   simp only [← Category.assoc]
   rw [cancel_mono]
   apply eq_of_heq
-  apply (comp_eqToHom_heq _ _).trans
+  apply HEq.trans _ (comp_eqToHom_heq _ _).symm
   apply tensor_map_subinterval_heq
   omega
 
@@ -614,7 +615,7 @@ theorem alternatingAlexanderWhitneyDegree_zero :
         ((alternatingFaceMapComplex (ModuleCat ℤ)).obj X)
         ((alternatingFaceMapComplex (ModuleCat ℤ)).obj Y)
         0 0 0 rfl := by
-  simp [alternatingAlexanderWhitneyDegree, alternatingAlexanderWhitneySummand]
+  simp [alternatingAlexanderWhitneyDegree, alternatingAlexanderWhitneySummand, Finset.sum_singleton]
 
 /-- Projecting the degreewise Alexander--Whitney sum to a cut recovers exactly its summand. -/
 theorem alternatingAlexanderWhitneyDegree_comp_projection
@@ -1233,7 +1234,7 @@ theorem alternatingAlexanderWhitneySummand_pair
   simp only [← Category.assoc]
   rw [cancel_mono]
   apply eq_of_heq
-  apply (comp_eqToHom_heq _ _).trans
+  apply HEq.trans _ (comp_eqToHom_heq _ _).symm
   apply tensor_map_subinterval_heq
   omega
 
@@ -1686,7 +1687,7 @@ def normalizedAlexanderWhitneyUnit :
     (𝟙 (𝟙_ (ModuleCat ℤ))) _).mp hf
   rw [Category.comp_id] at hz
   exact (congrArg (fun t => (t ≫ inv (⊤ : Subobject (𝟙_ (ModuleCat ℤ))).arrow) ≫
-    (⊤ : Subobject (𝟙_ (ModuleCat ℤ))).arrow) hz).trans (by simp only [zero_comp]; rfl)
+    (⊤ : Subobject (𝟙_ (ModuleCat ℤ))).arrow) hz).trans (by simp only [zero_comp])
 
 @[simp]
 theorem normalizedAlexanderWhitneyUnit_f_zero :
@@ -1716,7 +1717,6 @@ theorem normalizedAlexanderWhitneyUnitViaEpsilon_eq :
       normalizedAlexanderWhitneyUnit := by
   apply HomologicalComplex.to_single_hom_ext
   simp [normalizedAlexanderWhitneyUnitViaEpsilon]
-  rfl
 
 /-- Retracting alternating chains and then applying the normalized unit map is the standard
 alternating-chain augmentation. -/
@@ -1727,11 +1727,10 @@ theorem pInfty_comp_normalizedAlexanderWhitneyUnit :
       AlternatingFaceMapComplex.ε.app
         (SimplicialObject.Augmented.const.obj (𝟙_ (ModuleCat ℤ))) := by
   apply HomologicalComplex.to_single_hom_ext
+  rw [HomologicalComplex.comp_f, DoldKan.PInftyToNormalizedMooreComplex_f,
+    normalizedAlexanderWhitneyUnit_f_zero]
   simp only [AlternatingFaceMapComplex.obj_X, Monoidal.tensorUnit_obj,
-    ChainComplex.single₀_obj_zero, HomologicalComplex.comp_f,
-    DoldKan.PInftyToNormalizedMooreComplex_f,
-    NormalizedMooreComplex.objX_zero, DoldKan.PInfty_f_0,
-    normalizedAlexanderWhitneyUnit_f_zero,
+    ChainComplex.single₀_obj_zero, NormalizedMooreComplex.objX_zero, DoldKan.PInfty_f_0,
     AlternatingFaceMapComplex.ε_app_f_zero, Functor.id_obj,
     SimplicialObject.Augmented.const_obj_hom, NatTrans.id_app]
   exact Subobject.factorThru_arrow _ _ _

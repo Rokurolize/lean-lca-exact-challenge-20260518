@@ -28,12 +28,17 @@ namespace MetrizableLCA
 
 /-- The Quillen exact-category structure on strict metrizable LCA sequences. -/
 @[reducible]
-def quillenExactCategory : QuillenExactCategory MetrizableLCA.{u} where
+noncomputable def quillenExactCategory : QuillenExactCategory MetrizableLCA.{u} where
   Conflation := strictShortExact
   conflation_iso e hS := strictShortExact_iso e hS
   split_conflation _ hS := split_strictShortExact hS
+  isKernel_of_conflation {S} hS := ⟨kernelForkOfStrictShortExact hS⟩
+  isCokernel_of_conflation {S} hS := ⟨cokernelCoforkOfStrictShortExact hS⟩
+  hasPushout_of_inflation {S} hS {Y} a :=
+    hasPushout_of_pushoutSubgroup_closed a (pushoutSubgroup_closed hS a)
   pushout_inflation {S} hS {Y} a :=
     strictShortExact_categorical_pushout (S := S) hS (Y := Y) a
+  hasPullback_of_deflation {S} _ {Y} a := inferInstance
   pullback_deflation {S} hS {Y} a :=
     strictShortExact_categorical_pullback (S := S) hS (Y := Y) a
   comp_inflation {X} {Y} {Z} {i} {j} hi hj := by
@@ -97,7 +102,7 @@ def quillenExactCategory : QuillenExactCategory MetrizableLCA.{u} where
       simpa [equalizerSubgroup] using hx
 
 @[reducible]
-instance instQuillenExactCategory : QuillenExactCategory MetrizableLCA.{u} :=
+noncomputable instance instQuillenExactCategory : QuillenExactCategory MetrizableLCA.{u} :=
   quillenExactCategory
 
 /-- In the canonical exact-category instance, conflations are exactly strict
@@ -317,6 +322,76 @@ noncomputable def cokernelCoforkOfQuillenConflation {S : ShortComplex Metrizable
     (hS : QuillenExactCategory.Conflation S) :
     IsColimit (CokernelCofork.ofπ S.g S.zero) :=
   cokernelCoforkOfStrictShortExact (strictShortExact_of_quillenConflation hS)
+
+/-- Build a canonical Quillen conflation from the closed-inclusion/open-map plus
+categorical kernel–cokernel data directly in `MetrizableLCA`. -/
+theorem quillenConflation_of_closed_inclusion_open_map_kernel_cokernel
+    {S : ShortComplex MetrizableLCA.{u}}
+    (hclosed : IsClosedEmbedding (S.f : S.X₁ → S.X₂))
+    (hopen : IsOpenMap (S.g : S.X₂ → S.X₃))
+    (hkernel : IsLimit (KernelFork.ofι S.f S.zero))
+    (hcokernel : IsColimit (CokernelCofork.ofπ S.g S.zero)) :
+    QuillenExactCategory.Conflation S :=
+  quillenConflation_of_strictShortExact
+    (strictShortExact_of_closed_inclusion_open_map_kernel_cokernel
+      hclosed hopen hkernel hcokernel)
+
+/-- Canonical Quillen conflations are characterized directly in `MetrizableLCA`
+as closed-inclusion / open-map kernel–cokernel pairs. -/
+theorem quillenConflation_iff_closed_inclusion_open_map_kernel_cokernel
+    {S : ShortComplex MetrizableLCA.{u}} :
+    QuillenExactCategory.Conflation S ↔
+      IsClosedEmbedding (S.f : S.X₁ → S.X₂) ∧
+      IsOpenMap (S.g : S.X₂ → S.X₃) ∧
+      Nonempty (IsLimit (KernelFork.ofι S.f S.zero)) ∧
+      Nonempty (IsColimit (CokernelCofork.ofπ S.g S.zero)) :=
+  strictShortExact_iff_closed_inclusion_open_map_kernel_cokernel
+
+/-- Canonical Quillen conflations are characterized directly in `MetrizableLCA`
+as closed-inclusion / open-surjection kernel–cokernel pairs. -/
+theorem quillenConflation_iff_closed_inclusion_open_surjection_kernel_cokernel
+    {S : ShortComplex MetrizableLCA.{u}} :
+    QuillenExactCategory.Conflation S ↔
+      IsClosedEmbedding (S.f : S.X₁ → S.X₂) ∧
+      IsOpenMap (S.g : S.X₂ → S.X₃) ∧
+      Function.Surjective (S.g : S.X₂ → S.X₃) ∧
+      Nonempty (IsLimit (KernelFork.ofι S.f S.zero)) ∧
+      Nonempty (IsColimit (CokernelCofork.ofπ S.g S.zero)) := by
+  constructor
+  · intro hS
+    exact ⟨closed_inclusion_of_quillenConflation hS,
+      (open_surjection_of_quillenConflation hS).1,
+      (open_surjection_of_quillenConflation hS).2,
+      ⟨kernelForkOfQuillenConflation hS⟩,
+      ⟨cokernelCoforkOfQuillenConflation hS⟩⟩
+  · rintro ⟨hclosed, hopen, _hsurj, ⟨hkernel⟩, ⟨hcokernel⟩⟩
+    exact quillenConflation_of_closed_inclusion_open_map_kernel_cokernel
+      hclosed hopen hkernel hcokernel
+
+/-- Explicit algebraic quotient isomorphism `B ⧸ range(i) ≃+ C` for any
+canonical Quillen conflation `A ─i→ B ─p→ C`. -/
+noncomputable def quotientRangeAddEquivOfQuillenConflation
+    {S : ShortComplex MetrizableLCA.{u}} (hS : QuillenExactCategory.Conflation S) :
+    (S.X₂ ⧸ S.f.hom.toAddMonoidHom.range) ≃+ S.X₃ :=
+  quotientRangeAddEquivOfStrictShortExact (strictShortExact_of_quillenConflation hS)
+
+/-- Explicit quotient isomorphism `B ⧸ range(i) ≅ C` in `AddCommGrpCat` for any
+canonical Quillen conflation `A ─i→ B ─p→ C`. -/
+noncomputable def quotientRangeAddCommGrpIsoOfQuillenConflation
+    {S : ShortComplex MetrizableLCA.{u}} (hS : QuillenExactCategory.Conflation S) :
+    AddCommGrpCat.of (S.X₂ ⧸ S.f.hom.toAddMonoidHom.range) ≅
+      forgetToAddCommGrpCat.obj S.X₃ :=
+  quotientRangeAddCommGrpIsoOfStrictShortExact (strictShortExact_of_quillenConflation hS)
+
+/-- Explicit topological/categorical quotient isomorphism `B ⧸ range(i) ≅ C` in
+`MetrizableLCA` for any canonical Quillen conflation `A ─i→ B ─p→ C`. -/
+noncomputable def quotientRangeIsoOfQuillenConflation
+    {S : ShortComplex MetrizableLCA.{u}} (hS : QuillenExactCategory.Conflation S) :
+    quotientObj S.X₂ S.f.hom.toAddMonoidHom.range
+      (by
+        simpa [AddMonoidHom.coe_range] using
+          (closed_inclusion_of_quillenConflation hS).isClosed_range) ≅ S.X₃ :=
+  quotientRangeIsoOfStrictShortExact (strictShortExact_of_quillenConflation hS)
 
 /-- In the canonical exact-category instance, inflations are precisely maps that
 occur as the left map of a strict short exact sequence. -/

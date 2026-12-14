@@ -116,7 +116,7 @@ theorem compressedAlexanderWhitney_degeneraciesVanish (m : ℕ) :
           (DoldKan.PInfty : alternatingChains X ⟶ alternatingChains X)
           (DoldKan.PInfty : alternatingChains Y ⟶ alternatingChains Y)).f m) := by
   cases m with
-  | zero => simp
+  | zero => trivial
   | succ n =>
       rw [DoldKan.degeneraciesVanish_succ_iff]
       intro i
@@ -244,7 +244,6 @@ theorem pInfty_comp_compressedAlexanderWhitneyToNormalized :
         rw [show PY ≫ pY = pY by
           dsimp only [PY, pY]
           exact DoldKan.PInfty_comp_PInftyToNormalizedMooreComplex Y]
-        rfl
   calc
     (DoldKan.PInfty : alternatingChains (X ⊗ Y) ⟶
           alternatingChains (X ⊗ Y)) ≫

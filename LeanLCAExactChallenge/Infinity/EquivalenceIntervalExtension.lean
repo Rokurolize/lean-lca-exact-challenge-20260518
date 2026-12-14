@@ -153,13 +153,15 @@ theorem nonempty_extension_iff_exists_restriction
   · rintro ⟨h⟩
     refine ⟨h.map, ?_⟩
     have hr := congrArg SSet.yonedaEquiv h.restrict
-    simpa [equivalenceIntervalInclusion, equivalenceIntervalRestriction,
-      SSet.yonedaEquiv_comp] using hr
+    simp only [equivalenceIntervalInclusion, SSet.yonedaEquiv_comp,
+      Equiv.apply_symm_apply] at hr
+    exact hr
   · rintro ⟨F, hF⟩
     refine ⟨⟨F, ?_⟩⟩
     apply SSet.yonedaEquiv.injective
-    simpa [equivalenceIntervalInclusion, equivalenceIntervalRestriction,
-      SSet.yonedaEquiv_comp] using hF
+    simp only [equivalenceIntervalInclusion, SSet.yonedaEquiv_comp,
+      Equiv.apply_symm_apply]
+    exact hF
 
 /-- The still-unproved vertex-level assertion that every equivalence edge has an extension. -/
 def EveryEquivalenceEdgeExtends (Q : SSet.{u}) : Prop :=

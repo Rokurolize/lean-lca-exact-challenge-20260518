@@ -43,7 +43,8 @@ open CategoryTheory.Limits
 open HomotopicalAlgebra
 open scoped ZeroObject
 
-variable (C : Type u) [Category.{v} C] [Preadditive C] [QuillenExactCategory C]
+variable (C : Type u) [Category.{v} C] [Preadditive C] [HasFiniteBiproducts C]
+  [QuillenExactCategory C]
 
 /-- Bounded cochain complexes over an exact category. -/
 def boundedCochainComplex : ObjectProperty (CochainComplex C ℤ) :=
@@ -130,7 +131,7 @@ instance boundedCochainComplex_isStableUnderShift :
     exact ⟨a - n, b - n, K.isStrictlyGE_shift a n (a - n) (by omega),
       K.isStrictlyLE_shift b n (b - n) (by omega)⟩
 
-omit [QuillenExactCategory C] in
+omit [HasFiniteBiproducts C] [QuillenExactCategory C] in
 /-- Mapping cones of morphisms between bounded cochain complexes are bounded. -/
 theorem boundedCochainComplex_mappingCone [HasBinaryBiproducts C]
     {K L : CochainComplex C ℤ} (f : K ⟶ L)
@@ -156,7 +157,7 @@ theorem boundedCochainComplex_mappingCone [HasBinaryBiproducts C]
     · exact K.isZero_of_isStrictlyLE bK (i + 1) (by omega)
     · exact L.isZero_of_isStrictlyLE bL i (by omega)
 
-omit [QuillenExactCategory C] in
+omit [HasFiniteBiproducts C] [QuillenExactCategory C] in
 /-- If a mapping cone is bounded, then its target complex is bounded. -/
 theorem boundedCochainComplex_of_mappingCone_right [HasBinaryBiproducts C]
     {K L : CochainComplex C ℤ} (f : K ⟶ L)
@@ -175,7 +176,7 @@ theorem boundedCochainComplex_of_mappingCone_right [HasBinaryBiproducts C]
     exact ((CochainComplex.mappingCone.isZero_X_iff f i).1
       ((CochainComplex.mappingCone f).isZero_of_isStrictlyLE b i hi)).2
 
-omit [QuillenExactCategory C] in
+omit [HasFiniteBiproducts C] [QuillenExactCategory C] in
 /-- If a mapping cone is bounded, then its source complex is bounded. -/
 theorem boundedCochainComplex_of_mappingCone_left [HasBinaryBiproducts C]
     {K L : CochainComplex C ℤ} (f : K ⟶ L)
@@ -198,7 +199,7 @@ theorem boundedCochainComplex_of_mappingCone_left [HasBinaryBiproducts C]
     have hK := ((CochainComplex.mappingCone.isZero_X_iff f (i - 1)).1 hConeZero).1
     simpa using hK
 
-omit [QuillenExactCategory C] in
+omit [HasFiniteBiproducts C] [QuillenExactCategory C] in
 /-- The standard cylinder of a bounded cochain complex is bounded. -/
 theorem boundedCochainComplex_cylinder [HasBinaryBiproducts C]
     {K : CochainComplex C ℤ} (hK : boundedCochainComplex C K) :
@@ -446,7 +447,7 @@ theorem exactAcyclic_mappingCone_congr_iff [HasBinaryBiproducts C]
   · exact exactAcyclic_of_iso C (mappingConeIsoOfCommIso C eK eL comm)
   · exact exactAcyclic_of_iso C (mappingConeIsoOfCommIso C eK eL comm).symm
 
-omit [QuillenExactCategory C] in
+omit [HasFiniteBiproducts C] [QuillenExactCategory C] in
 /-- Boundedness of mapping cones is invariant under isomorphic commutative squares. -/
 theorem boundedCochainComplex_mappingCone_congr_iff [HasBinaryBiproducts C]
     {K₁ L₁ K₂ L₂ : CochainComplex C ℤ} {φ₁ : K₁ ⟶ L₁} {φ₂ : K₂ ⟶ L₂}
@@ -1156,21 +1157,21 @@ abbrev BoundedComplexCategory.homotopyQuotient [HasBinaryBiproducts C] :
     BoundedComplexCategory C ⥤ HomotopyCategory C (ComplexShape.up ℤ) :=
   BoundedComplexCategory.ι C ⋙ HomotopyCategory.quotient C (ComplexShape.up ℤ)
 
-omit [QuillenExactCategory C] in
+omit [HasFiniteBiproducts C] [QuillenExactCategory C] in
 /-- Bounded objects in the homotopy category, understood up to homotopy-category
 isomorphism from a strictly bounded cochain complex. -/
 def boundedHomotopyObject : ObjectProperty (HomotopyCategory C (ComplexShape.up ℤ)) :=
   fun K => ∃ K₀ : CochainComplex C ℤ, boundedCochainComplex C K₀ ∧
     Nonempty ((HomotopyCategory.quotient C (ComplexShape.up ℤ)).obj K₀ ≅ K)
 
-omit [QuillenExactCategory C] in
+omit [HasFiniteBiproducts C] [QuillenExactCategory C] in
 /-- A strictly bounded cochain complex defines a bounded homotopy object. -/
 theorem boundedHomotopyObject_quotient_obj {K : CochainComplex C ℤ}
     (hK : boundedCochainComplex C K) :
     boundedHomotopyObject C ((HomotopyCategory.quotient C (ComplexShape.up ℤ)).obj K) :=
   ⟨K, hK, ⟨Iso.refl _⟩⟩
 
-omit [QuillenExactCategory C] in
+omit [HasFiniteBiproducts C] [QuillenExactCategory C] in
 /-- Bounded homotopy objects are closed under isomorphism by definition. -/
 instance boundedHomotopyObject_isClosedUnderIsomorphisms :
     (boundedHomotopyObject C).IsClosedUnderIsomorphisms where
@@ -1178,7 +1179,7 @@ instance boundedHomotopyObject_isClosedUnderIsomorphisms :
     rintro K L e ⟨K₀, hK₀, ⟨e₀⟩⟩
     exact ⟨K₀, hK₀, ⟨e₀ ≪≫ e⟩⟩
 
-omit [QuillenExactCategory C] in
+omit [HasFiniteBiproducts C] [QuillenExactCategory C] in
 /-- Bounded homotopy objects contain a zero object. -/
 instance boundedHomotopyObject_containsZero [HasZeroObject C] :
     (boundedHomotopyObject C).ContainsZero where
@@ -1190,7 +1191,7 @@ instance boundedHomotopyObject_containsZero [HasZeroObject C] :
     · exact boundedHomotopyObject_quotient_obj C (by
         exact ⟨0, 0, inferInstance, inferInstance⟩)
 
-omit [QuillenExactCategory C] in
+omit [HasFiniteBiproducts C] [QuillenExactCategory C] in
 /-- Bounded homotopy objects are stable under the homotopy-category shift. -/
 noncomputable instance boundedHomotopyObject_isStableUnderShift :
     (boundedHomotopyObject C).IsStableUnderShift ℤ where
@@ -1202,18 +1203,18 @@ noncomputable instance boundedHomotopyObject_isStableUnderShift :
     · exact ⟨((HomotopyCategory.quotient C (ComplexShape.up ℤ)).commShiftIso n).app K₀ ≪≫
         (shiftFunctor (HomotopyCategory C (ComplexShape.up ℤ)) n).mapIso e⟩
 
-omit [QuillenExactCategory C] in
+omit [HasFiniteBiproducts C] [QuillenExactCategory C] in
 /-- The full homotopy-category subcategory of bounded objects. -/
 abbrev BoundedHomotopyCategory : Type (max u v) :=
   (boundedHomotopyObject C).FullSubcategory
 
-omit [QuillenExactCategory C] in
+omit [HasFiniteBiproducts C] [QuillenExactCategory C] in
 /-- The inclusion of bounded homotopy objects into the full homotopy category. -/
 abbrev BoundedHomotopyCategory.ι :
     BoundedHomotopyCategory C ⥤ HomotopyCategory C (ComplexShape.up ℤ) :=
   (boundedHomotopyObject C).ι
 
-omit [QuillenExactCategory C] in
+omit [HasFiniteBiproducts C] [QuillenExactCategory C] in
 /-- The bounded-complex homotopy quotient, lifted through the full subcategory of bounded
 homotopy objects. -/
 abbrev BoundedComplexCategory.homotopyQuotientBounded [HasBinaryBiproducts C] :
@@ -1221,26 +1222,26 @@ abbrev BoundedComplexCategory.homotopyQuotientBounded [HasBinaryBiproducts C] :
   (boundedHomotopyObject C).lift (BoundedComplexCategory.homotopyQuotient C)
     (fun K => boundedHomotopyObject_quotient_obj C K.2)
 
-omit [QuillenExactCategory C] in
+omit [HasFiniteBiproducts C] [QuillenExactCategory C] in
 /-- The pre-cylinder object of a bounded cochain complex, internal to bounded complexes. -/
 noncomputable abbrev BoundedComplexCategory.precylinder [HasBinaryBiproducts C]
     (K : BoundedComplexCategory C) : Precylinder K :=
   K.obj.precylinder.toFullSubcategory (boundedCochainComplex_cylinder C K.property)
 
-omit [QuillenExactCategory C] in
+omit [HasFiniteBiproducts C] [QuillenExactCategory C] in
 instance BoundedComplexCategory.homotopyQuotientBounded_essSurj [HasBinaryBiproducts C] :
     (BoundedComplexCategory.homotopyQuotientBounded C).EssSurj where
   mem_essImage K := by
     rcases K.property with ⟨L, hL, ⟨e⟩⟩
     exact ⟨⟨L, hL⟩, ⟨ObjectProperty.isoMk (P := boundedHomotopyObject C) e⟩⟩
 
-omit [QuillenExactCategory C] in
+omit [HasFiniteBiproducts C] [QuillenExactCategory C] in
 instance BoundedComplexCategory.homotopyQuotientBounded_full [HasBinaryBiproducts C] :
     (BoundedComplexCategory.homotopyQuotientBounded C).Full := by
   dsimp [BoundedComplexCategory.homotopyQuotientBounded]
   infer_instance
 
-omit [QuillenExactCategory C] in
+omit [HasFiniteBiproducts C] [QuillenExactCategory C] in
 /-- The bounded homotopy quotient localizes bounded complexes at bounded homotopy
 equivalences. -/
 instance BoundedComplexCategory.homotopyQuotientBounded_isLocalization
@@ -1264,7 +1265,7 @@ instance BoundedComplexCategory.homotopyQuotientBounded_isLocalization
         ⟨HomologicalComplex.cylinder.homotopyEquiv _
           (fun n => ⟨n - 1, by simp [ComplexShape.up_Rel]⟩), rfl⟩⟩)
 
-omit [QuillenExactCategory C] in
+omit [HasFiniteBiproducts C] [QuillenExactCategory C] in
 /-- The lifted bounded homotopy quotient composes with the bounded-homotopy inclusion to
 the ambient homotopy quotient. -/
 def BoundedComplexCategory.homotopyQuotientBounded_comp_ι_iso [HasBinaryBiproducts C] :
@@ -1273,7 +1274,7 @@ def BoundedComplexCategory.homotopyQuotientBounded_comp_ι_iso [HasBinaryBiprodu
   (boundedHomotopyObject C).liftCompιIso (BoundedComplexCategory.homotopyQuotient C)
     (fun K => boundedHomotopyObject_quotient_obj C K.2)
 
-omit [QuillenExactCategory C] in
+omit [HasFiniteBiproducts C] [QuillenExactCategory C] in
 /-- The homotopy object represented by the mapping cone of a map between bounded complexes is
 bounded. -/
 theorem boundedHomotopyObject_mappingCone [HasBinaryBiproducts C]
@@ -1283,7 +1284,7 @@ theorem boundedHomotopyObject_mappingCone [HasBinaryBiproducts C]
       ((HomotopyCategory.quotient C (ComplexShape.up ℤ)).obj (CochainComplex.mappingCone f)) :=
   boundedHomotopyObject_quotient_obj C (boundedCochainComplex_mappingCone C f hK hL)
 
-omit [QuillenExactCategory C] in
+omit [HasFiniteBiproducts C] [QuillenExactCategory C] in
 /-- Bounded homotopy-object membership of mapping cones is invariant under strict
 isomorphic commutative squares. -/
 theorem boundedHomotopyObject_mappingCone_congr_iff [HasBinaryBiproducts C]
@@ -1302,7 +1303,7 @@ theorem boundedHomotopyObject_mappingCone_congr_iff [HasBinaryBiproducts C]
   · exact (boundedHomotopyObject C).prop_of_iso eCone
   · exact (boundedHomotopyObject C).prop_of_iso eCone.symm
 
-omit [QuillenExactCategory C] in
+omit [HasFiniteBiproducts C] [QuillenExactCategory C] in
 /-- A bounded mapping cone represents a bounded target object in the homotopy category. -/
 theorem boundedHomotopyObject_of_mappingCone_right [HasBinaryBiproducts C]
     {K L : CochainComplex C ℤ} (f : K ⟶ L)
@@ -1310,7 +1311,7 @@ theorem boundedHomotopyObject_of_mappingCone_right [HasBinaryBiproducts C]
     boundedHomotopyObject C ((HomotopyCategory.quotient C (ComplexShape.up ℤ)).obj L) :=
   boundedHomotopyObject_quotient_obj C (boundedCochainComplex_of_mappingCone_right C f hCone)
 
-omit [QuillenExactCategory C] in
+omit [HasFiniteBiproducts C] [QuillenExactCategory C] in
 /-- A bounded mapping cone represents a bounded source object in the homotopy category. -/
 theorem boundedHomotopyObject_of_mappingCone_left [HasBinaryBiproducts C]
     {K L : CochainComplex C ℤ} (f : K ⟶ L)
@@ -1318,7 +1319,7 @@ theorem boundedHomotopyObject_of_mappingCone_left [HasBinaryBiproducts C]
     boundedHomotopyObject C ((HomotopyCategory.quotient C (ComplexShape.up ℤ)).obj K) :=
   boundedHomotopyObject_quotient_obj C (boundedCochainComplex_of_mappingCone_left C f hCone)
 
-omit [QuillenExactCategory C] in
+omit [HasFiniteBiproducts C] [QuillenExactCategory C] in
 /-- In a standard mapping-cone triangle with strict bounded source and target, the cone
 object is bounded. This is a strict-representative triangle lemma, not the full
 isomorphism-closure statement required for `IsTriangulatedClosed₂`. -/
@@ -1328,7 +1329,7 @@ theorem boundedHomotopyObject_triangleh_ext3 [HasBinaryBiproducts C]
     boundedHomotopyObject C (CochainComplex.mappingCone.triangleh f).obj₃ :=
   boundedHomotopyObject_mappingCone C f hK hL
 
-omit [QuillenExactCategory C] in
+omit [HasFiniteBiproducts C] [QuillenExactCategory C] in
 /-- In a standard mapping-cone triangle with strict bounded source and cone, the target
 object is bounded. This records the strict-representative part of the middle-object
 two-out-of-three condition. -/
@@ -1339,7 +1340,7 @@ theorem boundedHomotopyObject_triangleh_ext2 [HasBinaryBiproducts C]
     boundedHomotopyObject C (CochainComplex.mappingCone.triangleh f).obj₂ :=
   boundedHomotopyObject_of_mappingCone_right C f hCone
 
-omit [QuillenExactCategory C] in
+omit [HasFiniteBiproducts C] [QuillenExactCategory C] in
 /-- In a standard mapping-cone triangle with strict bounded target and cone, the source
 object is bounded. This records the strict-representative part of the first-object
 two-out-of-three condition. -/
@@ -1350,7 +1351,7 @@ theorem boundedHomotopyObject_triangleh_ext1 [HasBinaryBiproducts C]
     boundedHomotopyObject C (CochainComplex.mappingCone.triangleh f).obj₁ :=
   boundedHomotopyObject_of_mappingCone_left C f hCone
 
-omit [QuillenExactCategory C] in
+omit [HasFiniteBiproducts C] [QuillenExactCategory C] in
 /-- The cone-object boundedness conclusion for a strict mapping-cone triangle transfers
 across an explicit isomorphism of triangles. This is still a strict-representative result:
 the boundedness assumptions are on the chosen complexes, not merely on homotopy objects. -/
@@ -1363,7 +1364,7 @@ theorem boundedHomotopyObject_triangleh_iso_ext3 [HasBinaryBiproducts C]
   (boundedHomotopyObject C).prop_of_iso (Pretriangulated.Triangle.π₃.mapIso e).symm
     (boundedHomotopyObject_triangleh_ext3 C f hK hL)
 
-omit [QuillenExactCategory C] in
+omit [HasFiniteBiproducts C] [QuillenExactCategory C] in
 /-- The target-object boundedness conclusion for a strict mapping-cone triangle transfers
 across an explicit isomorphism of triangles. -/
 theorem boundedHomotopyObject_triangleh_iso_ext2 [HasBinaryBiproducts C]
@@ -1376,7 +1377,7 @@ theorem boundedHomotopyObject_triangleh_iso_ext2 [HasBinaryBiproducts C]
   (boundedHomotopyObject C).prop_of_iso (Pretriangulated.Triangle.π₂.mapIso e).symm
     (boundedHomotopyObject_triangleh_ext2 C f hK hCone)
 
-omit [QuillenExactCategory C] in
+omit [HasFiniteBiproducts C] [QuillenExactCategory C] in
 /-- The source-object boundedness conclusion for a strict mapping-cone triangle transfers
 across an explicit isomorphism of triangles. -/
 theorem boundedHomotopyObject_triangleh_iso_ext1 [HasBinaryBiproducts C]
@@ -1389,7 +1390,7 @@ theorem boundedHomotopyObject_triangleh_iso_ext1 [HasBinaryBiproducts C]
   (boundedHomotopyObject C).prop_of_iso (Pretriangulated.Triangle.π₁.mapIso e).symm
     (boundedHomotopyObject_triangleh_ext1 C f hL hCone)
 
-omit [QuillenExactCategory C] in
+omit [HasFiniteBiproducts C] [QuillenExactCategory C] in
 /-- In a distinguished triangle, if the first two endpoints have been identified with a
 strict mapping-cone triangle by compatible isomorphisms, strict boundedness of those
 endpoints transfers the boundedness conclusion to the third object.
@@ -1413,7 +1414,7 @@ theorem boundedHomotopyObject_distinguished_ext3_of_triangleh_iso12
   exact (boundedHomotopyObject C).prop_of_iso (Pretriangulated.Triangle.π₃.mapIso e)
     (boundedHomotopyObject_triangleh_ext3 C f hK hL)
 
-omit [QuillenExactCategory C] in
+omit [HasFiniteBiproducts C] [QuillenExactCategory C] in
 /-- Bounded homotopy objects are closed under the third object of distinguished triangles.
 
 The proof lifts the transported first morphism of the distinguished triangle through the
@@ -1445,7 +1446,7 @@ theorem boundedHomotopyObject_isTriangulatedClosed3
   exact boundedHomotopyObject_distinguished_ext3_of_triangleh_iso12
     C hT f.hom e₁ e₂ comm hK₁ hK₂
 
-omit [QuillenExactCategory C] in
+omit [HasFiniteBiproducts C] [QuillenExactCategory C] in
 /-- Bounded homotopy objects are closed under the middle object of distinguished triangles. -/
 theorem boundedHomotopyObject_isTriangulatedClosed2_direct
     [HasZeroObject C] [HasBinaryBiproducts C] :
@@ -1454,7 +1455,7 @@ theorem boundedHomotopyObject_isTriangulatedClosed2_direct
     boundedHomotopyObject_isTriangulatedClosed3 C
   exact ObjectProperty.IsTriangulatedClosed₂.of_isTriangulatedClosed₃
 
-omit [QuillenExactCategory C] in
+omit [HasFiniteBiproducts C] [QuillenExactCategory C] in
 /-- In a distinguished triangle, compatible isomorphisms on the first and third objects
 identify it with a strict mapping-cone triangle enough to transfer the middle-object
 boundedness conclusion.
@@ -1481,7 +1482,7 @@ theorem boundedHomotopyObject_distinguished_ext2_of_triangleh_iso13
   exact (boundedHomotopyObject C).prop_of_iso (Pretriangulated.Triangle.π₂.mapIso e)
     (boundedHomotopyObject_triangleh_ext2 C f hK hCone)
 
-omit [QuillenExactCategory C] in
+omit [HasFiniteBiproducts C] [QuillenExactCategory C] in
 /-- In a distinguished triangle, compatible isomorphisms on the second and third objects
 identify it with a strict mapping-cone triangle enough to transfer the first-object
 boundedness conclusion.
@@ -1513,7 +1514,7 @@ theorem boundedHomotopyObject_distinguished_ext1_of_triangleh_iso23
   exact (boundedHomotopyObject C).prop_of_iso (Pretriangulated.Triangle.π₁.mapIso e)
     (boundedHomotopyObject_triangleh_ext1 C f hL hCone)
 
-omit [QuillenExactCategory C] in
+omit [HasFiniteBiproducts C] [QuillenExactCategory C] in
 /-- The strict-realization input needed to make bounded homotopy objects closed under the
 middle term of distinguished triangles.
 
@@ -1536,7 +1537,7 @@ abbrev boundedHomotopyObjectTrianglehIso13Realization
         boundedCochainComplex C K ∧
         boundedCochainComplex C (CochainComplex.mappingCone f)
 
-omit [QuillenExactCategory C] in
+omit [HasFiniteBiproducts C] [QuillenExactCategory C] in
 /-- Cochain-level data for a chosen mapping-cone presentation of one distinguished
 triangle. -/
 structure BoundedTrianglehIso13SelectedCochainPayload
@@ -1561,7 +1562,7 @@ structure BoundedTrianglehIso13SelectedCochainPayload
   sourceBounded : boundedCochainComplex C sourceRepresentative
   coneBounded : boundedCochainComplex C coneRepresentative
 
-omit [QuillenExactCategory C] in
+omit [HasFiniteBiproducts C] [QuillenExactCategory C] in
 /-- A per-triangle cochain-level selection principle. -/
 abbrev boundedTrianglehIso13SelectedCochainStrictification
     [HasZeroObject C] [HasBinaryBiproducts C] : Prop :=
@@ -1571,7 +1572,7 @@ abbrev boundedTrianglehIso13SelectedCochainStrictification
     boundedHomotopyObject C T.obj₃ →
     Nonempty (BoundedTrianglehIso13SelectedCochainPayload C T)
 
-omit [QuillenExactCategory C] in
+omit [HasFiniteBiproducts C] [QuillenExactCategory C] in
 /-- A compact cochain-isomorphism formulation for the selected bounded route. -/
 abbrev boundedTrianglehIso13CochainIsoPayload
     [HasZeroObject C] [HasBinaryBiproducts C] : Prop :=
@@ -1590,7 +1591,7 @@ abbrev boundedTrianglehIso13CochainIsoPayload
         Nonempty (Ksrc ≅ K) ∧
         Nonempty (Kcone ≅ CochainComplex.mappingCone f)
 
-omit [QuillenExactCategory C] in
+omit [HasFiniteBiproducts C] [QuillenExactCategory C] in
 /-- The cochain-isomorphism formulation constructs the selected cochain payload. -/
 theorem boundedTrianglehIso13SelectedCochainStrictification_of_cochain_iso_payload
     [HasZeroObject C] [HasBinaryBiproducts C]
@@ -1613,7 +1614,7 @@ theorem boundedTrianglehIso13SelectedCochainStrictification_of_cochain_iso_paylo
     sourceBounded := hKsrc
     coneBounded := hKcone }⟩
 
-omit [QuillenExactCategory C] in
+omit [HasFiniteBiproducts C] [QuillenExactCategory C] in
 /-- The selected cochain payload supplies the bounded strict-realization input. -/
 theorem boundedHomotopyObjectTrianglehIso13Realization_of_selected_cochain
     [HasZeroObject C] [HasBinaryBiproducts C]
@@ -1627,7 +1628,7 @@ theorem boundedHomotopyObjectTrianglehIso13Realization_of_selected_cochain
       (boundedCochainComplex C).prop_of_iso payload.sourceIso payload.sourceBounded,
       (boundedCochainComplex C).prop_of_iso payload.coneIso payload.coneBounded⟩
 
-omit [QuillenExactCategory C] in
+omit [HasFiniteBiproducts C] [QuillenExactCategory C] in
 /-- The bounded strict-realization input itself supplies the selected cochain payload:
 choose the source and cone representatives to be the selected source and mapping cone. -/
 theorem boundedTrianglehIso13SelectedCochainStrictification_of_realization
@@ -1650,7 +1651,7 @@ theorem boundedTrianglehIso13SelectedCochainStrictification_of_realization
     sourceBounded := hK
     coneBounded := hCone }⟩
 
-omit [QuillenExactCategory C] in
+omit [HasFiniteBiproducts C] [QuillenExactCategory C] in
 /-- The selected cochain payload formulation is equivalent to bounded strict realization. -/
 theorem boundedTrianglehIso13SelectedCochainStrictification_iff_realization
     [HasZeroObject C] [HasBinaryBiproducts C] :
@@ -1660,7 +1661,7 @@ theorem boundedTrianglehIso13SelectedCochainStrictification_iff_realization
   · exact boundedHomotopyObjectTrianglehIso13Realization_of_selected_cochain C
   · exact boundedTrianglehIso13SelectedCochainStrictification_of_realization C
 
-omit [QuillenExactCategory C] in
+omit [HasFiniteBiproducts C] [QuillenExactCategory C] in
 /-- Direct cochain-isomorphism route to the bounded strict-realization input. -/
 theorem boundedHomotopyObjectTrianglehIso13Realization_of_cochain_iso_payload
     [HasZeroObject C] [HasBinaryBiproducts C]
@@ -1670,7 +1671,7 @@ theorem boundedHomotopyObjectTrianglehIso13Realization_of_cochain_iso_payload
     (boundedTrianglehIso13SelectedCochainStrictification_of_cochain_iso_payload
       C strictify)
 
-omit [QuillenExactCategory C] in
+omit [HasFiniteBiproducts C] [QuillenExactCategory C] in
 /-- The expanded cochain-data formulation records the actual isomorphisms explicitly. -/
 abbrev boundedTrianglehIso13CochainDataStrictification
     [HasZeroObject C] [HasBinaryBiproducts C] : Prop :=
@@ -1688,7 +1689,7 @@ abbrev boundedTrianglehIso13CochainDataStrictification
         boundedCochainComplex C Ksrc ∧
         boundedCochainComplex C Kcone
 
-omit [QuillenExactCategory C] in
+omit [HasFiniteBiproducts C] [QuillenExactCategory C] in
 /-- Expanded cochain data gives the compact cochain-isomorphism payload. -/
 theorem boundedTrianglehIso13CochainIsoPayload_of_cochain_data
     [HasZeroObject C] [HasBinaryBiproducts C]
@@ -1699,7 +1700,7 @@ theorem boundedTrianglehIso13CochainIsoPayload_of_cochain_data
     ⟨Ksrc, Kcone, K, L, f, e₁, e₃, eK, eCone, comm, hKsrc, hKcone⟩
   exact ⟨Ksrc, Kcone, K, L, f, e₁, e₃, comm, hKsrc, hKcone, ⟨eK⟩, ⟨eCone⟩⟩
 
-omit [QuillenExactCategory C] in
+omit [HasFiniteBiproducts C] [QuillenExactCategory C] in
 /-- Bounded strict realization supplies the compact cochain-isomorphism payload. -/
 theorem boundedTrianglehIso13CochainIsoPayload_of_realization
     [HasZeroObject C] [HasBinaryBiproducts C]
@@ -1711,7 +1712,7 @@ theorem boundedTrianglehIso13CochainIsoPayload_of_realization
     ⟨K, CochainComplex.mappingCone f, K, L, f, e₁, e₃, comm, hK, hCone,
       ⟨Iso.refl K⟩, ⟨Iso.refl (CochainComplex.mappingCone f)⟩⟩
 
-omit [QuillenExactCategory C] in
+omit [HasFiniteBiproducts C] [QuillenExactCategory C] in
 /-- The compact cochain-isomorphism payload is equivalent to bounded strict realization. -/
 theorem boundedTrianglehIso13CochainIsoPayload_iff_realization
     [HasZeroObject C] [HasBinaryBiproducts C] :
@@ -1721,7 +1722,7 @@ theorem boundedTrianglehIso13CochainIsoPayload_iff_realization
   · exact boundedHomotopyObjectTrianglehIso13Realization_of_cochain_iso_payload C
   · exact boundedTrianglehIso13CochainIsoPayload_of_realization C
 
-omit [QuillenExactCategory C] in
+omit [HasFiniteBiproducts C] [QuillenExactCategory C] in
 /-- The compact cochain-isomorphism payload gives expanded cochain data. -/
 theorem boundedTrianglehIso13CochainDataStrictification_of_cochain_iso_payload
     [HasZeroObject C] [HasBinaryBiproducts C]
@@ -1732,7 +1733,7 @@ theorem boundedTrianglehIso13CochainDataStrictification_of_cochain_iso_payload
     ⟨Ksrc, Kcone, K, L, f, e₁, e₃, comm, hKsrc, hKcone, hK, hCone⟩
   exact ⟨Ksrc, Kcone, K, L, f, e₁, e₃, hK.some, hCone.some, comm, hKsrc, hKcone⟩
 
-omit [QuillenExactCategory C] in
+omit [HasFiniteBiproducts C] [QuillenExactCategory C] in
 /-- Bounded strict realization supplies the expanded cochain-data formulation. -/
 theorem boundedTrianglehIso13CochainDataStrictification_of_realization
     [HasZeroObject C] [HasBinaryBiproducts C]
@@ -1741,7 +1742,7 @@ theorem boundedTrianglehIso13CochainDataStrictification_of_realization
   boundedTrianglehIso13CochainDataStrictification_of_cochain_iso_payload C
     (boundedTrianglehIso13CochainIsoPayload_of_realization C realize)
 
-omit [QuillenExactCategory C] in
+omit [HasFiniteBiproducts C] [QuillenExactCategory C] in
 /-- The compact and expanded cochain-level formulations are equivalent. -/
 theorem boundedTrianglehIso13CochainIsoPayload_iff_cochain_data
     [HasZeroObject C] [HasBinaryBiproducts C] :
@@ -1751,7 +1752,7 @@ theorem boundedTrianglehIso13CochainIsoPayload_iff_cochain_data
   · exact boundedTrianglehIso13CochainDataStrictification_of_cochain_iso_payload C
   · exact boundedTrianglehIso13CochainIsoPayload_of_cochain_data C
 
-omit [QuillenExactCategory C] in
+omit [HasFiniteBiproducts C] [QuillenExactCategory C] in
 /-- The expanded cochain-data formulation is equivalent to bounded strict realization. -/
 theorem boundedTrianglehIso13CochainDataStrictification_iff_realization
     [HasZeroObject C] [HasBinaryBiproducts C] :
@@ -1763,7 +1764,7 @@ theorem boundedTrianglehIso13CochainDataStrictification_iff_realization
       (boundedTrianglehIso13CochainIsoPayload_of_cochain_data C strictify)
   · exact boundedTrianglehIso13CochainDataStrictification_of_realization C
 
-omit [QuillenExactCategory C] in
+omit [HasFiniteBiproducts C] [QuillenExactCategory C] in
 /-- The endpoint information that mathlib's homotopy-category distinguished-triangle
 definition supplies from bounded homotopy objects: the selected source and cone are only
 isomorphic to bounded representatives in the homotopy category, not as cochain complexes. -/
@@ -1787,7 +1788,7 @@ abbrev homotopyEndpointPayloadWithoutSelectedCochainIso
           (HomotopyCategory.quotient C (ComplexShape.up ℤ)).obj
             (CochainComplex.mappingCone f))
 
-omit [QuillenExactCategory C] in
+omit [HasFiniteBiproducts C] [QuillenExactCategory C] in
 /-- The weak endpoint payload is available unconditionally from the definition of
 distinguished triangles and bounded homotopy objects. The missing step is upgrading these
 homotopy-category endpoint isomorphisms to strict cochain-complex isomorphisms. -/
@@ -1806,7 +1807,7 @@ theorem homotopyEndpointPayloadWithoutSelectedCochainIso_of_distinguished
     ⟨eKsrc ≪≫ Pretriangulated.Triangle.π₁.mapIso e⟩,
     ⟨eKcone ≪≫ Pretriangulated.Triangle.π₃.mapIso e⟩⟩
 
-omit [QuillenExactCategory C] in
+omit [HasFiniteBiproducts C] [QuillenExactCategory C] in
 /-- Minimal missing theorem shape for the selected bounded route: homotopy equivalences
 between the endpoint representatives and the selected complexes must be strictified to
 cochain-complex isomorphisms. The unrestricted form is too strong; see the concrete
@@ -1820,7 +1821,7 @@ abbrev endpointHomotopyEquivToSelectedCochainIsoStrictification
     HomotopyEquiv Kcone (CochainComplex.mappingCone f) →
     ∃ (_eK : Ksrc ≅ K) (_eCone : Kcone ≅ CochainComplex.mappingCone f), True
 
-omit [QuillenExactCategory C] in
+omit [HasFiniteBiproducts C] [QuillenExactCategory C] in
 /-- Expanded cochain data supplies the bounded strict-realization input. -/
 theorem boundedHomotopyObjectTrianglehIso13Realization_of_cochain_data
     [HasZeroObject C] [HasBinaryBiproducts C]
@@ -1829,7 +1830,7 @@ theorem boundedHomotopyObjectTrianglehIso13Realization_of_cochain_data
   boundedHomotopyObjectTrianglehIso13Realization_of_cochain_iso_payload C
     (boundedTrianglehIso13CochainIsoPayload_of_cochain_data C strictify)
 
-omit [QuillenExactCategory C] in
+omit [HasFiniteBiproducts C] [QuillenExactCategory C] in
 /-- A strict-realization criterion for the middle-object distinguished-triangle closure of
 bounded homotopy objects.
 
@@ -1860,7 +1861,7 @@ theorem exactAcyclicIsoClosure_and_boundedHomotopyObject_closed2_of_triangleh_is
       boundedHomotopyObject_isTriangulatedClosed2_of_triangleh_iso13_realization
         C boundedRealize⟩
 
-omit [QuillenExactCategory C] in
+omit [HasFiniteBiproducts C] [QuillenExactCategory C] in
 /-- It is enough to prove two-out-of-three distinguished-triangle closure for bounded
 homotopy objects to make them a triangulated object property. -/
 theorem boundedHomotopyObject_isTriangulated_of_isTriangulatedClosed2
@@ -1868,7 +1869,7 @@ theorem boundedHomotopyObject_isTriangulated_of_isTriangulatedClosed2
     [(boundedHomotopyObject C).IsTriangulatedClosed₂] :
     (boundedHomotopyObject C).IsTriangulated where
 
-omit [QuillenExactCategory C] in
+omit [HasFiniteBiproducts C] [QuillenExactCategory C] in
 /-- Under the bounded-object distinguished-triangle closure hypothesis, the full homotopy
 subcategory of bounded objects is pretriangulated. -/
 noncomputable abbrev boundedHomotopyCategory_pretriangulated_of_isTriangulatedClosed2
@@ -1879,7 +1880,7 @@ noncomputable abbrev boundedHomotopyCategory_pretriangulated_of_isTriangulatedCl
     boundedHomotopyObject_isTriangulated_of_isTriangulatedClosed2 C
   infer_instance
 
-omit [QuillenExactCategory C] in
+omit [HasFiniteBiproducts C] [QuillenExactCategory C] in
 /-- Under the same closure hypothesis, the bounded homotopy category is an ordinary
 triangulated category. -/
 noncomputable abbrev boundedHomotopyCategory_isTriangulated_of_isTriangulatedClosed2
@@ -1894,7 +1895,7 @@ noncomputable abbrev boundedHomotopyCategory_isTriangulated_of_isTriangulatedClo
     boundedHomotopyObject_isTriangulated_of_isTriangulatedClosed2 C
   infer_instance
 
-omit [QuillenExactCategory C] in
+omit [HasFiniteBiproducts C] [QuillenExactCategory C] in
 /-- The bounded strict-realization input supplies the ordinary pretriangulated structure on
 the bounded homotopy category. -/
 noncomputable abbrev boundedHomotopyCategory_pretriangulated_of_triangleh_iso13_realization
@@ -1905,7 +1906,7 @@ noncomputable abbrev boundedHomotopyCategory_pretriangulated_of_triangleh_iso13_
     boundedHomotopyObject_isTriangulatedClosed2_of_triangleh_iso13_realization C realize
   exact boundedHomotopyCategory_pretriangulated_of_isTriangulatedClosed2 C
 
-omit [QuillenExactCategory C] in
+omit [HasFiniteBiproducts C] [QuillenExactCategory C] in
 /-- The bounded strict-realization input supplies the ordinary triangulated structure on the
 bounded homotopy category. -/
 noncomputable abbrev boundedHomotopyCategory_isTriangulated_of_triangleh_iso13_realization
@@ -1920,7 +1921,7 @@ noncomputable abbrev boundedHomotopyCategory_isTriangulated_of_triangleh_iso13_r
     boundedHomotopyObject_isTriangulatedClosed2_of_triangleh_iso13_realization C realize
   exact boundedHomotopyCategory_isTriangulated_of_isTriangulatedClosed2 C
 
-omit [QuillenExactCategory C] in
+omit [HasFiniteBiproducts C] [QuillenExactCategory C] in
 /-- Exact-acyclic bounded homotopy objects, expressed inside the bounded homotopy
 subcategory. -/
 abbrev boundedExactAcyclicHomotopyObject :
@@ -3957,14 +3958,14 @@ theorem StableFourProjectionCertificate.ready_of_fields
 
 /-- The ordinary infinity-category evidence currently exposed for `Dbounded`. -/
 structure Dbounded.OrdinaryInfinityContext
-    (C : Type u) [Category.{v} C] [Preadditive C] [QuillenExactCategory C]
+    (C : Type u) [Category.{v} C] [Preadditive C] [HasFiniteBiproducts C] [QuillenExactCategory C]
     [HasBinaryBiproducts C] : Type (max u v) where
   quasicategory : SSet.Quasicategory (Dbounded.infinityNerve C)
   homotopyCategoryIso : SSet.hoFunctor.obj (Dbounded.infinityNerve C) ≅ Cat.of (Dbounded C)
 
 /-- Assemble the current ordinary `Dbounded` infinity-category context. -/
 noncomputable def Dbounded.currentOrdinaryInfinityContext
-    (C : Type u) [Category.{v} C] [Preadditive C] [QuillenExactCategory C]
+    (C : Type u) [Category.{v} C] [Preadditive C] [HasFiniteBiproducts C] [QuillenExactCategory C]
     [HasBinaryBiproducts C] :
     Dbounded.OrdinaryInfinityContext C where
   quasicategory := Dbounded.infinityNerve_quasicategory (C := C)
@@ -3979,12 +3980,12 @@ abbrev Dbounded.MetrizableCategory : Type 1 :=
   Dbounded MetrizableLCA.{0}
 
 /-- The localization functor defining `D^b(MetrizableLCA, E)`. -/
-abbrev Dbounded.metrizableLocalization :
+noncomputable abbrev Dbounded.metrizableLocalization :
     Dbounded.MetrizableBoundedComplexCategory ⥤ Dbounded.MetrizableCategory :=
   Dbounded.localization MetrizableLCA.{0}
 
 /-- Promote a bounded metrizable LCA cochain complex to `D^b(MetrizableLCA, E)`. -/
-abbrev Dbounded.metrizableOf
+noncomputable abbrev Dbounded.metrizableOf
     (K : Dbounded.MetrizableBoundedComplexCategory) : Dbounded.MetrizableCategory :=
   Dbounded.of MetrizableLCA.{0} K
 
@@ -4055,7 +4056,7 @@ noncomputable def Dbounded.currentMetrizableOrdinaryInfinityContext :
 
 /-- A four-projection stable certificate specifically for `Dbounded.infinityCategory`. -/
 abbrev Dbounded.StableFourProjectionCertificate
-    (C : Type u) [Category.{v} C] [Preadditive C] [QuillenExactCategory C]
+    (C : Type u) [Category.{v} C] [Preadditive C] [HasFiniteBiproducts C] [QuillenExactCategory C]
     [HasBinaryBiproducts C] : Type 2 :=
   LeanLCAExactChallenge.StableFourProjectionCertificate (Dbounded.infinityCategory C)
 
@@ -4065,7 +4066,7 @@ context is kept separate from a full four-projection certificate so that ordinar
 does not automatically satisfy the stable gate.
 -/
 inductive Dbounded.StableRouteAttempt
-    (C : Type u) [Category.{v} C] [Preadditive C] [QuillenExactCategory C]
+    (C : Type u) [Category.{v} C] [Preadditive C] [HasFiniteBiproducts C] [QuillenExactCategory C]
     [HasBinaryBiproducts C] : Type (max (max u v) 2) where
   | ordinaryOnly : Dbounded.OrdinaryInfinityContext C → Dbounded.StableRouteAttempt C
   | fullCertificate :
@@ -4073,7 +4074,7 @@ inductive Dbounded.StableRouteAttempt
 
 /-- Boolean review gate for stable route attempts. -/
 def Dbounded.StableRouteAttempt.accepted
-    {C : Type u} [Category.{v} C] [Preadditive C] [QuillenExactCategory C]
+    {C : Type u} [Category.{v} C] [Preadditive C] [HasFiniteBiproducts C] [QuillenExactCategory C]
     [HasBinaryBiproducts C] :
     Dbounded.StableRouteAttempt C → Bool
   | .ordinaryOnly _ => false
@@ -4081,21 +4082,21 @@ def Dbounded.StableRouteAttempt.accepted
 
 /-- The current local route is the ordinary-context branch. -/
 noncomputable def Dbounded.currentOrdinaryStableRouteAttempt
-    (C : Type u) [Category.{v} C] [Preadditive C] [QuillenExactCategory C]
+    (C : Type u) [Category.{v} C] [Preadditive C] [HasFiniteBiproducts C] [QuillenExactCategory C]
     [HasBinaryBiproducts C] :
     Dbounded.StableRouteAttempt C :=
   .ordinaryOnly (Dbounded.currentOrdinaryInfinityContext C)
 
 /-- The current ordinary-context route is not accepted by the stable gate. -/
 theorem Dbounded.currentOrdinaryStableRouteAttempt_rejected
-    (C : Type u) [Category.{v} C] [Preadditive C] [QuillenExactCategory C]
+    (C : Type u) [Category.{v} C] [Preadditive C] [HasFiniteBiproducts C] [QuillenExactCategory C]
     [HasBinaryBiproducts C] :
     Dbounded.StableRouteAttempt.accepted (Dbounded.currentOrdinaryStableRouteAttempt C) = false :=
   rfl
 
 /-- A full four-projection certificate is accepted by the stable gate. -/
 theorem Dbounded.fullStableCertificateRoute_accepted
-    (C : Type u) [Category.{v} C] [Preadditive C] [QuillenExactCategory C]
+    (C : Type u) [Category.{v} C] [Preadditive C] [HasFiniteBiproducts C] [QuillenExactCategory C]
     [HasBinaryBiproducts C] (cert : Dbounded.StableFourProjectionCertificate C) :
     Dbounded.StableRouteAttempt.accepted (C := C) (.fullCertificate cert) = true :=
   rfl
@@ -4188,7 +4189,7 @@ theorem Dbounded.stableFourProjectionCertificateOfMetrizableOrdinaryInput_ready
 
 /-- An accepted stable bounded-derived infinity-category package for `Dbounded`. -/
 structure Dbounded.AcceptedStableBoundedDerivedInfinityCategory
-    (C : Type u) [Category.{v} C] [Preadditive C] [QuillenExactCategory C]
+    (C : Type u) [Category.{v} C] [Preadditive C] [HasFiniteBiproducts C] [QuillenExactCategory C]
     [HasBinaryBiproducts C] : Type (max (max u v) 2) where
   certificate : Dbounded.StableFourProjectionCertificate C
   ready : certificate.ready
@@ -4197,7 +4198,7 @@ structure Dbounded.AcceptedStableBoundedDerivedInfinityCategory
 
 /-- Package any ready four-projection certificate as an accepted stable `Dbounded` object. -/
 noncomputable def Dbounded.acceptedStableBoundedDerivedInfinityCategoryOfCertificate
-    (C : Type u) [Category.{v} C] [Preadditive C] [QuillenExactCategory C]
+    (C : Type u) [Category.{v} C] [Preadditive C] [HasFiniteBiproducts C] [QuillenExactCategory C]
     [HasBinaryBiproducts C]
     (cert : Dbounded.StableFourProjectionCertificate C) (ready : cert.ready) :
     Dbounded.AcceptedStableBoundedDerivedInfinityCategory C where
@@ -4207,7 +4208,7 @@ noncomputable def Dbounded.acceptedStableBoundedDerivedInfinityCategoryOfCertifi
 
 /-- Turn an accepted four-projection certificate into the stable product-facing package. -/
 noncomputable def Dbounded.stableBoundedDerivedInfinityCategoryOfAccepted
-    (C : Type u) [Category.{v} C] [Preadditive C] [QuillenExactCategory C]
+    (C : Type u) [Category.{v} C] [Preadditive C] [HasFiniteBiproducts C] [QuillenExactCategory C]
     [HasBinaryBiproducts C]
     (_accepted : Dbounded.AcceptedStableBoundedDerivedInfinityCategory C)
     (stableStructure : BoundedDerivedInfinityCategory C (Dbounded.infinityCategory C)) :

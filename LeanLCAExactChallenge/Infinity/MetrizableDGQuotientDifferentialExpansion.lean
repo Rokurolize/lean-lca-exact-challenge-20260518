@@ -16,6 +16,7 @@ structural-map commutation is isolated by the expansion.
 -/
 
 set_option autoImplicit false
+set_option backward.isDefEq.respectTransparency false
 
 noncomputable section
 
@@ -622,7 +623,7 @@ theorem contractionDifferentialFromSummand_comp_contractionDifferential_eq_zero
                   omega
                 exact Fin.elim0 (Fin.cast hlength j)
               rw [Fin.sum_univ_succ, hsecond]
-              simp
+              simp [Limits.comp_zero, smul_zero]
           | succ k =>
               exact contractionDifferentialFromSummand_comp_contractionDifferential_eq_zero_ge_two d
 

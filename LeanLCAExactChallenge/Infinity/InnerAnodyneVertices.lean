@@ -47,7 +47,6 @@ private instance vertexIsomorphisms_isStableUnderColimitsOfShape
       change E.map (c₁.ι.app j) ≫ E.map φ =
         E.map (f.app j) ≫ E.map (c₂.ι.app j)
       rw [← E.map_comp, ← E.map_comp, hφ j]
-      rfl
     exact MorphismProperty.IsStableUnderColimitsOfShape.condition
       (W := isomorphisms (Type u)) (X₁ ⋙ E) (X₂ ⋙ E) d₁ d₂ hd₁ hd₂ f' hf'
         (E.map φ) hφ'

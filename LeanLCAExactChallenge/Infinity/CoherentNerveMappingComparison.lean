@@ -1009,6 +1009,10 @@ def finalStepOrderHom (n : ℕ) : Fin (n + 2) →o Fin 2 where
       simp [ha, hb]
     · simp [ha]
 
+@[simp]
+theorem finalStepOrderHom_apply (n : ℕ) (i : Fin (n + 2)) :
+    finalStepOrderHom n i = if i.val = n + 1 then 1 else 0 := rfl
+
 /-- The top prism simplex used to read an enriched Hom simplex back from a coherent arrow. -/
 def extractionPrism (n : ℕ) :
     ((Δ[n] : SSet.{u}) ⊗ (Δ[1] : SSet.{u})).obj
@@ -1272,7 +1276,7 @@ theorem endpointTargetObject_restrict {n : ℕ}
       · dsimp [p0, p1, g, zeroSimplex, extractionPrism]
         apply Fin.ext
         change 1 = (finalStepOrderHom n (Fin.last (n + 1))).val
-        simp [finalStepOrderHom]
+        simp [finalStepOrderHom_apply]
     _ = _ := (simplicialNerveMap_obj_vertex C F
       (extractionPrism n) (Fin.last (n + 1))).symm
 
@@ -1405,7 +1409,7 @@ theorem lastZero_extractionPath {n : ℕ} (a : Fin (n + 1)) :
     · have hk0 : intervalValue
           (SSet.stdSimplex.objMk (finalStepOrderHom n)) k = 1 := by
         change finalStepOrderHom n k.down = 1
-        simp [finalStepOrderHom, hk]
+        simp [finalStepOrderHom_apply, hk]
       rw [hk0] at hk'
       omega
   · apply Finset.le_max'
@@ -1413,7 +1417,7 @@ theorem lastZero_extractionPath {n : ℕ} (a : Fin (n + 1)) :
     constructor
     · exact Or.inl (by rfl)
     · change finalStepOrderHom n a.castSucc = 0
-      simp [finalStepOrderHom]
+      simp [finalStepOrderHom_apply]
       omega
 
 /-- The extraction path chain is sent back to the identity simplex of `Δ[n]`. -/
@@ -1485,7 +1489,7 @@ theorem rawCoherentExtraction_forward_heq {n : ℕ} {X Y : C}
   have hone : intervalValue
       (SSet.stdSimplex.objMk (finalStepOrderHom n))
       (extractionLast n).as ≠ 0 := by
-    simp [intervalValue, extractionLast, finalStepOrderHom]
+    simp [intervalValue, extractionLast, finalStepOrderHom_apply]
   rw [coherentArrowMap_left_right C _ _ _ _ hzero hone]
   rw [coherentHom_yoneda_map]
   simp only [Category.assoc, NatTrans.comp_app, comp_apply]

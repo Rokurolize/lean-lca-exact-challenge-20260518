@@ -6,7 +6,7 @@ if (( ${#roots[@]} == 0 )); then
   roots=(".")
 fi
 
-if rg -n --glob '*.lean' '\b(sorry|admit|axiom|unsafe)\b|by\s+aesop\?' "${roots[@]}"; then
+if rg -n --glob '*.lean' '\b(sorry|admit|axiom|unsafe|native_decide|implemented_by|extern|csimp|lcProof|sorryAx|ofReduceBool|ofReduceNat|trustCompiler)\b|debug\.skipKernelTC|by\s+aesop\?' "${roots[@]}"; then
   echo "Forbidden Lean placeholder or trust-expanding token found." >&2
   exit 1
 fi

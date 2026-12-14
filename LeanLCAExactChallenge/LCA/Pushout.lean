@@ -14,9 +14,9 @@ Explicit algebraic pushouts in the local `MetrizableLCA` category.
 
 For a span `X₁ ⟶ X₂` and `X₁ ⟶ Y`, the algebraic pushout is modelled as
 `(X₂ × Y) / range (x ↦ (f x, -a x))`.  This file builds the quotient object and
-its universal property assuming the relation subgroup is closed.  Proving that
-closedness from strictness of `f` is the remaining topological input for the
-pushout half of the exact-category condition.
+its universal property assuming the relation subgroup is closed, proves that
+closedness from strictness of `f` (`pushoutSubgroup_closed`), and establishes
+pushout stability of strict short exact sequences.
 -/
 
 set_option autoImplicit false
@@ -375,8 +375,7 @@ noncomputable def pushoutIsColimit (a : S.X₁ ⟶ Y)
       · rw [hright, pushoutInr_desc])
 
 /-- A `HasPushout` witness supplied by the explicit quotient construction. -/
-@[reducible]
-noncomputable def hasPushout_of_pushoutSubgroup_closed (a : S.X₁ ⟶ Y)
+theorem hasPushout_of_pushoutSubgroup_closed (a : S.X₁ ⟶ Y)
     (hN : IsClosed (pushoutSubgroup a : Set (S.X₂ × Y))) : HasPushout S.f a where
   exists_colimit := ⟨⟨pushoutCocone a hN, pushoutIsColimit a hN⟩⟩
 

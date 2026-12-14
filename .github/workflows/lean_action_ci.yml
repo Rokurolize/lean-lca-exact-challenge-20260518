@@ -14,10 +14,17 @@ jobs:
 
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
       - name: Reject tracked generated artifacts
         run: scripts/audit_no_generated_files.sh
       - uses: leanprover/lean-action@v1
       - name: Check forbidden Lean tokens
-        run: scripts/audit_no_forbidden_lean_tokens.sh LeanLCAExactChallenge
+        run: scripts/audit_no_forbidden_lean_tokens.sh LeanLCAExactChallenge LeanLCAExactChallenge.lean
       - name: Check whitespace
-        run: git diff --check
+        run: |
+          if [ -n "${{ github.base_ref }}" ]; then
+            git diff --check "origin/${{ github.base_ref }}...HEAD"
+          elif git rev-parse --verify HEAD~1 >/dev/null 2>&1; then
+            git diff --check HEAD~1..HEAD
+          fi

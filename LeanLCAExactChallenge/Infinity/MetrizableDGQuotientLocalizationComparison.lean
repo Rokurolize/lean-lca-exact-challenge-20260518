@@ -161,7 +161,8 @@ theorem quotientWeakFamilyCompatibility :
           metrizableComplexNerveToCorrectedQuotientDG).edge := by
     apply SSet.yonedaEquiv.injective
     simp only [RelativeCategoryData.weakArrowSimplex,
-      SSet.yonedaEquiv_comp, Equiv.apply_symm_apply, SSet.Edge.map_edge]
+      SSet.yonedaEquiv_comp, Equiv.apply_symm_apply]
+    rfl
   calc
     Sigma.ι relativeCategory.weakIntervalFamily a ≫
         (relativeCategory.weakIntervalsToNerve ≫
@@ -235,7 +236,7 @@ theorem metrizableEquivalenceForcingToCorrectedQuotientDG_triangle :
   change (relativeCategory.toEquivalenceForcingPresentation ≫
       relativeCategory.toEquivalenceForcingQCat) ≫
         metrizableEquivalenceForcingToCorrectedQuotientDG = _
-  rw [Category.assoc,
+  erw [Category.assoc,
     metrizableEquivalenceForcingToCorrectedQuotientDG_restrict,
     metrizableEquivalenceForcingPresentationToCorrectedQuotientDG_triangle]
 

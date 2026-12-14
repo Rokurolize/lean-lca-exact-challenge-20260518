@@ -10,6 +10,7 @@ import Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic
 /-! # Settled composition in the corrected Drinfeld quotient -/
 
 set_option autoImplicit false
+set_option backward.isDefEq.respectTransparency false
 
 noncomputable section
 
@@ -197,7 +198,7 @@ theorem compositionBoundaryLeftDifferentialPath_eq_raw
           (d.arrowDegree (Fin.last w.length))
           (d.arrowDegree (Fin.last w.length) + 1)) := by
     unfold factorDifferential
-    simp only [eq_self, dif_pos]
+    simp only [↓reduceDIte]
     apply dgHomDifferential_heq <;> simp [DegreeProfile.raise]
   have htarget : factorModule (d.raise (Fin.last w.length)) (Fin.last w.length) =
       (dgHomZModuleCochainComplex
@@ -411,9 +412,8 @@ theorem summandCompositionMap_right_unit
   simp only [Category.assoc]
   rw [summandRightUnitSource_decompose_assoc]
   rw [summandRightUnitTarget_transport]
-  slice_lhs 4 5 =>
-    exact compositionBoundaryMap_right_nil_tensorMap_post_assoc d
-      (summandLastFactorIso d).inv
+  rw [compositionBoundaryMap_right_nil_tensorMap_post_assoc d
+    (summandLastFactorIso d).inv]
   rw [appendBoundaryListsEq_right_nil_eqToHom]
   change (summandLastFactorIso d).hom ≫
       ((ρ_ (tensorModuleList
@@ -460,9 +460,8 @@ theorem summandCompositionMap_left_unit
   simp only [Category.assoc]
   rw [summandLeftUnitSource_decompose_assoc]
   rw [summandLeftUnitTarget_transport]
-  slice_lhs 4 5 =>
-    exact compositionBoundaryMap_left_nil_tensorMap_post_assoc d
-      (summandFirstFactorIso d).inv
+  erw [compositionBoundaryMap_left_nil_tensorMap_post_assoc d
+    (summandFirstFactorIso d).inv]
   change (summandFirstFactorIso d).hom ≫
       ((λ_ (tensorModuleList
           (factorModule d 0 :: compositionRightSuffix d))).inv ≫
@@ -1930,8 +1929,6 @@ theorem tensorMapDataPrefixId_tensorMap
       change (𝟙 M ⊗ₘ (tensorMapDataPrefixId xs f).tensorMap) = _
       dsimp [tensorModuleListWhiskerLeft, tensorModuleListAppendIso]
       dsimp only [tensorModuleList, tensorModuleListOver]
-      simp only [Iso.trans_hom, MonoidalCategory.tensorIso_hom,
-        Iso.refl_hom]
       rw [ih]
       simp [tensorModuleListWhiskerLeft, Category.assoc]
 
@@ -3105,10 +3102,9 @@ theorem tensorMapDataPrefixOfFn_id_tensorMap
           tensorModuleListWhiskerRight (finFamilyList P) fTail =
         tensorModuleListWhiskerRight (finFamilyList P)
           (TensorMapData.ofFn M N f).tensorMap
-      dsimp [tensorModuleListWhiskerRight, tensorModuleListAppendIso,
-        tensorModuleList, tensorModuleListOver]
-      simp only [Iso.trans_hom, MonoidalCategory.tensorIso_hom,
-        Iso.refl_hom]
+      dsimp only [tensorModuleListWhiskerRight, tensorModuleListAppendIso,
+        Iso.trans_hom, Iso.trans_inv, MonoidalCategory.tensorIso_hom,
+        MonoidalCategory.tensorIso_inv, Iso.refl_hom, Iso.refl_inv]
       dsimp only [TensorMapData.ofFn, TensorMapData.tensorMap]
       simp only [TensorMapData.tensorMap]
       change _ = _ ≫ ((f 0 ⊗ₘ fTail) ⊗ₘ 𝟙 _) ≫ _
@@ -5266,7 +5262,7 @@ theorem compositionTargetInternalDifferential_append_boundary_heq
       have hindex : appendIndex (finiteFamilyBoundaryIndex w.length v.length) =
           appendBoundaryArrowIndex w v := by
         apply Fin.ext
-        simp [appendIndex, appendBoundaryArrowIndex]
+        simp [appendIndex, appendBoundaryArrowIndex, finiteFamilyBoundaryIndex]
       change HEq
         (finiteFamilyPrefixBoundarySuffixMap Mleft Mleft P P' Mright Mright
           (fun i ↦ 𝟙 (Mleft i)) g (fun r ↦ 𝟙 (Mright r))
@@ -5281,7 +5277,7 @@ theorem compositionTargetInternalDifferential_append_boundary_heq
       have hindex : appendIndex (finiteFamilySuffixIndex w.length r) =
           appendRightArrowIndex (w := w) r := by
         apply Fin.ext
-        simp [appendIndex, appendRightArrowIndex]
+        simp [appendIndex, appendRightArrowIndex, finiteFamilySuffixIndex]
       have hne : appendBoundaryArrowIndex w v ≠ appendRightArrowIndex (w := w) r := by
         intro h
         have hv := congrArg Fin.val h
@@ -5837,7 +5833,8 @@ theorem summandCompositionRemainder_internalDifferential_boundary
           (pre ≫ sourceL ≫ mergeL ≫ post) := by
       rw [Units.smul_def, Units.smul_def]
       simp only [Preadditive.comp_zsmul, Preadditive.zsmul_comp, Category.assoc]
-    simpa only [Category.assoc, Preadditive.comp_add, Preadditive.add_comp, hz] using hc
+    simp only [Category.assoc, Preadditive.comp_add, Preadditive.add_comp, hz] at hc ⊢
+    exact hc
   have htarget := compositionTargetInternalDifferential_append_boundary_heq d e
   have htargetPost : HEq
       (eqToHom (congrArg tensorModuleList (compositionTargetListEq d e)) ≫
@@ -7443,7 +7440,7 @@ def leftLastHeadDegreeProfile
           (Fin.last k).castSucc))
       (d.arrowDegree (Fin.last k).castSucc) where
   arrowDegree _ := d.arrowDegree (Fin.last k).castSucc
-  totalDegree := by simp [nil]
+  totalDegree := by simp [nil, Fin.sum_univ_one]
 
 def leftLastTailDegreeProfile
     {X Y : ComplexCategory} {k : ℕ}
@@ -7457,7 +7454,7 @@ def leftLastTailDegreeProfile
           (Fin.last k).castSucc) Y)
       (d.arrowDegree (Fin.last k).succ) where
   arrowDegree _ := d.arrowDegree (Fin.last k).succ
-  totalDegree := by simp [nil]
+  totalDegree := by simp [nil, Fin.sum_univ_one]
 
 theorem compositionLeftPrefix_eq_leftLastCommonPrefix_append
     {X Y : ComplexCategory} {k : ℕ}
@@ -8385,7 +8382,7 @@ theorem leftLastActualLeftPair_heq
       (𝟙 _ ≫ fL) ≫ mL ≫ gL ≫ qL
     rw [Category.id_comp]
   simpa [fL, mL, gL, qL, FL, GL, summandCompositionRemainder,
-    summandModule] using htrim
+    summandModule, Category.assoc] using htrim
 
 
 theorem summandCompositionRemainder_contraction_append_left_last_heq

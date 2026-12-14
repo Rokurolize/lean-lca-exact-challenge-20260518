@@ -228,8 +228,8 @@ theorem quotientDoldKanGammaOneSimplex_delta_zero
   change ((AlgebraicTopology.DoldKan.Γ₀.obj T).δ 0).hom
       (quotientDoldKanGammaOneSimplex T x h) = _
   dsimp [quotientDoldKanGammaOneSimplex]
-  erw [map_add]
-  erw [map_add]
+  erw [LinearMap.map_add]
+  erw [LinearMap.map_add]
   apply congrArg₂ (· + ·)
   · have hcat := SimplicialObject.δ_comp_σ_self'
       (X := AlgebraicTopology.DoldKan.Γ₀.obj T)
@@ -256,7 +256,7 @@ theorem quotientDoldKanGammaOneSimplex_delta_one
   change ((AlgebraicTopology.DoldKan.Γ₀.obj T).δ 1).hom
       (quotientDoldKanGammaOneSimplex T x h) = _
   dsimp [quotientDoldKanGammaOneSimplex]
-  erw [map_add]
+  erw [LinearMap.map_add]
   have hx :
       ((AlgebraicTopology.DoldKan.Γ₀.obj T).δ 1).hom
           (((AlgebraicTopology.DoldKan.Γ₀.obj T).σ 0).hom

@@ -13,6 +13,7 @@ import LeanLCAExactChallenge.Infinity.InnerAnodyneMapping
 /-! # Equivalence edges in strict endpoint mapping spaces -/
 
 set_option autoImplicit false
+set_option backward.isDefEq.respectTransparency false
 
 noncomputable section
 

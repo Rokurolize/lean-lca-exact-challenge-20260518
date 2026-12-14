@@ -13,6 +13,8 @@ This file expands the left side of normalized Alexander--Whitney associativity i
 unnormalized coassociativity composite followed by normalized Moore retractions.
 -/
 
+set_option backward.isDefEq.respectTransparency false
+
 set_option autoImplicit false
 
 noncomputable section
@@ -64,7 +66,6 @@ theorem normalizedAlexanderWhitney_associativity_left_expansion
           (normalizedChainsForAssociativity Y)
           (normalizedChainsForAssociativity Z)).hom := by
       rw [normalizedAlexanderWhitney_eq (X ⊗ Y) Z]
-      rfl
     _ = inclusionOfMooreComplexMap ((X ⊗ Y) ⊗ Z) ≫
         alternatingAlexanderWhitney (X ⊗ Y) Z ≫
         (HomologicalComplex.tensorHom
@@ -88,11 +89,9 @@ theorem normalizedAlexanderWhitney_associativity_left_expansion
           (normalizedChainsForAssociativity Y)
           (normalizedChainsForAssociativity Z)).hom := by
       erw [normalizedAlexanderWhitney_inner_left X Y Z]
-      rfl
     _ = _ := by
       simp only [Category.assoc]
       erw [alternatingAlexanderWhitney_whisker_associator_retractions X Y Z]
-      rfl
 
 end DoldKanMonoidal
 end Infinity

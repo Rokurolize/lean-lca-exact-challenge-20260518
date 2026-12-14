@@ -115,7 +115,25 @@ theorem evaluateWord_multiplicative_nil_left
                 ({ length := k + 1, intermediate := intermediate } :
                   DrinfeldWord Y Z) e
                 ((eqToHom (summandModule_succ e).symm).hom u))
-          refine TensorProduct.induction_on u ?_ ?_ ?_
+          refine TensorProduct.induction_on
+            (motive := fun u =>
+              E.evaluateWord
+                  ((nil X Y).append
+                    ({ length := k + 1, intermediate := intermediate } :
+                      DrinfeldWord Y Z))
+                  ((nilDegreeProfile X Y n).append e)
+                  ((summandCompositionMap (nilDegreeProfile X Y n) e).hom
+                    ((nilSummandIsoOriginal X Y
+                        (nilDegreeProfile X Y n)).inv.hom x ⊗ₜ[ℤ]
+                      (eqToHom (summandModule_succ e).symm).hom u)) =
+                E.composeElement X Y Z n m (n + m)
+                  (wordEvaluationCompositionDegreeEq n m)
+                  (E.factorMap X Y n x)
+                  (E.evaluateWord
+                    ({ length := k + 1, intermediate := intermediate } :
+                      DrinfeldWord Y Z) e
+                    ((eqToHom (summandModule_succ e).symm).hom u)))
+            u ?_ ?_ ?_
           · simp only [map_zero, TensorProduct.tmul_zero]
             change 0 = (E.composeSecondMap X Y Z n m (n + m)
               (wordEvaluationCompositionDegreeEq n m)
@@ -212,7 +230,21 @@ theorem evaluateWord_multiplicative_of_length
               DrinfeldWord X Y) d
             ((eqToHom (summandModule_succ d).symm).hom u))
           (E.evaluateWord v e z)
-      refine TensorProduct.induction_on u ?_ ?_ ?_
+      refine TensorProduct.induction_on
+        (motive := fun u =>
+          E.evaluateWord
+              (({ length := k + 1, intermediate := intermediate } :
+                DrinfeldWord X Y).append v) (d.append e)
+              ((summandCompositionMap d e).hom
+                ((eqToHom (summandModule_succ d).symm).hom u ⊗ₜ[ℤ] z)) =
+            E.composeElement X Y Z n m (n + m)
+              (wordEvaluationCompositionDegreeEq n m)
+              (E.evaluateWord
+                ({ length := k + 1, intermediate := intermediate } :
+                  DrinfeldWord X Y) d
+                ((eqToHom (summandModule_succ d).symm).hom u))
+              (E.evaluateWord v e z))
+        u ?_ ?_ ?_
       · simp only [map_zero, TensorProduct.zero_tmul]
         change 0 = (E.composeFirstMap X Y Z n m (n + m)
           (wordEvaluationCompositionDegreeEq n m)

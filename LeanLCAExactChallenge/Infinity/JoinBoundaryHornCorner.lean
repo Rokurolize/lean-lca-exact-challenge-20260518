@@ -12,6 +12,7 @@ import Mathlib.CategoryTheory.Monoidal.Braided.Basic
 /-! # Join boundary-horn corners -/
 
 set_option autoImplicit false
+set_option backward.isDefEq.respectTransparency false
 
 noncomputable section
 
@@ -50,6 +51,7 @@ def leftJoinCoface (m n : ℕ) (i : Fin (m + 2)) :
       simp
       omega)).hom
 
+set_option backward.isDefEq.respectTransparency true in
 /-- Tensoring a left coface with an identity preserves its index in the
 ordinal sum, up to the canonical arithmetic transport of the target. -/
 lemma augmentedInclusion_leftCoface_tensor (m n : ℕ) (i : Fin (m + 2)) :
@@ -893,7 +895,6 @@ lemma leftRepresentableJoinHornRange_eq_iSup_transportedLeftFaces
   congr 1
   funext j
   rw [rightTensorHornCocone_left_comp]
-  rfl
 
 set_option backward.isDefEq.respectTransparency false in
 set_option maxHeartbeats 1200000 in
@@ -1904,7 +1905,6 @@ lemma standardJoinRightOperator_one_range (n : ℕ) :
     simp only [e, Iso.trans_hom, Category.assoc]
     rw [SSet.stdSimplex.facePairComplIso_hom_ι]
     dsimp [e0, leftJoinTargetIso]
-    rw [Functor.mapIso_hom, Functor.mapIso_inv]
     change SSet.stdSimplex.map _ ≫ SSet.stdSimplex.map _ ≫
         SSet.stdSimplex.map _ =
       SSet.stdSimplex.map _ ≫ SSet.stdSimplex.map _
@@ -1954,7 +1954,6 @@ lemma standardJoinRightOperator_one_mono (n : ℕ) :
     simp only [e, Iso.trans_hom, Category.assoc]
     rw [SSet.stdSimplex.facePairComplIso_hom_ι]
     dsimp [e0, leftJoinTargetIso]
-    rw [Functor.mapIso_hom, Functor.mapIso_inv]
     change SSet.stdSimplex.map _ ≫ SSet.stdSimplex.map _ ≫
         SSet.stdSimplex.map _ =
       SSet.stdSimplex.map _ ≫ SSet.stdSimplex.map _
@@ -2285,6 +2284,7 @@ def normalizedJoinRightCoface (m n : ℕ) (j : Fin (n + 2)) :
   SSet.stdSimplex.map (SimplexCategory.δ
     (⟨m + 2 + j.val, by omega⟩ : Fin (m + (n + 1) + 3)))
 
+set_option backward.isDefEq.respectTransparency true in
 lemma leftJoinTargetIso_inv_comp_normalizedJoinRightCoface
     (m n : ℕ) (j : Fin (n + 2)) :
     (leftJoinTargetIso.{u} m n).inv ≫ normalizedJoinRightCoface m n j =

@@ -139,7 +139,7 @@ def homotopyFunctor (F : RelativeInfinityFunctor C R D) :
   map {X Y} f := edgeHomotopyClass
     ((CategoryTheory.nerve.edgeMk f).map F.map)
   map_id X := by
-    rw [CategoryTheory.nerve.edgeMk_id, SSet.Edge.map_id]
+    erw [CategoryTheory.nerve.edgeMk_id, SSet.Edge.map_id]
     exact SSet.Truncated.HomotopyCategory.homMk_id _
   map_comp {X Y Z} f g := by
     obtain ⟨s⟩ :=

@@ -14,6 +14,7 @@ import Mathlib.AlgebraicTopology.SimplicialSet.AnodyneExtensions.UnionProd
 /-! # Parameterized extension of equivalence edges -/
 
 set_option autoImplicit false
+set_option backward.isDefEq.respectTransparency false
 
 noncomputable section
 

@@ -11,6 +11,7 @@ import LeanLCAExactChallenge.Infinity.LeftFibrationIsoLift
 /-! # Direct join-slice proof of Joyal's special outer horn theorem -/
 
 set_option autoImplicit false
+set_option backward.isDefEq.respectTransparency false
 
 noncomputable section
 

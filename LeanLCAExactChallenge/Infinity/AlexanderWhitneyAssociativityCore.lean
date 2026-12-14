@@ -15,6 +15,7 @@ normalized associativity proof.
 -/
 
 set_option autoImplicit false
+set_option backward.isDefEq.respectTransparency false
 
 noncomputable section
 
@@ -61,7 +62,6 @@ theorem pInftyToNormalized_comp_normalizedAlexanderWhitney
       simpa only [pXY] using
         DoldKan.PInftyToNormalizedMooreComplex_comp_inclusionOfMooreComplexMap
           (X ⊗ Y)]
-    rfl
   exact hdef.trans (hinc.trans
     (pInfty_comp_compressedAlexanderWhitneyToNormalized X Y))
 
@@ -104,7 +104,8 @@ theorem normalizedAlexanderWhitney_inner_left
       _ = HomologicalComplex.tensorHom
           (pXY ≫ normalizedAlexanderWhitney X Y)
           (pZ ≫ 𝟙 (normalizedChainsForAssociativity Z)) :=
-        MonoidalCategory.tensorHom_comp_tensorHom _ _ _ _
+        by exact MonoidalCategory.tensorHom_comp_tensorHom
+            pXY pZ (normalizedAlexanderWhitney X Y) (𝟙 (normalizedChainsForAssociativity Z))
       _ = HomologicalComplex.tensorHom
           (alternatingAlexanderWhitney X Y ≫
             HomologicalComplex.tensorHom pX pY) pZ := by
@@ -194,7 +195,8 @@ theorem normalizedAlexanderWhitney_inner_right
       _ = HomologicalComplex.tensorHom
           (pX ≫ 𝟙 (normalizedChainsForAssociativity X))
           (pYZ ≫ normalizedAlexanderWhitney Y Z) :=
-        MonoidalCategory.tensorHom_comp_tensorHom _ _ _ _
+        by exact MonoidalCategory.tensorHom_comp_tensorHom
+            pX pYZ (𝟙 (normalizedChainsForAssociativity X)) (normalizedAlexanderWhitney Y Z)
       _ = HomologicalComplex.tensorHom pX
           (alternatingAlexanderWhitney Y Z ≫
             HomologicalComplex.tensorHom pY pZ) := by
