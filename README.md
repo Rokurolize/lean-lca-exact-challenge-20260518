@@ -10,6 +10,7 @@ All four project objectives are unconditionally formalized on Lean / Mathlib `v4
 - Pullback, pushout, cokernel, finite-colimit, and strict short exact sequence support for metrizable LCA groups.
 - A local Yoneda Ext construction over the exact-category interface, including Baer-sum and product-facing APIs.
 - The unconditional bounded derived stable infinity-category enhancement `D^b(MetrizableLCA, E)` (`LeanLCAExactChallenge.Infinity.metrizableLCABoundedDerivedInfinityCategory` and `metrizableEquivalenceForcingQCat_stableSquareCalculus`), together with unconditional `Ho(D^b(MetrizableLCA, E)) ≌ OrdinaryCategory ≌ HomotopyVerdierCategory` equivalences and triangulated structures (`ordinaryCategoryEquivHomotopyVerdierCategory`, `hoDerivedQCatEquivHomotopyVerdierCategory`, `ordinaryCategory_isTriangulated`).
+- Fully faithful degree-0 heart embeddings `heartEmbeddingVerdier` / `heartEmbedding`, negative-degree `Ext` vanishing (`derivedHomNeg_eq_zero`), distinguished triangles for Quillen conflations (`shortExactTriangle_distinguished`), and Yoneda-to-derived `Ext` comparison homomorphisms (`yonedaExtToDerivedHom`, compatible with the Yoneda splice product and surjective in all degrees `n : ℕ`, with additive isomorphisms in degrees `0` and `1`: `yonedaExtZeroAddEquivDerivedHom`, `yonedaExtOneAddEquivDerivedHom`) in `LeanLCAExactChallenge/Derived/HeartAndExtComparison.lean`.
 
 ## Useful Checks
 
