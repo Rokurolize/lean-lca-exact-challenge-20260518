@@ -2,29 +2,22 @@
 
 This repository is a Lean/mathlib workspace for the exact-category and bounded-derived challenge around metrizable locally compact abelian groups.
 
-Current status, including the honest per-objective breakdown and the mandatory caveat on
-objective 4 (the stable bounded-derived infinity-category), lives in `docs/STATUS.md`.
+All four project objectives are unconditionally formalized on Lean / Mathlib `v4.36.0` (with zero `sorry`, `admit`, custom axioms, `unsafe`, or `native_decide`); the full per-objective breakdown and verification summary live in `docs/STATUS.md`.
 
 ## What Is In Scope
 
 - A local `QuillenExactCategory` interface and a strict exact-category instance for `MetrizableLCA`.
 - Pullback, pushout, cokernel, finite-colimit, and strict short exact sequence support for metrizable LCA groups.
 - A local Yoneda Ext construction over the exact-category interface, including Baer-sum and product-facing APIs.
-- A bounded cochain-complex localization surface, plus the ordinary triangulated bounded-derived structure and an in-progress stable infinity-category enhancement.
-
-## Current Gap
-
-The remaining product gap is the genuine stable infinity-category enhancement of the bounded
-derived category (objective 4). See `docs/STATUS.md` for the detailed breakdown of what is
-proved and what remains.
+- The unconditional bounded derived stable infinity-category enhancement `D^b(MetrizableLCA, E)` (`LeanLCAExactChallenge.Infinity.metrizableLCABoundedDerivedInfinityCategory` and `metrizableEquivalenceForcingQCat_stableSquareCalculus`), together with the ordinary triangulated bounded-derived structure on `HomotopyVerdierCategory`.
 
 ## Useful Checks
 
 ```bash
 lake build LeanLCAExactChallenge
 scripts/audit_no_generated_files.sh
-scripts/audit_no_forbidden_lean_tokens.sh LeanLCAExactChallenge
-git diff --check
+scripts/audit_no_forbidden_lean_tokens.sh LeanLCAExactChallenge LeanLCAExactChallenge.lean
+git diff --check origin/main...HEAD
 ```
 
 Use the Lean sources and the concise research notes under `docs/research/` as the review

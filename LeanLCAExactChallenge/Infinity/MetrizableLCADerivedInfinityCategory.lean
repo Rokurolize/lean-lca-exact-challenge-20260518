@@ -5,6 +5,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 import LeanLCAExactChallenge.Infinity.MetrizableDGDirectStrictCorners
 import LeanLCAExactChallenge.Infinity.QCatLocallyConstantFibrationDescent
 import LeanLCAExactChallenge.Infinity.MetrizableDGDirectRoofCoCartesianClosure
+import LeanLCAExactChallenge.Infinity.StableEquivalenceTransferFull
 
 /-!
 # Unconditional Bounded Derived Infinity-Category of `MetrizableLCA`
@@ -29,6 +30,10 @@ unconditionally, we establish Lurie HTT 4.1.2.15 in the `allEdges`-localization 
 - `LeanLCAExactChallenge.Infinity.metrizableLCABoundedDerivedInfinityCategory`:
   the unconditional (zero-hypothesis) `MetrizableLCABoundedDerivedInfinityCategory` package
   for `D^b(MetrizableLCA, E)`.
+- `LeanLCAExactChallenge.Infinity.metrizableEquivalenceForcingQCat_stableSquareCalculus` and
+  `LeanLCAExactChallenge.Infinity.metrizableEquivalenceForcingQCat_stableInfinityStructure`:
+  unconditional transfer of the stable square calculus and stable infinity-category structure
+  to the ordinary localization carrier `metrizableEquivalenceForcingQCat`.
 -/
 
 universe u
@@ -2994,12 +2999,13 @@ private lemma directDG_hdA_under1
 
 /-- **Unconditional Bounded Derived Infinity-Category of `MetrizableLCA`**:
 bundles the Quillen exact structure on `MetrizableLCA`, its idempotent completeness,
-Yoneda `Ext^n`, the bounded derived quasicategory `D^b(MetrizableLCA, E)` realized as the
-dwyer-kan / quasicategory localization of the homotopy-coherent nerve of bounded complexes
-at quasi-isomorphisms, its stable infinity-category structure (finite limits/colimits,
-pushout = pullback squares, suspension equivalence), and the exact equivalence
-`Ho(D^b(MetrizableLCA, E)) ≃ D^b_{tri}(MetrizableLCA, E)` with the ordinary triangulated
-bounded derived category — with zero unproved hypotheses. -/
+Yoneda `Ext^n` groups (`yonedaExtGroup`, `yonedaExtZeroIso`, `yonedaExtBaerSumEqAdd`),
+the bounded derived quasicategory `D^b(MetrizableLCA, E)` realized as the Dwyer-Kan /
+quasicategory localization of the homotopy-coherent nerve of bounded complexes at
+quasi-isomorphisms, its stable infinity-category structure (pointedness, finite
+infinity-limits/colimits, and equivalence of pullback and pushout squares), the equivalence
+`OrdinaryCategory ≌ Ho(D^b(MetrizableLCA, E))`, and the triangulated bounded derived
+category package on `HomotopyVerdierCategory` — with zero unproved hypotheses. -/
 noncomputable def metrizableLCABoundedDerivedInfinityCategory :
     MetrizableLCABoundedDerivedInfinityCategory :=
   metrizableLCABoundedDerivedInfinityCategory_of_strict_and_overADescent
@@ -3010,6 +3016,22 @@ noncomputable def metrizableLCABoundedDerivedInfinityCategory :
     directDG_hdA_over0
     directDG_hSmooth_under1
     directDG_hdA_under1
+
+/-- Unconditional `StableSquareCalculus` on the fixed ordinary localization carrier
+`metrizableEquivalenceForcingQCat`, transferred from `directDGEquivalenceForcingQCat` along
+the inverse of the proved base-change bicategorical equivalence. -/
+noncomputable def metrizableEquivalenceForcingQCat_stableSquareCalculus :
+    StableSquareCalculus metrizableEquivalenceForcingQCat :=
+  metrizableLCABoundedDerivedInfinityCategory.stableSquareCalculus.ofBicategoricalEquivalence
+    (reverseBicategoricalEquivalence
+      metrizableLCABoundedDerivedInfinityCategory.baseChangeIsEquivalence.choose)
+
+/-- Unconditional `StableInfinityStructure` on the fixed ordinary localization carrier
+`metrizableEquivalenceForcingQCat`, derived from
+`metrizableEquivalenceForcingQCat_stableSquareCalculus`. -/
+noncomputable def metrizableEquivalenceForcingQCat_stableInfinityStructure :
+    StableInfinityStructure metrizableEquivalenceForcingQCat :=
+  metrizableEquivalenceForcingQCat_stableSquareCalculus.toStableInfinityStructure
 
 end Section3
 

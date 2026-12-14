@@ -3461,6 +3461,8 @@ inductive YonedaRelGenerator (X Y : C) :
   | homTailLeft {W : C} {m n : ℕ}
       (pull : {A B V : C} → (f : A ⟶ B) → ShortExactExtension B V →
         ShortExactExtension A V)
+      (pullData : ∀ {A B V : C} (f : A ⟶ B) (e : ShortExactExtension B V),
+        ShortExactExtension.PullbackData e f (pull f e))
       {a b : YonedaExtension X W (m + 1)}
       (h : YonedaExtension.HomTailData a b)
       (c : YonedaExtension W Y (n + 1)) :
@@ -4119,10 +4121,10 @@ theorem pullbackHead_relationSubgroup_le {X' : C} (f : X' ⟶ X)
   | homTail h =>
       exact pullbackHeadFreeHomWith_homTail_mem (X := X) (Y := Y) f pull
         pullPushoutData h
-  | homTailLeft pullLeft h c =>
+  | homTailLeft pullLeft pullLeftData h c =>
       simpa [pullbackHeadFreeHomWith, map_sub, Nat.add_assoc] using
         YonedaRelGenerator.mem_relationSubgroup
-          (YonedaRelGenerator.homTailLeft (X := X') (Y := Y) pullLeft
+          (YonedaRelGenerator.homTailLeft (X := X') (Y := Y) pullLeft pullLeftData
             (YonedaExtension.HomTailData.pullbackHeadWith f pull pullPushoutData h) c)
 
 /-- The additive group structure on exact-category Yoneda Ext. -/
@@ -4437,6 +4439,8 @@ theorem ofExtension_eq_ofExtension_of_homTailData
 theorem ofExtension_eq_ofExtension_of_homTailLeftWith
     (pull : {A B W : C} → (f : A ⟶ B) → ShortExactExtension B W →
       ShortExactExtension A W)
+    (pullData : ∀ {A B W : C} (f : A ⟶ B) (e : ShortExactExtension B W),
+      ShortExactExtension.PullbackData e f (pull f e))
     {W : C} {m n : ℕ} {a b : YonedaExtension X W (m + 1)}
     (h : YonedaExtension.HomTailData a b) (c : YonedaExtension W Y (n + 1)) :
     ofExtension (X := X) (Y := Y) (n := n + (m + 1))
@@ -4450,7 +4454,7 @@ theorem ofExtension_eq_ofExtension_of_homTailLeftWith
       PositiveYonedaExtFree X Y (n + (m + 1))) : PositiveYonedaExt X Y (n + (m + 1)))
   rw [QuotientAddGroup.eq_iff_sub_mem]
   exact YonedaRelGenerator.mem_relationSubgroup
-    (YonedaRelGenerator.homTailLeft (X := X) (Y := Y) pull h c)
+    (YonedaRelGenerator.homTailLeft (X := X) (Y := Y) pull pullData h c)
 
 /-- A one-fold extension followed by a hom tail equals its pushed-out extension. -/
 theorem ofExtension_cons_ofHom_eq_of_pushoutData
@@ -4929,6 +4933,8 @@ private theorem consLeft_homTailLeft_mem {W : C} {m n : ℕ}
     (e : ShortExactExtension X Y)
     (pull : {A B V : C} → (A ⟶ B) → ShortExactExtension B V →
       ShortExactExtension A V)
+    (pullData : ∀ {A B V : C} (f : A ⟶ B) (e : ShortExactExtension B V),
+      ShortExactExtension.PullbackData e f (pull f e))
     {a b : YonedaExtension Y W (m + 1)}
     (h : YonedaExtension.HomTailData a b)
     (c : YonedaExtension W Z (n + 1)) :
@@ -4938,7 +4944,7 @@ private theorem consLeft_homTailLeft_mem {W : C} {m n : ℕ}
         (YonedaExtension.spliceLeftWith pull b c)) ∈
       yonedaRelationSubgroup X Z (n + (m + 1) + 1) := by
   have hmem := YonedaRelGenerator.mem_relationSubgroup
-    (YonedaRelGenerator.homTailLeft (X := X) (Y := Z) pull
+    (YonedaRelGenerator.homTailLeft (X := X) (Y := Z) pull pullData
       (YonedaExtension.HomTailData.cons e h) c)
   exact hmem
 
@@ -4988,10 +4994,10 @@ theorem consLeft_relationSubgroup_le (e : ShortExactExtension X Y) (n : ℕ) :
         YonedaRelGenerator.mem_relationSubgroup
           (YonedaRelGenerator.homTail (X := X) (Y := Z)
             (YonedaExtension.HomTailData.cons e h))
-  | homTailLeft pull h c =>
+  | homTailLeft pull pullData h c =>
       simpa [consLeftFreeHom, YonedaExtension.consLeftMap, map_sub,
         YonedaExtension.spliceLeftWith] using
-        consLeft_homTailLeft_mem (X := X) (Z := Z) e pull h c
+        consLeft_homTailLeft_mem (X := X) (Z := Z) e pull pullData h c
   | baer h =>
       simpa [consLeftFreeHom, YonedaExtension.consLeftMap, map_sub] using
         YonedaRelGenerator.mem_relationSubgroup
@@ -5771,10 +5777,10 @@ theorem composeTailHom_relationSubgroup_le {Y' : C} (f : Y ⟶ Y')
       exact composeTailHomFreeHom_splitFactor_mem (X := X) f push pushData pushSplit h
   | homTail h =>
       exact composeTailHomFreeHom_homTail_mem (X := X) f push pushData pushAssocIso h
-  | homTailLeft pullLeft h c =>
+  | homTailLeft pullLeft pullLeftData h c =>
       simpa [composeTailHomFreeHom, map_sub, Nat.add_assoc] using
         YonedaRelGenerator.mem_relationSubgroup
-          (YonedaRelGenerator.homTailLeft (X := X) (Y := Y') pullLeft h
+          (YonedaRelGenerator.homTailLeft (X := X) (Y := Y') pullLeft pullLeftData h
             (YonedaExtension.composeTailHom f c))
 
 /--
@@ -6073,6 +6079,8 @@ theorem leftProductByYonedaExtensionWith_ofExtension_eq_of_homTailLeftChain
     [HasBinaryBiproducts C]
     (pull : {A B W : C} → (f : A ⟶ B) → ShortExactExtension B W →
       ShortExactExtension A W)
+    (pullData : ∀ {A B W : C} (f : A ⟶ B) (e : ShortExactExtension B W),
+      ShortExactExtension.PullbackData e f (pull f e))
     (pullIso : ∀ {A B W : C} (f : A ⟶ B)
       {e e' : ShortExactExtension B W},
       ShortExactExtension.Iso e e' → ShortExactExtension.Iso (pull f e) (pull f e'))
@@ -6103,13 +6111,15 @@ theorem leftProductByYonedaExtensionWith_ofExtension_eq_of_homTailLeftChain
         (ofExtension (X := Y) (Y := Z) (n := n) c) := by
   rw [leftProductByYonedaExtensionWith_ofExtension,
     leftProductByYonedaExtensionWith_ofExtension]
-  exact ofExtension_eq_ofExtension_of_homTailLeftWith pull h c
+  exact ofExtension_eq_ofExtension_of_homTailLeftWith pull pullData h c
 
 /-- Conditional HomTail left descent gives equality of arbitrary fixed-left maps. -/
 theorem leftProductByYonedaExtensionWith_eq_of_homTailLeftChain
     [HasBinaryBiproducts C]
     (pull : {A B W : C} → (f : A ⟶ B) → ShortExactExtension B W →
       ShortExactExtension A W)
+    (pullData : ∀ {A B W : C} (f : A ⟶ B) (e : ShortExactExtension B W),
+      ShortExactExtension.PullbackData e f (pull f e))
     (pullIso : ∀ {A B W : C} (f : A ⟶ B)
       {e e' : ShortExactExtension B W},
       ShortExactExtension.Iso e e' → ShortExactExtension.Iso (pull f e) (pull f e'))
@@ -6146,7 +6156,7 @@ theorem leftProductByYonedaExtensionWith_eq_of_homTailLeftChain
       pullBaer pullPushoutData b n
       (ofExtension (X := Y) (Y := Z) (n := n) c)
   exact leftProductByYonedaExtensionWith_ofExtension_eq_of_homTailLeftChain
-    pull pullIso pullIsoBetween pullSplit pullBaer pullPushoutData h c
+    pull pullData pullIso pullIsoBetween pullSplit pullBaer pullPushoutData h c
 
 /-- MetrizableLCA HomTail left descent for arbitrary fixed-left maps. -/
 theorem leftProductByYonedaExtension_metrizableWithPushoutData_eq_of_homTailLeftChain
@@ -6168,6 +6178,7 @@ theorem leftProductByYonedaExtension_metrizableWithPushoutData_eq_of_homTailLeft
   leftProductByYonedaExtensionWith_eq_of_homTailLeftChain
     (C := MetrizableLCA.{u}) (X := X) (Y := Y) (Z := Z)
     (fun {_ _ _} f e => MetrizableLCA.shortExactExtensionPullback e f)
+    (fun {_ _ _} f e => MetrizableLCA.shortExactExtensionPullbackData e f)
     (fun {_ _ _} f {_ _} h => MetrizableLCA.shortExactExtensionPullbackIso f h)
     (fun {_ _ _ _} f {_} {_} {_} h =>
       MetrizableLCA.shortExactExtensionPullbackIsoBetween f h)
@@ -6332,6 +6343,9 @@ theorem yonedaProductLeftFreeHom_homTailLeft_eq_zero
     (pull : {A B V : MetrizableLCA.{u}} → (f : A ⟶ B) →
       ShortExactExtension (C := MetrizableLCA.{u}) B V →
         ShortExactExtension (C := MetrizableLCA.{u}) A V)
+    (pullData : ∀ {A B V : MetrizableLCA.{u}} (f : A ⟶ B)
+      (e : ShortExactExtension (C := MetrizableLCA.{u}) B V),
+        ShortExactExtension.PullbackData e f (pull f e))
     {a b : YonedaExtension (C := MetrizableLCA.{u}) X W (m + 1)}
     (h : YonedaExtension.HomTailData (C := MetrizableLCA.{u}) a b)
     (c : YonedaExtension (C := MetrizableLCA.{u}) W Y (n + 1)) :
@@ -6370,7 +6384,7 @@ theorem yonedaProductLeftFreeHom_homTailLeft_eq_zero
   have hb := YonedaExtension.spliceLeftWith_assoc_heq pull
     (fun {_ _ _} f e => MetrizableLCA.shortExactExtensionPullback e f) b c r
   have gen := YonedaRelGenerator.mem_relationSubgroup
-    (YonedaRelGenerator.homTailLeft (C := MetrizableLCA.{u}) (X := X) (Y := Z) pull h
+    (YonedaRelGenerator.homTailLeft (C := MetrizableLCA.{u}) (X := X) (Y := Z) pull pullData h
       (YonedaExtension.spliceLeftWith (C := MetrizableLCA.{u})
         (fun {_ _ _} f e => MetrizableLCA.shortExactExtensionPullback e f) c r))
   rw! [ha, hb]
@@ -6407,9 +6421,9 @@ theorem yonedaProductLeft_relationSubgroup_le
       exact yonedaProductLeftFreeHom_splitFactor_eq_zero (X := X) (Y := Y) (Z := Z) h
   | homTail h =>
       exact yonedaProductLeftFreeHom_homTail_eq_zero (X := X) (Y := Y) (Z := Z) h
-  | homTailLeft pull h c =>
+  | homTailLeft pull pullData h c =>
       exact yonedaProductLeftFreeHom_homTailLeft_eq_zero
-        (X := X) (Y := Y) (Z := Z) pull h c
+        (X := X) (Y := Y) (Z := Z) pull pullData h c
 
 /-- Quotient-wide positive-degree Yoneda product, additive in both variables. -/
 noncomputable def yonedaProduct

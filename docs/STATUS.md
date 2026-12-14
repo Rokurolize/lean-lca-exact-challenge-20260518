@@ -9,14 +9,14 @@ Honest snapshot of the four project objectives. Updated at milestones only; see 
 | 1 | Quillen exact category formalized (standard Quillen 1973 / Bühler 2010 Def. 2.1 on `v4.36.0`) | Complete |
 | 2 | `(MetrizableLCA, E)` is an exact category (full strengthened axioms, quotient isos, universe note) | Complete |
 | 3 | Yoneda Ext groups (Baer sum, `-𝟙` inverse, `Ext⁰ ≃+ Hom`, `yonedaProductAll` + units, 6-term LES) | Complete |
-| 4 | Bounded derived ∞-category `D^b(MetrizableLCA, E)` (unconditional stable ∞-category enhancement + `Ho(D^b) ≃ D^b_{tri}`) | Complete |
+| 4 | Bounded derived ∞-category `D^b(MetrizableLCA, E)` (unconditional stable ∞-category enhancement + ordinary homotopy-category equivalence) | Complete |
 
 ### Toolchain & Stages 1–3 detail (Lean / Mathlib `v4.36.0`)
 
 - **Toolchain**: Upgraded to `leanprover/lean4:v4.36.0` / Mathlib `v4.36.0` (`fc4f59e577feb1a4956671bc04ac18aaaf8cd842`).
 - **Stage 1 (`ExactCategory/Basic.lean`)**: Strengthened `QuillenExactCategory` to require `[HasFiniteBiproducts C]`, kernel–cokernel pairs in `C` (`isKernel_of_conflation`, `isCokernel_of_conflation`), closure under isomorphisms, split conflations (deriving Quillen's (E0)), (E1)/(E1ᵒᵖ) composition closure, and (E2)/(E2ᵒᵖ) pushout/pullback existence and stability (`hasPushout_of_inflation`, `hasPullback_of_deflation`). Verified sanity instances `splitExactCategory` and `abelianExactCategory`.
-- **Stage 2 (`LCA/Basic.lean`, `LCA/Quotient.lean`, `LCA/Pullback.lean`, `LCA/Pushout.lean`, `LCA/StrictExact.lean`, `LCA/ExactCategory.lean`)**: Documented the `Type u` / `Category.{u}` universe choice, proved `(MetrizableLCA, strictShortExact)` satisfies every strengthened Stage 1 axiom (`MetrizableLCA.instQuillenExactCategory`), exposed categorical kernel–cokernel characterizations in `MetrizableLCA` and via `forgetToAddCommGrp`, and exposed explicit quotient isomorphisms `B ⧸ range(i) ≅ C`.
-- **Stage 3 (`Ext/Yoneda.lean`)**: Completed the `Ext¹` Baer sum abelian group with explicit `-𝟙` pushout/pullback inverses (`neg_ofExtension_eq_pushout_neg_id`, `neg_ofExtension_eq_pullback_neg_id`), bifunctoriality and bilinearity, `Ext⁰ ≃+ Hom` (`zero_addEquiv_hom`), unified all-degree Yoneda splice product (`yonedaProductAll`) with left/right identity laws and associativity, covariant and contravariant 6-term `Hom`–`Ext¹` long exact sequences with exactness proved at every term, higher connecting morphisms, and `MetrizableLCA` specializations.
+- **Stage 2 (`LCA/Basic.lean`, `LCA/Quotient.lean`, `LCA/Pullback.lean`, `LCA/Pushout.lean`, `LCA/StrictExact.lean`, `LCA/ExactCategory.lean`)**: Documented the `Type u` / `Category.{u}` universe choice, proved `(MetrizableLCA, strictShortExact)` satisfies every strengthened Stage 1 axiom (`MetrizableLCA.instQuillenExactCategory`), exposed categorical kernel–cokernel characterizations in `MetrizableLCA` and via `forgetToAddCommGrpCat`, and exposed explicit quotient isomorphisms `B ⧸ range(i) ≅ C`.
+- **Stage 3 (`Ext/Yoneda.lean`)**: Completed the `Ext¹` Baer sum abelian group with explicit `-𝟙` pushout/pullback inverses (`neg_ofExtension_eq_pushout_neg_id`, `neg_ofExtension_eq_pullback_neg_id`), bifunctoriality and bilinearity, `Ext⁰ ≃+ Hom` (`zero_addEquiv_hom`), unified all-degree Yoneda splice product (`yonedaProductAll`) with left/right identity laws (`yonedaProductAll_id_left`, `yonedaProductAll_id_right`) and positive-degree associativity (`yonedaProduct_assoc`), covariant and contravariant 6-term `Hom`–`Ext¹` long exact sequences with exactness proved at every term, higher connecting morphisms, and `MetrizableLCA` specializations.
 
 ### Objective 4 detail
 
@@ -27,12 +27,12 @@ LeanLCAExactChallenge.Infinity.metrizableLCABoundedDerivedInfinityCategory :
   LeanLCAExactChallenge.Infinity.MetrizableBoundedComplexes.MetrizableLCABoundedDerivedInfinityCategory
 ```
 
-is constructed in `LeanLCAExactChallenge/Infinity/MetrizableLCADerivedInfinityCategory.lean` (3,017 lines), bundling:
+is constructed in `LeanLCAExactChallenge/Infinity/MetrizableLCADerivedInfinityCategory.lean` together with the unconditional public transfers `metrizableEquivalenceForcingQCat_stableSquareCalculus : StableSquareCalculus metrizableEquivalenceForcingQCat` and `metrizableEquivalenceForcingQCat_stableInfinityStructure : StableInfinityStructure metrizableEquivalenceForcingQCat`, bundling:
 - the Quillen exact category structure on `(MetrizableLCA, strictShortExact)` and its idempotent completeness;
-- the Yoneda `Ext^n` groups and all-degree Yoneda product;
+- the Yoneda `Ext^n` groups (`yonedaExtGroup`, `yonedaExtZeroIso`, `yonedaExtBaerSumEqAdd`; with `yonedaProductAll` and 6-term long exact sequences in `Ext/Yoneda.lean`);
 - the bounded derived quasicategory `D^b(MetrizableLCA, E)` realized as the quasicategory localization of the homotopy-coherent nerve of bounded complexes at corrected quasi-isomorphisms, satisfying the full mapping-quasicategory localization universal property;
-- the genuine stable ∞-category structure on `D^b(MetrizableLCA, E)` (pointedness, finite ∞-limits and ∞-colimits, equivalence of cartesian and cocartesian squares, and suspension equivalence); and
-- the canonical equivalence `Ho(D^b(MetrizableLCA, E)) ≃ D^b_{tri}(MetrizableLCA, E)` with the ordinary triangulated bounded derived category (preadditivity, zero object, finite biproducts, shift additivity, `Pretriangulated`, and `IsTriangulated`).
+- the genuine stable ∞-category structure on `D^b(MetrizableLCA, E)` (pointedness, finite ∞-limits and ∞-colimits, and equivalence of cartesian and cocartesian squares) — transferred to both `directDGEquivalenceForcingQCat` and `metrizableEquivalenceForcingQCat`; and
+- the equivalence `OrdinaryCategory ≌ Ho(directDGEquivalenceForcingQCat)` together with the ordinary triangulated bounded derived category package (`Pretriangulated` and `IsTriangulated` on `HomotopyVerdierCategory`, with preadditivity, zero object, finite biproducts, and shift additivity).
 
 Key Stage 4 completion milestones verified on `v4.36.0` (zero `sorry`/`admit`/`axiom`/`unsafe`/`native_decide`):
 
