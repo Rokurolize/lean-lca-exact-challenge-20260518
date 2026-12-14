@@ -1,6 +1,7 @@
 /-
 Copyright (c) 2026 LeanLCAExactChallenge. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Rokurolize
 -/
 import LeanLCAExactChallenge.Infinity.MetrizableDGDirectStrictCorners
 import LeanLCAExactChallenge.Infinity.QCatLocallyConstantFibrationDescent
@@ -46,8 +47,6 @@ universe u
 
 set_option autoImplicit false
 set_option backward.isDefEq.respectTransparency false
-set_option linter.unusedVariables false
-set_option maxHeartbeats 800000
 
 open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory
 open CategoryTheory.MorphismProperty
@@ -137,7 +136,8 @@ private lemma isPushout_subcomplex_of_monic_cover_fin
       ({ app := fun U ↦ TypeCat.ofHom fun y ↦ ⟨tMap.app U y.1, (htMap_mem_A_iff y.1).2 y.2⟩
          naturality := fun U V φ ↦ by
            apply ConcreteCategory.hom_ext; intro y; apply Subtype.ext
-           exact ConcreteCategory.congr_hom (tMap.naturality φ) y.1 } : (K : SSet.{u}) ⟶ (A : SSet.{u}))
+           exact ConcreteCategory.congr_hom (tMap.naturality φ) y.1 } : (K : SSet.{u}) ⟶
+             (A : SSet.{u}))
       K.ι
       (SSet.Subcomplex.homOfLE hle)
       ({ app := fun U ↦ TypeCat.ofHom fun y ↦ ⟨tMap.app U y, htMap_mem_B y⟩
@@ -203,7 +203,8 @@ private lemma isPushout_subcomplex_of_monic_cover_fin
     simp [x.2]
   · apply NatTrans.ext; funext U; apply ConcreteCategory.hom_ext; intro y
     change (if hx : tMap.app U y ∈ A.obj U then sc.inl.app U ⟨tMap.app U y, hx⟩
-      else sc.inr.app U (Classical.choose (hsurj ⟨tMap.app U y, htMap_mem_B y⟩ hx))) = sc.inr.app U y
+      else sc.inr.app U (Classical.choose (hsurj ⟨tMap.app U y, htMap_mem_B y⟩ hx))) =
+        sc.inr.app U y
     by_cases hx : tMap.app U y ∈ A.obj U
     · simp only [hx, ↓reduceDIte]
       have hK : y ∈ K.obj U := (htMap_mem_A_iff y).1 hx
@@ -452,7 +453,8 @@ private lemma prismLift_of_coCartesian_fin
           let s : (Δ[d + 1] : SSet.{u}).obj U :=
             SSet.stdSimplex.objEquiv.symm (SimplexCategory.Hom.mk ⟨sFun, fun a b hab ↦ by
               simp only [sFun, Fin.le_def]
-              exact Nat.add_le_add_right ((SSet.stdSimplex.objEquiv p.1).toOrderHom.monotone hab) 1⟩)
+              exact Nat.add_le_add_right ((SSet.stdSimplex.objEquiv p.1).toOrderHom.monotone hab)
+                1⟩)
           refine ⟨s, Prod.ext ?_ ?_⟩
           · apply SSet.stdSimplex.ext; intro t
             apply Fin.ext
@@ -460,7 +462,8 @@ private lemma prismLift_of_coCartesian_fin
               ((SSet.stdSimplex.objEquiv p.1).toOrderHom t).val
             dsimp only [prismShuffleFst_fin, sFun]; simp
           · apply SSet.stdSimplex.ext; intro t
-            change (if ((SSet.stdSimplex.objEquiv p.1).toOrderHom t).val + 1 ≤ 0 then (0 : Fin 2) else 1) =
+            change (if ((SSet.stdSimplex.objEquiv p.1).toOrderHom t).val +
+              1 ≤ 0 then (0 : Fin 2) else 1) =
               (SSet.stdSimplex.objEquiv p.2).toOrderHom t
             rw [h1 t]; simp
         · push Not at h0 h1
@@ -518,7 +521,8 @@ private lemma prismLift_of_coCartesian_fin
                 rw [htMax_mem] at this; exact Nat.eq_zero_of_le_zero this
               have hjle : j.val ≤ ((SSet.stdSimplex.objEquiv p.1).toOrderHom t).val :=
                 (SSet.stdSimplex.objEquiv p.1).toOrderHom.monotone (le_of_lt htgt)
-              have hnot : ¬ (((SSet.stdSimplex.objEquiv p.1).toOrderHom t).val + 1 ≤ j.val) := by omega
+              have hnot : ¬ (((SSet.stdSimplex.objEquiv p.1).toOrderHom t).val + 1 ≤ j.val) :=
+                by omega
               simp [ht, hnot]
           · apply SSet.stdSimplex.ext; intro t
             change (if (sFun t).val ≤ j.val then (0 : Fin 2) else 1) =
@@ -536,7 +540,8 @@ private lemma prismLift_of_coCartesian_fin
                 rw [htMax_mem] at this; exact Nat.eq_zero_of_le_zero this
               have hjle : j.val ≤ ((SSet.stdSimplex.objEquiv p.1).toOrderHom t).val :=
                 (SSet.stdSimplex.objEquiv p.1).toOrderHom.monotone (le_of_lt htgt)
-              have hnot : ¬ (((SSet.stdSimplex.objEquiv p.1).toOrderHom t).val + 1 ≤ j.val) := by omega
+              have hnot : ¬ (((SSet.stdSimplex.objEquiv p.1).toOrderHom t).val + 1 ≤ j.val) :=
+                by omega
               simp only [ht, ↓reduceIte, hnot]
               have hlt := ((SSet.stdSimplex.objEquiv p.2).toOrderHom t).isLt
               dsimp only [SimplexCategory.len_mk] at hlt
@@ -645,7 +650,8 @@ private lemma prismLift_of_coCartesian_fin
           · by_cases haeq : a.val = j.val + 1
             · by_cases hjd : j.val = d
               · refine Or.inl (Or.inl fun t ↦ ?_)
-                change (if ((SSet.stdSimplex.objEquiv s).toOrderHom t).val ≤ j.val then (0 : Fin 2) else 1) = 0
+                change (if ((SSet.stdSimplex.objEquiv s).toOrderHom t).val ≤ j.val then (0 : Fin 2)
+                  else 1) = 0
                 have hle_j : ((SSet.stdSimplex.objEquiv s).toOrderHom t).val ≤ j.val := by
                   have hlt := ((SSet.stdSimplex.objEquiv s).toOrderHom t).isLt
                   dsimp only [SimplexCategory.len_mk] at hlt
@@ -659,7 +665,9 @@ private lemma prismLift_of_coCartesian_fin
                 · apply SSet.stdSimplex.ext; intro t
                   have hne : ((SSet.stdSimplex.objEquiv s).toOrderHom t).val ≠ j.val + 1 := by
                     intro h; apply hanot
-                    exact ⟨t, Fin.ext (by change ((SSet.stdSimplex.objEquiv s).toOrderHom t).val = a.val; omega)⟩
+                    exact ⟨t, Fin.ext (by
+                      change ((SSet.stdSimplex.objEquiv s).toOrderHom t).val = a.val
+                      omega)⟩
                   apply Fin.ext
                   change (if h : ((SSet.stdSimplex.objEquiv s).toOrderHom t).val ≤ i.val then
                       (⟨((SSet.stdSimplex.objEquiv s).toOrderHom t).val, _⟩ : Fin (d + 1))
@@ -672,9 +680,13 @@ private lemma prismLift_of_coCartesian_fin
                 · apply SSet.stdSimplex.ext; intro t
                   have hne : ((SSet.stdSimplex.objEquiv s).toOrderHom t).val ≠ j.val + 1 := by
                     intro h; apply hanot
-                    exact ⟨t, Fin.ext (by change ((SSet.stdSimplex.objEquiv s).toOrderHom t).val = a.val; omega)⟩
-                  change (if ((SSet.stdSimplex.objEquiv s).toOrderHom t).val ≤ i.val then (0 : Fin 2) else 1) =
-                    (if ((SSet.stdSimplex.objEquiv s).toOrderHom t).val ≤ j.val then (0 : Fin 2) else 1)
+                    exact ⟨t, Fin.ext (by
+                      change ((SSet.stdSimplex.objEquiv s).toOrderHom t).val = a.val
+                      omega)⟩
+                  change (if ((SSet.stdSimplex.objEquiv s).toOrderHom t).val ≤ i.val then (0 : Fin
+                    2) else 1) =
+                    (if ((SSet.stdSimplex.objEquiv s).toOrderHom t).val ≤ j.val then (0 : Fin 2)
+                      else 1)
                   dsimp only [i]
                   split_ifs with c1 c2 c2 <;> omega
             · have hagt : j.val + 1 < a.val := by
@@ -686,7 +698,8 @@ private lemma prismLift_of_coCartesian_fin
               rintro ⟨t, ht⟩
               apply hanot; refine ⟨t, ?_⟩
               change (SSet.stdSimplex.objEquiv s).toOrderHom t = a
-              change prismShuffleFst_fin d j ((SSet.stdSimplex.objEquiv s).toOrderHom t) = ⟨a.val - 1, by omega⟩ at ht
+              change prismShuffleFst_fin d j ((SSet.stdSimplex.objEquiv s).toOrderHom t) =
+                ⟨a.val - 1, by omega⟩ at ht
               dsimp only [prismShuffleFst_fin] at ht
               apply Fin.ext
               split_ifs at ht with c <;> simp only [Fin.ext_iff] at ht <;> omega
@@ -800,7 +813,8 @@ private lemma prismLift_of_coCartesian_fin
       let Lnext : (prismFilt_fin.{u} d (r + 1) : SSet.{u}) ⟶ E' :=
         hpo.desc Lr lS hlS_left.symm
       refine ⟨Lnext, ?_, ?_⟩
-      · have hcomp : SSet.Subcomplex.homOfLE (show prismBaseSub_fin.{u} d ≤ prismFilt_fin.{u} d (r + 1) from
+      · have hcomp : SSet.Subcomplex.homOfLE (show prismBaseSub_fin.{u} d ≤ prismFilt_fin.{u} d (r
+        + 1) from
             fun _ _ hp ↦ Or.inl hp) =
             SSet.Subcomplex.homOfLE (show prismBaseSub_fin.{u} d ≤ prismFilt_fin.{u} d r from
               fun _ _ hp ↦ Or.inl hp) ≫ SSet.Subcomplex.homOfLE hle := rfl
@@ -833,7 +847,7 @@ private def simplexLastContractionMap (n : ℕ) :
             (SSet.stdSimplex.objEquiv p.1).toOrderHom t
           else Fin.last (n + 1),
          fun a b hab ↦ by
-           show (if (SSet.stdSimplex.objEquiv p.2).toOrderHom a = 0 then
+           change (if (SSet.stdSimplex.objEquiv p.2).toOrderHom a = 0 then
               (SSet.stdSimplex.objEquiv p.1).toOrderHom a else Fin.last (n + 1)) ≤
             (if (SSet.stdSimplex.objEquiv p.2).toOrderHom b = 0 then
               (SSet.stdSimplex.objEquiv p.1).toOrderHom b else Fin.last (n + 1))
@@ -843,7 +857,8 @@ private def simplexLastContractionMap (n : ℕ) :
            · exact Fin.le_last _
            · exfalso
              have h1 : (SSet.stdSimplex.objEquiv p.2).toOrderHom a = 1 := by
-               rcases Fin.eq_zero_or_eq_succ ((SSet.stdSimplex.objEquiv p.2).toOrderHom a) with h0 | ⟨j, hj⟩
+               rcases Fin.eq_zero_or_eq_succ ((SSet.stdSimplex.objEquiv p.2).toOrderHom a) with h0
+                 | ⟨j, hj⟩
                · exact absurd h0 ha
                · rw [hj, Fin.eq_zero j]; rfl
              rw [h1, hb] at hε; exact absurd hε (by decide)
@@ -971,7 +986,8 @@ private lemma exists_coCartesian_pushforward_homotopy_subcomplex
     have hnat : (q.app (op ⦋1⦌) (E.σ (0 : Fin 1) v)).1 =
         (Δ[n + 1] : SSet.{u}).σ (0 : Fin 1) (q.app (op ⦋0⦌) v).1 :=
       congrArg Subtype.val (NatTrans.naturality_apply q (SimplexCategory.σ (0 : Fin 1)).op v)
-    change (if (SSet.stdSimplex.objEquiv id1).toOrderHom ((SimplexCategory.δ (1 : Fin 2)).toOrderHom 0) = 0 then
+    change (if (SSet.stdSimplex.objEquiv id1).toOrderHom ((SimplexCategory.δ (1 : Fin
+      2)).toOrderHom 0) = 0 then
         (SSet.stdSimplex.objEquiv (q.app (op ⦋1⦌) (E.σ (0 : Fin 1) v)).1).toOrderHom
           ((SimplexCategory.δ (1 : Fin 2)).toOrderHom 0)
       else Fin.last (n + 1)) = (SSet.stdSimplex.objEquiv (q.app (op ⦋0⦌) v).1).toOrderHom 0
@@ -1005,10 +1021,12 @@ private lemma exists_coCartesian_pushforward_homotopy_subcomplex
             (SSet.stdSimplex.objEquiv (q.app (op ⦋1⦌) (E.σ (0 : Fin 1) v)).1).toOrderHom t
           else Fin.last (n + 1))
         rw [hqv]; split_ifs <;> rfl
-      · change E.map (SimplexCategory.δ (1 : Fin 2)).op (E.map (SimplexCategory.σ (0 : Fin 1)).op v) = v
+      · change E.map (SimplexCategory.δ (1 : Fin 2)).op (E.map (SimplexCategory.σ (0 : Fin 1)).op
+        v) = v
         rw [sset_map_comp_apply_fin]
         have hδσ : SimplexCategory.δ (1 : Fin 2) ≫ SimplexCategory.σ (0 : Fin 1) = 𝟙 ⦋0⦌ := by
-          ext t; exact (congrArg Fin.val (Fin.eq_zero _)).trans (congrArg Fin.val (Fin.eq_zero _)).symm
+          ext t; exact (congrArg Fin.val (Fin.eq_zero _)).trans (congrArg Fin.val (Fin.eq_zero
+            _)).symm
         change E.map (SimplexCategory.δ (1 : Fin 2) ≫ SimplexCategory.σ (0 : Fin 1)).op v = v
         rw [hδσ, op_id, E.map_id]; rfl
       · apply isCoCartesianEdge_of_pullback_fin q₀ S.ι
@@ -1046,10 +1064,12 @@ private lemma exists_coCartesian_pushforward_homotopy_subcomplex
           have h : SSet.yonedaEquiv.symm x₁ = SSet.yonedaEquiv.symm x₂ := by
             apply pullback.hom_ext
             · apply SSet.yonedaEquiv.injective
-              rw [SSet.yonedaEquiv_comp, SSet.yonedaEquiv_comp, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
+              rw [SSet.yonedaEquiv_comp, SSet.yonedaEquiv_comp, Equiv.apply_symm_apply,
+                Equiv.apply_symm_apply]
               exact h1
             · apply SSet.yonedaEquiv.injective
-              rw [SSet.yonedaEquiv_comp, SSet.yonedaEquiv_comp, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
+              rw [SSet.yonedaEquiv_comp, SSet.yonedaEquiv_comp, Equiv.apply_symm_apply,
+                Equiv.apply_symm_apply]
               exact h2
           exact SSet.yonedaEquiv.symm.injective h
         apply hmono_pb
@@ -1074,25 +1094,11 @@ private lemma exists_coCartesian_pushforward_homotopy_subcomplex
       (SSet.stdSimplex.objEquiv (q.app (op ⦋0⦌) v).1).toOrderHom 0 = Fin.last (n + 1) →
       chosenCoCart v = E.σ (0 : Fin 1) v :=
     fun v hv ↦ (Classical.choose_spec (hchosen v)).2.2.2 hv
-  -- Base case `d = 0`: `subSkE q 0` has only `ε = 0` or `q x = Fin.last (n + 1)`; lift is `(x, ε) ↦ x`.
-  let base0 : SubLiftAt hS_closed q 0 :=
-    ⟨{ app := fun _ ↦ TypeCat.ofHom fun p ↦ p.1.1
-       naturality := fun _ _ _ ↦ rfl },
-     by
-       apply NatTrans.ext; funext U; apply ConcreteCategory.hom_ext; intro p
-       apply Subtype.ext; apply SSet.stdSimplex.ext; intro t
-       change (SSet.stdSimplex.objEquiv (q.app U p.1.1).1).toOrderHom t =
-         (if (SSet.stdSimplex.objEquiv p.1.2).toOrderHom t = 0 then
-            (SSet.stdSimplex.objEquiv (q.app U p.1.1).1).toOrderHom t else Fin.last (n + 1))
-       rcases p.2 with h0 | h1 | ⟨_, hr, _⟩
-       · rw [h0 t, ite_eq_left rfl]
-       · rw [h1 t]; split_ifs <;> rfl
-       · omega,
-     fun _ ↦ rfl, fun _ _ _ ↦ rfl⟩
   -- Step `d = 0 → d = 1`: extend to 0-simplices via `chosenCoCart`.
   let lift01 : SubLiftAt hS_closed q 1 := by
     let mapAt : ∀ (U : SimplexCategoryᵒᵖ) (p : (subSkE q 1).obj U), E.obj U := fun U p ↦
-      if h0 : ∀ t : Fin (U.unop.len + 1), (SSet.stdSimplex.objEquiv p.1.2).toOrderHom t = 0 then p.1.1
+      if h0 : ∀ t : Fin (U.unop.len + 1), (SSet.stdSimplex.objEquiv p.1.2).toOrderHom t =
+        0 then p.1.1
       else if h1 : ∀ t : Fin (U.unop.len + 1),
           (SSet.stdSimplex.objEquiv (q.app U p.1.1).1).toOrderHom t = Fin.last (n + 1) then p.1.1
       else
@@ -1105,7 +1111,8 @@ private lemma exists_coCartesian_pushforward_homotopy_subcomplex
       intro U p ⟨r, hr, f, y, hy⟩
       have hr0 : r = 0 := by omega
       subst hr0
-      have hf : f = SimplexCategory.const U.unop ⦋0⦌ 0 := by ext t; exact congrArg Fin.val (Fin.eq_zero _)
+      have hf : f = SimplexCategory.const U.unop ⦋0⦌ 0 :=
+        by ext t; exact congrArg Fin.val (Fin.eq_zero _)
       subst hf
       rw [hy, sset_map_comp_apply_fin, sset_map_comp_apply_fin]
       have hcc : SimplexCategory.const U.unop ⦋0⦌ 0 ≫
@@ -1137,7 +1144,8 @@ private lemma exists_coCartesian_pushforward_homotopy_subcomplex
           change (SSet.stdSimplex.objEquiv (q.app (op ⦋0⦌) _).1).toOrderHom 0 = Fin.last (n + 1)
           rw [hnat]; exact h1 0
         rw [hchosen_last _ hv_last]
-        change p.1.1 = E.map (SSet.stdSimplex.objEquiv p.1.2).op (E.map (SimplexCategory.σ (0 : Fin 1)).op _)
+        change p.1.1 =
+          E.map (SSet.stdSimplex.objEquiv p.1.2).op (E.map (SimplexCategory.σ (0 : Fin 1)).op _)
         rw [sset_map_comp_apply_fin]
         have hc : SSet.stdSimplex.objEquiv p.1.2 ≫ SimplexCategory.σ (0 : Fin 1) =
             SimplexCategory.const U.unop ⦋0⦌ 0 := by ext t; exact congrArg Fin.val (Fin.eq_zero _)
@@ -1148,44 +1156,56 @@ private lemma exists_coCartesian_pushforward_homotopy_subcomplex
               naturality := fun U V φ ↦ by
                 apply ConcreteCategory.hom_ext; intro p
                 rcases p.2 with h0 | h1 | hsk
-                · have h0' : ∀ t, (SSet.stdSimplex.objEquiv ((Δ[1] : SSet.{u}).map φ p.1.2)).toOrderHom t = 0 :=
+                · have h0' : ∀ t,
+                  (SSet.stdSimplex.objEquiv ((Δ[1] : SSet.{u}).map φ p.1.2)).toOrderHom t = 0 :=
                     fun t ↦ h0 (φ.unop.toOrderHom t)
-                  change mapAt V ⟨(E.map φ p.1.1, (Δ[1] : SSet.{u}).map φ p.1.2), _⟩ = E.map φ (mapAt U p)
+                  change mapAt V ⟨(E.map φ p.1.1, (Δ[1] : SSet.{u}).map φ p.1.2), _⟩ =
+                    E.map φ (mapAt U p)
                   dsimp only [mapAt]
                   rw [dite_eq_left_of_eq_true (eq_true h0'), dite_eq_left_of_eq_true (eq_true h0)]
-                · have h1' : ∀ t, (SSet.stdSimplex.objEquiv (q.app V (E.map φ p.1.1)).1).toOrderHom t =
+                · have h1' : ∀ t,
+                  (SSet.stdSimplex.objEquiv (q.app V (E.map φ p.1.1)).1).toOrderHom t =
                       Fin.last (n + 1) := by
                     intro t
                     have hnat := congrArg Subtype.val (NatTrans.naturality_apply q φ p.1.1)
                     change (SSet.stdSimplex.objEquiv (q.app V (E.map φ p.1.1)).1).toOrderHom t = _
                     rw [hnat]; exact h1 (φ.unop.toOrderHom t)
-                  change mapAt V ⟨(E.map φ p.1.1, (Δ[1] : SSet.{u}).map φ p.1.2), _⟩ = E.map φ (mapAt U p)
+                  change mapAt V ⟨(E.map φ p.1.1, (Δ[1] : SSet.{u}).map φ p.1.2), _⟩ =
+                    E.map φ (mapAt U p)
                   dsimp only [mapAt]
-                  by_cases h0' : ∀ t, (SSet.stdSimplex.objEquiv ((Δ[1] : SSet.{u}).map φ p.1.2)).toOrderHom t = 0
+                  by_cases h0' : ∀ t,
+                    (SSet.stdSimplex.objEquiv ((Δ[1] : SSet.{u}).map φ p.1.2)).toOrderHom t = 0
                   · rw [dite_eq_left_of_eq_true (eq_true h0')]
                     by_cases h0u : ∀ t, (SSet.stdSimplex.objEquiv p.1.2).toOrderHom t = 0
                     · rw [dite_eq_left_of_eq_true (eq_true h0u)]
-                    · rw [dite_eq_right_of_eq_false (eq_false h0u), dite_eq_left_of_eq_true (eq_true h1)]
-                  · rw [dite_eq_right_of_eq_false (eq_false h0'), dite_eq_left_of_eq_true (eq_true h1')]
+                    · rw [dite_eq_right_of_eq_false (eq_false h0u),
+                      dite_eq_left_of_eq_true (eq_true h1)]
+                  · rw [dite_eq_right_of_eq_false (eq_false h0'),
+                    dite_eq_left_of_eq_true (eq_true h1')]
                     by_cases h0u : ∀ t, (SSet.stdSimplex.objEquiv p.1.2).toOrderHom t = 0
                     · rw [dite_eq_left_of_eq_true (eq_true h0u)]
-                    · rw [dite_eq_right_of_eq_false (eq_false h0u), dite_eq_left_of_eq_true (eq_true h1)]
+                    · rw [dite_eq_right_of_eq_false (eq_false h0u),
+                      dite_eq_left_of_eq_true (eq_true h1)]
                 · have hsk' : ∃ (r : ℕ) (_ : r < 1) (f : V.unop ⟶ ⦋r⦌) (y : E _⦋r⦌),
                       E.map φ p.1.1 = E.map f.op y := by
                     obtain ⟨r, hr, f, y, hy⟩ := hsk
                     exact ⟨r, hr, φ.unop ≫ f, y, by rw [hy, sset_map_comp_apply_fin]; rfl⟩
-                  change mapAt V ⟨(E.map φ p.1.1, (Δ[1] : SSet.{u}).map φ p.1.2), _⟩ = E.map φ (mapAt U p)
+                  change mapAt V ⟨(E.map φ p.1.1, (Δ[1] : SSet.{u}).map φ p.1.2), _⟩ =
+                    E.map φ (mapAt U p)
                   rw [hmapAt_eq_of_sk1 _ hsk', hmapAt_eq_of_sk1 p hsk, sset_map_comp_apply_fin]
                   have hv_eq : E.map (SimplexCategory.const ⦋0⦌ V.unop 0).op (E.map φ p.1.1) =
                       E.map (SimplexCategory.const ⦋0⦌ U.unop 0).op p.1.1 := by
                     obtain ⟨r, hr, f, y, hy⟩ := hsk
                     have hr0 : r = 0 := by omega
                     subst hr0
-                    rw [hy, sset_map_comp_apply_fin, sset_map_comp_apply_fin, sset_map_comp_apply_fin]
+                    rw [hy, sset_map_comp_apply_fin, sset_map_comp_apply_fin,
+                      sset_map_comp_apply_fin]
                     have hc1 : SimplexCategory.const ⦋0⦌ V.unop 0 ≫ φ.unop ≫ f = 𝟙 ⦋0⦌ := by
-                      ext t; exact (congrArg Fin.val (Fin.eq_zero _)).trans (congrArg Fin.val (Fin.eq_zero _)).symm
+                      ext t; exact (congrArg Fin.val (Fin.eq_zero _)).trans (congrArg Fin.val
+                        (Fin.eq_zero _)).symm
                     have hc2 : SimplexCategory.const ⦋0⦌ U.unop 0 ≫ f = 𝟙 ⦋0⦌ := by
-                      ext t; exact (congrArg Fin.val (Fin.eq_zero _)).trans (congrArg Fin.val (Fin.eq_zero _)).symm
+                      ext t; exact (congrArg Fin.val (Fin.eq_zero _)).trans (congrArg Fin.val
+                        (Fin.eq_zero _)).symm
                     change E.map (SimplexCategory.const ⦋0⦌ V.unop 0 ≫ φ.unop ≫ f).op y =
                       E.map (SimplexCategory.const ⦋0⦌ U.unop 0 ≫ f).op y
                     rw [hc1, hc2]
@@ -1221,29 +1241,34 @@ private lemma exists_coCartesian_pushforward_homotopy_subcomplex
         rw [NatTrans.naturality_apply q (SSet.stdSimplex.objEquiv p.1.2).op _, hchosen_q]
         apply Subtype.ext; apply SSet.stdSimplex.ext; intro t
         have hpx := hconst_of_sk1 p hsk
-        have hqpx : (q.app U p.1.1).1 = (Δ[n + 1] : SSet.{u}).map (SimplexCategory.const U.unop ⦋0⦌ 0).op
+        have hqpx : (q.app U p.1.1).1 = (Δ[n +
+          1] : SSet.{u}).map (SimplexCategory.const U.unop ⦋0⦌ 0).op
             (q.app (op ⦋0⦌) (E.map (SimplexCategory.const ⦋0⦌ U.unop 0).op p.1.1)).1 := by
           conv_lhs => rw [hpx]
           exact congrArg Subtype.val
             (NatTrans.naturality_apply q (SimplexCategory.const U.unop ⦋0⦌ 0).op _)
-        have hqσ : (q.app (op ⦋1⦌) (E.σ (0 : Fin 1) (E.map (SimplexCategory.const ⦋0⦌ U.unop 0).op p.1.1))).1 =
+        have hqσ : (q.app (op ⦋1⦌) (E.σ (0 : Fin 1) (E.map (SimplexCategory.const ⦋0⦌ U.unop 0).op
+          p.1.1))).1 =
             (Δ[n + 1] : SSet.{u}).σ (0 : Fin 1)
               (q.app (op ⦋0⦌) (E.map (SimplexCategory.const ⦋0⦌ U.unop 0).op p.1.1)).1 :=
           congrArg Subtype.val (NatTrans.naturality_apply q (SimplexCategory.σ (0 : Fin 1)).op _)
-        change (if (SSet.stdSimplex.objEquiv id1).toOrderHom ((SSet.stdSimplex.objEquiv p.1.2).toOrderHom t) = 0 then
+        change (if (SSet.stdSimplex.objEquiv id1).toOrderHom ((SSet.stdSimplex.objEquiv
+          p.1.2).toOrderHom t) = 0 then
             (SSet.stdSimplex.objEquiv (q.app (op ⦋1⦌) (E.σ (0 : Fin 1) _)).1).toOrderHom
               ((SSet.stdSimplex.objEquiv p.1.2).toOrderHom t)
           else Fin.last (n + 1)) =
           (if (SSet.stdSimplex.objEquiv p.1.2).toOrderHom t = 0 then
             (SSet.stdSimplex.objEquiv (q.app U p.1.1).1).toOrderHom t else Fin.last (n + 1))
         rw [hqσ, hqpx]
-        have hid_t : (SSet.stdSimplex.objEquiv id1).toOrderHom ((SSet.stdSimplex.objEquiv p.1.2).toOrderHom t) =
+        have hid_t : (SSet.stdSimplex.objEquiv id1).toOrderHom ((SSet.stdSimplex.objEquiv
+          p.1.2).toOrderHom t) =
             (SSet.stdSimplex.objEquiv p.1.2).toOrderHom t := rfl
         rw [hid_t]
         split_ifs with hε
         · change (SSet.stdSimplex.objEquiv
               (q.app (op ⦋0⦌) (E.map (SimplexCategory.const ⦋0⦌ U.unop 0).op p.1.1)).1).toOrderHom
-              ((SimplexCategory.σ (0 : Fin 1)).toOrderHom ((SSet.stdSimplex.objEquiv p.1.2).toOrderHom t)) =
+              ((SimplexCategory.σ (0 : Fin 1)).toOrderHom ((SSet.stdSimplex.objEquiv
+                p.1.2).toOrderHom t)) =
             (SSet.stdSimplex.objEquiv
               (q.app (op ⦋0⦌) (E.map (SimplexCategory.const ⦋0⦌ U.unop 0).op p.1.1)).1).toOrderHom 0
           rw [Fin.eq_zero ((SimplexCategory.σ (0 : Fin 1)).toOrderHom _)]
@@ -1253,7 +1278,8 @@ private lemma exists_coCartesian_pushforward_homotopy_subcomplex
         Or.inl (fun _ ↦ rfl)⟩ = x
       dsimp only [mapAt]
       have h0 : ∀ t : Fin (U.unop.len + 1),
-          (SSet.stdSimplex.objEquiv (SSet.stdSimplex.objEquiv.symm (SimplexCategory.const U.unop ⦋1⦌ 0))).toOrderHom t = 0 :=
+          (SSet.stdSimplex.objEquiv (SSet.stdSimplex.objEquiv.symm (SimplexCategory.const U.unop
+            ⦋1⦌ 0))).toOrderHom t = 0 :=
         fun _ ↦ rfl
       rw [dite_eq_left_of_eq_true (eq_true h0)]
     · intro U x ε hx1; change mapAt U _ = x; dsimp only [mapAt]
@@ -1270,7 +1296,8 @@ private lemma exists_coCartesian_pushforward_homotopy_subcomplex
     dsimp only [lift01]
     change (if h0 : ∀ t : Fin 2, (SSet.stdSimplex.objEquiv id1).toOrderHom t = 0 then
         E.σ (0 : Fin 1) v
-      else if h1 : ∀ t : Fin 2, (SSet.stdSimplex.objEquiv (q.app (op ⦋1⦌) (E.σ (0 : Fin 1) v)).1).toOrderHom t =
+      else if h1 : ∀ t : Fin 2,
+        (SSet.stdSimplex.objEquiv (q.app (op ⦋1⦌) (E.σ (0 : Fin 1) v)).1).toOrderHom t =
           Fin.last (n + 1) then
         E.σ (0 : Fin 1) v
       else
@@ -1281,18 +1308,22 @@ private lemma exists_coCartesian_pushforward_homotopy_subcomplex
       intro h; exact absurd (h 1) (by decide)
     rw [dite_eq_right hnot0]
     have hv_eq : E.map (SimplexCategory.const ⦋0⦌ ⦋1⦌ 0).op (E.σ (0 : Fin 1) v) = v := by
-      change E.map (SimplexCategory.const ⦋0⦌ ⦋1⦌ 0).op (E.map (SimplexCategory.σ (0 : Fin 1)).op v) = v
+      change E.map (SimplexCategory.const ⦋0⦌ ⦋1⦌ 0).op (E.map (SimplexCategory.σ (0 : Fin 1)).op
+        v) = v
       rw [sset_map_comp_apply_fin]
       have hc : SimplexCategory.const ⦋0⦌ ⦋1⦌ 0 ≫ SimplexCategory.σ (0 : Fin 1) = 𝟙 ⦋0⦌ := by
-        ext t; exact (congrArg Fin.val (Fin.eq_zero _)).trans (congrArg Fin.val (Fin.eq_zero _)).symm
+        ext t; exact (congrArg Fin.val (Fin.eq_zero _)).trans (congrArg Fin.val (Fin.eq_zero
+          _)).symm
       change E.map (SimplexCategory.const ⦋0⦌ ⦋1⦌ 0 ≫ SimplexCategory.σ (0 : Fin 1)).op v = v
       rw [hc, op_id, E.map_id]; rfl
     split_ifs with h1
-    · have hv_last : (SSet.stdSimplex.objEquiv (q.app (op ⦋0⦌) v).1).toOrderHom 0 = Fin.last (n + 1) := by
+    · have hv_last : (SSet.stdSimplex.objEquiv (q.app (op ⦋0⦌) v).1).toOrderHom 0 = Fin.last (n +
+      1) := by
         have hnat := congrArg Subtype.val
           (NatTrans.naturality_apply q (SimplexCategory.σ (0 : Fin 1)).op v)
         have h0 := h1 0
-        change (SSet.stdSimplex.objEquiv (q.app (op ⦋1⦌) (E.map (SimplexCategory.σ (0 : Fin 1)).op v)).1).toOrderHom 0 = _ at h0
+        change (SSet.stdSimplex.objEquiv (q.app (op ⦋1⦌) (E.map (SimplexCategory.σ (0 : Fin 1)).op
+          v)).1).toOrderHom 0 = _ at h0
         rw [hnat] at h0; exact h0
       exact (hchosen_last v hv_last).symm
     · rw [hv_eq]
@@ -1337,26 +1368,32 @@ private lemma exists_coCartesian_pushforward_homotopy_subcomplex
           l ≫ q = (σy y ▷ (Δ[1] : SSet.{u})) ≫ pushforwardProjSub hS_closed q ∧
           ((∀ t : Fin (d + 1),
               (SSet.stdSimplex.objEquiv (q.app (op ⦋d⦌) y.1).1).toOrderHom t = Fin.last (n + 1)) →
-            l = CartesianMonoidalCategory.fst (Δ[d] : SSet.{u}) (Δ[1] : SSet.{u}) ≫ σy y) } := fun y ↦ by
+            l = CartesianMonoidalCategory.fst (Δ[d] : SSet.{u}) (Δ[1] : SSet.{u}) ≫ σy y) } :=
+              fun y ↦ by
       by_cases hyLast : ∀ t : Fin (d + 1),
           (SSet.stdSimplex.objEquiv (q.app (op ⦋d⦌) y.1).1).toOrderHom t = Fin.last (n + 1)
-      · refine ⟨CartesianMonoidalCategory.fst (Δ[d] : SSet.{u}) (Δ[1] : SSet.{u}) ≫ σy y, ?_, ?_, fun _ ↦ rfl⟩
+      · refine ⟨CartesianMonoidalCategory.fst (Δ[d] : SSet.{u}) (Δ[1] : SSet.{u}) ≫ σy y, ?_, ?_,
+        fun _ ↦ rfl⟩
         · apply NatTrans.ext; funext U; apply ConcreteCategory.hom_ext; intro s
           have h1 : ∀ t : Fin (U.unop.len + 1),
-              (SSet.stdSimplex.objEquiv (q.app U ((σy y).app U s.1.1)).1).toOrderHom t = Fin.last (n + 1) := by
+              (SSet.stdSimplex.objEquiv (q.app U ((σy y).app U s.1.1)).1).toOrderHom t =
+                Fin.last (n + 1) := by
             intro t
             have hnat := congrArg Subtype.val
               (NatTrans.naturality_apply q (SSet.stdSimplex.objEquiv s.1.1).op y.1)
-            change (SSet.stdSimplex.objEquiv (q.app U (E.map (SSet.stdSimplex.objEquiv s.1.1).op y.1)).1).toOrderHom t = _
+            change (SSet.stdSimplex.objEquiv (q.app U (E.map (SSet.stdSimplex.objEquiv s.1.1).op
+              y.1)).1).toOrderHom t = _
             rw [hnat]; exact hyLast _
           exact (hLd_1 ((σy y).app U s.1.1) s.1.2 h1).symm
         · apply NatTrans.ext; funext U; apply ConcreteCategory.hom_ext; intro p
           apply Subtype.ext; apply SSet.stdSimplex.ext; intro t
           have hnat := congrArg Subtype.val
             (NatTrans.naturality_apply q (SSet.stdSimplex.objEquiv p.1).op y.1)
-          change (SSet.stdSimplex.objEquiv (q.app U (E.map (SSet.stdSimplex.objEquiv p.1).op y.1)).1).toOrderHom t =
+          change (SSet.stdSimplex.objEquiv (q.app U (E.map (SSet.stdSimplex.objEquiv p.1).op
+            y.1)).1).toOrderHom t =
             (if (SSet.stdSimplex.objEquiv p.2).toOrderHom t = 0 then
-              (SSet.stdSimplex.objEquiv (q.app U (E.map (SSet.stdSimplex.objEquiv p.1).op y.1)).1).toOrderHom t
+              (SSet.stdSimplex.objEquiv (q.app U (E.map (SSet.stdSimplex.objEquiv p.1).op
+                y.1)).1).toOrderHom t
             else Fin.last (n + 1))
           rw [hnat]
           have hyl : (SSet.stdSimplex.objEquiv ((S.toSSet.map (SSet.stdSimplex.objEquiv p.1).op
@@ -1381,7 +1418,8 @@ private lemma exists_coCartesian_pushforward_homotopy_subcomplex
             (SSet.stdSimplex.objEquiv.symm (SimplexCategory.const ⦋1⦌ ⦋d⦌ 0)) =
             E.σ (0 : Fin 1) v0 := by
           change E.map (SimplexCategory.const ⦋1⦌ ⦋d⦌ 0).op y.1 =
-            E.map (SimplexCategory.σ (0 : Fin 1)).op (E.map (SimplexCategory.const ⦋0⦌ ⦋d⦌ 0).op y.1)
+            E.map (SimplexCategory.σ (0 : Fin 1)).op (E.map (SimplexCategory.const ⦋0⦌ ⦋d⦌ 0).op
+              y.1)
           rw [sset_map_comp_apply_fin]
           have hc : SimplexCategory.σ (0 : Fin 1) ≫ SimplexCategory.const ⦋0⦌ ⦋d⦌ 0 =
               SimplexCategory.const ⦋1⦌ ⦋d⦌ 0 := by ext t; fin_cases t <;> rfl
@@ -1403,7 +1441,8 @@ private lemma exists_coCartesian_pushforward_homotopy_subcomplex
         rw [hu_eq]
         exact hchosen_coCart v0
       have hex := prismLift_of_coCartesian_fin hd q uY vY hcommY hcoY
-      exact ⟨Classical.choose hex, (Classical.choose_spec hex).1, (Classical.choose_spec hex).2, fun h ↦ absurd h hyLast⟩
+      exact ⟨Classical.choose hex, (Classical.choose_spec hex).1, (Classical.choose_spec hex).2,
+        fun h ↦ absurd h hyLast⟩
     have hmem_d_of_not_sk : ∀ {U : SimplexCategoryᵒᵖ} (p : (subSkE q (d + 1)).obj U),
         p.1 ∉ (subSkE q d).obj U →
         ∃ (f : U.unop ⟶ ⦋d⦌) (_ : Epi f) (y : E.nonDegenerate d), p.1.1 = E.map f.op y.1 := by
@@ -1452,19 +1491,23 @@ private lemma exists_coCartesian_pushforward_homotopy_subcomplex
                 ⟨(SSet.stdSimplex.objEquiv.symm f, p.1.2), hbase⟩ from rfl, hfac]
           change Ld.app U ⟨p.1, hp⟩ = Ld.app U _
           congr 1; apply Subtype.ext; exact Prod.ext hf rfl
-        · have hnot0 : ¬ (∀ t : Fin (U.unop.len + 1), (SSet.stdSimplex.objEquiv p.1.2).toOrderHom t = 0) :=
+        · have hnot0 : ¬ (∀ t : Fin (U.unop.len + 1),
+          (SSet.stdSimplex.objEquiv p.1.2).toOrderHom t = 0) :=
             fun h0 ↦ hbase (Or.inl h0)
           have hnotb : SSet.stdSimplex.objEquiv.symm f ∉ (SSet.boundary.{u} d).obj U :=
             fun hb ↦ hbase (Or.inr hb)
           have hf_epi : Epi f := by
             rw [SimplexCategory.epi_iff_surjective]
             intro j; by_contra hj
-            exact hnotb ((SSet.mem_boundary_iff_notMem_range (SSet.stdSimplex.objEquiv.symm f)).2 ⟨j, hj⟩)
+            exact hnotb ((SSet.mem_boundary_iff_notMem_range (SSet.stdSimplex.objEquiv.symm f)).2
+              ⟨j, hj⟩)
           rcases hp with h0 | h1 | hsk
           · exact absurd h0 hnot0
-          · -- `q (E.map f.op y.1) = Fin.last (n + 1)` implies `q y.1 = Fin.last (n + 1)` since `f` is epi.
+          · -- `q (E.map f.op y.1) = Fin.last (n + 1)` implies `q y.1 = Fin.last (n + 1)`
+            -- since `f` is epi.
             have hqy_last : ∀ t : Fin (d + 1),
-                (SSet.stdSimplex.objEquiv (q.app (op ⦋d⦌) y.1).1).toOrderHom t = Fin.last (n + 1) := by
+                (SSet.stdSimplex.objEquiv (q.app (op ⦋d⦌) y.1).1).toOrderHom t = Fin.last (n +
+                  1) := by
               intro t
               obtain ⟨s, hs⟩ := (SimplexCategory.epi_iff_surjective (f := f)).1 hf_epi t
               have hnat := congrArg Subtype.val (NatTrans.naturality_apply q f.op y.1)
@@ -1475,7 +1518,8 @@ private lemma exists_coCartesian_pushforward_homotopy_subcomplex
               rwa [hs] at h1s
             have hld1 : Ld.app U ⟨p.1, Or.inr (Or.inl h1)⟩ = p.1.1 := hLd_1 p.1.1 p.1.2 h1
             rw [hld1, (liftY y).2.2.2 hqy_last]
-            change p.1.1 = E.map (SSet.stdSimplex.objEquiv.{u} (SSet.stdSimplex.objEquiv.{u}.symm f)).op y.1
+            change p.1.1 =
+              E.map (SSet.stdSimplex.objEquiv.{u} (SSet.stdSimplex.objEquiv.{u}.symm f)).op y.1
             rw [Equiv.apply_symm_apply]
             exact hf
           · exact absurd (sub_nondeg_lt p.1.1 hsk f y hf) (lt_irrefl d)
@@ -1497,7 +1541,8 @@ private lemma exists_coCartesian_pushforward_homotopy_subcomplex
         have hf_epi : Epi f := by
           rw [SimplexCategory.epi_iff_surjective]
           intro j; by_contra hj
-          exact hnotb ((SSet.mem_boundary_iff_notMem_range (SSet.stdSimplex.objEquiv.symm f)).2 ⟨j, hj⟩)
+          exact hnotb ((SSet.mem_boundary_iff_notMem_range (SSet.stdSimplex.objEquiv.symm f)).2 ⟨j,
+            hj⟩)
         have hyeq : y' = y := E.unique_nonDegenerate_simplex p.1.1 f' y' hf' f y hf
         have hfeq : f' = f := E.unique_nonDegenerate_map p.1.1 f' y' hf' f y hf
         subst hyeq; subst hfeq; rfl
@@ -1506,7 +1551,8 @@ private lemma exists_coCartesian_pushforward_homotopy_subcomplex
         naturality := fun U V φ ↦ by
           apply ConcreteCategory.hom_ext; intro p
           by_cases hp : p.1 ∈ (subSkE q d).obj U
-          · have hp' : ((subSkE q (d + 1)).toSSet.map φ p).1 ∈ (subSkE q d).obj V := (subSkE q d).map φ hp
+          · have hp' : ((subSkE q (d + 1)).toSSet.map φ p).1 ∈ (subSkE q d).obj V :=
+            (subSkE q d).map φ hp
             change LnextApp V ((subSkE q (d + 1)).toSSet.map φ p) = E.map φ (LnextApp U p)
             dsimp only [LnextApp]
             rw [dite_eq_left hp', dite_eq_left hp]
@@ -1517,7 +1563,8 @@ private lemma exists_coCartesian_pushforward_homotopy_subcomplex
             change LnextApp V _ = E.map φ (LnextApp U p)
             rw [hLnext_eq_of_fac p f y hf, hLnext_eq_of_fac _ (φ.unop ≫ f) y hf']
             exact ConcreteCategory.congr_hom ((liftY y).1.naturality φ)
-              ((SSet.stdSimplex.objEquiv.symm f, p.1.2) : ((Δ[d] : SSet.{u}) ⊗ (Δ[1] : SSet.{u})).obj U) }
+              ((SSet.stdSimplex.objEquiv.symm f,
+                p.1.2) : ((Δ[d] : SSet.{u}) ⊗ (Δ[1] : SSet.{u})).obj U) }
     refine ⟨⟨Lnext, ?_, ?_, ?_⟩, ?_⟩
     · apply NatTrans.ext; funext U; apply ConcreteCategory.hom_ext; intro p
       by_cases hp : p.1 ∈ (subSkE q d).obj U
@@ -1536,7 +1583,8 @@ private lemma exists_coCartesian_pushforward_homotopy_subcomplex
         exact congrArg ((pushforwardProjSub hS_closed q).app U) (Prod.ext hf.symm rfl)
     · intro U x
       change LnextApp U _ = x
-      have hmem : (x, SSet.stdSimplex.objEquiv.symm (SimplexCategory.const U.unop ⦋1⦌ 0)) ∈ (subSkE q d).obj U :=
+      have hmem : (x,
+        SSet.stdSimplex.objEquiv.symm (SimplexCategory.const U.unop ⦋1⦌ 0)) ∈ (subSkE q d).obj U :=
         Or.inl (fun _ ↦ rfl)
       dsimp only [LnextApp]; simp only [hmem, ↓reduceDIte]; exact hLd_0 x
     · intro U x ε hx1
@@ -1617,7 +1665,8 @@ coCartesian fibration `q₀ : E₀ ⟶ Δ[n + 1]`, the fiber inclusion over `Fin
 `pullback S.ι q₀` belongs to `rightAnodyneExtensions`. -/
 private theorem coCartesianFibration_fiberLast_rightAnodyne_of_subcomplex
     {n : ℕ} {S : SSet.Subcomplex (Δ[n + 1] : SSet.{u})}
-    (hS_last : SSet.stdSimplex.objEquiv.symm (SimplexCategory.const ⦋0⦌ ⦋n + 1⦌ (Fin.last (n + 1))) ∈
+    (hS_last : SSet.stdSimplex.objEquiv.symm (SimplexCategory.const ⦋0⦌ ⦋n + 1⦌ (Fin.last (n +
+      1))) ∈
       S.obj (op ⦋0⦌))
     (hS_closed : ∀ {U : SimplexCategoryᵒᵖ} (x : (Δ[n + 1] : SSet.{u}).obj U)
       (ε : (Δ[1] : SSet.{u}).obj U), x ∈ S.obj U →
@@ -1669,7 +1718,8 @@ private theorem coCartesianFibration_fiberLast_rightAnodyne_of_subcomplex
     change (H_swap ≫ q).app U
       (x, SSet.stdSimplex.objEquiv.symm (SimplexCategory.const U.unop ⦋1⦌ 1)) = _
     rw [hq]; apply Subtype.ext; apply SSet.stdSimplex.ext; intro t
-    change (if (1 : Fin 2) = 0 then (SSet.stdSimplex.objEquiv (q.app U x).1).toOrderHom t else Fin.last (n + 1)) =
+    change (if (1 : Fin 2) =
+      0 then (SSet.stdSimplex.objEquiv (q.app U x).1).toOrderHom t else Fin.last (n + 1)) =
       Fin.last (n + 1)
     rfl
   let r : E ⟶ E_last := pullback.lift (SSet.stdSimplex.isTerminalObj₀.from E) rE hrE_q.symm
@@ -1700,7 +1750,8 @@ private theorem coCartesianFibration_fiberLast_rightAnodyne_of_subcomplex
     refine Prod.ext rfl (SSet.stdSimplex.objEquiv.injective ?_)
     ext t
     have h0 : (SSet.stdSimplex.objEquiv p.1).toOrderHom t = 0 := Fin.eq_zero _
-    change ((SimplexCategory.δ (0 : Fin 2)).toOrderHom ((SSet.stdSimplex.objEquiv p.1).toOrderHom t)).val = 1
+    change ((SimplexCategory.δ (0 : Fin 2)).toOrderHom ((SSet.stdSimplex.objEquiv p.1).toOrderHom
+      t)).val = 1
     rw [h0]; rfl
   have hfix : ((Δ[1] : SSet.{u}) ◁ ι) ≫ H =
       CartesianMonoidalCategory.snd (Δ[1] : SSet.{u}) E_last ≫ ι := by
@@ -1770,7 +1821,8 @@ private lemma coCartesianFibration_rightOuterHorn_pullback_allEdges_mem_monomorp
   -- 2. Fiber over `Fin.last (n + 1)` into `pullback SHorn.ι q` is right anodyne.
   have hHornRA := coCartesianFibration_fiberLast_rightAnodyne_of_subcomplex
     hHorn_last hHorn_closed q hcoCart
-  -- Convert both to `IsWLocalizationEquivalence` and compare with `pullback (simplexVertexLast n) q ⟶ E`.
+  -- Convert both to `IsWLocalizationEquivalence` and compare with `pullback (simplexVertexLast n) q
+  -- ⟶ E`.
   let vLastTop : (Δ[0] : SSet.{u}) ⟶ (STop : SSet.{u}) :=
     STop.lift (simplexVertexLast n) (fun _ _ _ ↦ trivial)
   let vLastHorn : (Δ[0] : SSet.{u}) ⟶ (SHorn : SSet.{u}) :=
@@ -1814,9 +1866,8 @@ private lemma coCartesianFibration_rightOuterHorn_pullback_allEdges_mem_monomorp
             ← pullback.condition, Category.assoc, IsIso.hom_inv_id, Category.comp_id]
         · simp
       inv_hom_id := by simp }
-  -- Isomorphism `pullback vLastTop (pullback.fst STop.ι q) ≅ pullback vLastHorn (pullback.fst SHorn.ι q)`.
-  have hιSH : SHorn.ι ≫ inv STop.ι = SSet.Subcomplex.homOfLE (show SHorn ≤ STop from le_top) := by
-    apply (cancel_mono STop.ι).1; simp
+  -- Isomorphism `pullback vLastTop (pullback.fst STop.ι q) ≅ pullback vLastHorn (pullback.fst
+  -- SHorn.ι q)`.
   let eFib : pullback vLastHorn (pullback.fst SHorn.ι q) ≅
       pullback vLastTop (pullback.fst STop.ι q) :=
     { hom := pullback.lift
@@ -1827,7 +1878,8 @@ private lemma coCartesianFibration_rightOuterHorn_pullback_allEdges_mem_monomorp
           (by rw [Category.assoc, SSet.Subcomplex.homOfLE_ι]; exact pullback.condition))
         (by
           apply (cancel_mono STop.ι).1
-          rw [Category.assoc, Category.assoc, Category.assoc, pullback.lift_fst_assoc, Category.assoc]
+          rw [Category.assoc, Category.assoc, Category.assoc, pullback.lift_fst_assoc,
+            Category.assoc]
           change pullback.fst vLastHorn (pullback.fst SHorn.ι q) ≫ vLastTop ≫ STop.ι =
             pullback.snd vLastHorn (pullback.fst SHorn.ι q) ≫ pullback.fst SHorn.ι q ≫ SHorn.ι
           rw [← Category.assoc (pullback.snd _ _), ← pullback.condition, Category.assoc]
@@ -1873,7 +1925,8 @@ private lemma coCartesianFibration_rightOuterHorn_pullback_allEdges_mem_monomorp
     let invM := relativeInternalHomPrecompQCatOfMarking
       (WX := allEdges V) (WY := allEdges U) e.inv (fun _ _ ↦ trivial) Q
     have hhi : (relativeInternalHomPrecompQCatOfMarking
-        (WX := allEdges U) (WY := allEdges V) e.hom (fun _ _ ↦ trivial) Q).hom ≫ invM.hom = 𝟙 _ := by
+        (WX := allEdges U) (WY := allEdges V) e.hom (fun _ _ ↦ trivial) Q).hom ≫ invM.hom =
+          𝟙 _ := by
       have hcomp := relativeInternalHomPrecompQCatOfMarking_comp
         (WX := allEdges V) (WY := allEdges U) (WZ := allEdges V)
         e.inv (fun _ _ ↦ trivial) e.hom (fun _ _ ↦ trivial) Q
@@ -1955,10 +2008,12 @@ private lemma coCartesianFibration_innerHorn_invertsAllEdges_of_restriction
       ∃ u : E _⦋1⦌, q.app (op ⦋1⦌) u = e ∧ E.δ 1 u = x ∧ IsCoCartesianEdge q u)
     (Q : SSet.QCat.{u}) (F : E ⟶ Q.obj)
     (hF : ∀ (e : (pullback (SSet.horn (n + 2) k).ι q) _⦋1⦌),
-      EdgeIsEquivalence (SSet.Edge.mk' ((pullback.snd (SSet.horn (n + 2) k).ι q ≫ F).app (op ⦋1⦌) e))) :
+      EdgeIsEquivalence (SSet.Edge.mk' ((pullback.snd (SSet.horn (n + 2) k).ι q ≫
+        F).app (op ⦋1⦌) e))) :
     ∀ (e : E _⦋1⦌), EdgeIsEquivalence (SSet.Edge.mk' (F.app (op ⦋1⦌) e)) := by
   have hmem_case : ∀ (e : E _⦋1⦌),
-      q.app (op ⦋1⦌) e ∈ (SSet.horn (n + 2) k : SSet.Subcomplex (Δ[n + 2] : SSet.{u})).obj (op ⦋1⦌) →
+      q.app (op ⦋1⦌) e ∈ (SSet.horn (n + 2) k : SSet.Subcomplex (Δ[n +
+        2] : SSet.{u})).obj (op ⦋1⦌) →
       EdgeIsEquivalence (SSet.Edge.mk' (F.app (op ⦋1⦌) e)) := by
     intro e he
     let ePbMap : (Δ[1] : SSet.{u}) ⟶ pullback (SSet.horn (n + 2) k).ι q :=
@@ -1974,7 +2029,8 @@ private lemma coCartesianFibration_innerHorn_invertsAllEdges_of_restriction
       dsimp only [ePbMap]; rw [pullback.lift_snd, Equiv.apply_symm_apply]
     have hEq := hF ePb
     refine edgeIsEquivalence_of_edge_eq_fin ?_ hEq
-    change F.app (op ⦋1⦌) e = F.app (op ⦋1⦌) ((pullback.snd (SSet.horn (n + 2) k).ι q).app (op ⦋1⦌) ePb)
+    change F.app (op ⦋1⦌) e = F.app (op ⦋1⦌) ((pullback.snd (SSet.horn (n +
+      2) k).ι q).app (op ⦋1⦌) ePb)
     rw [hsnd]
   intro e
   by_cases he : q.app (op ⦋1⦌) e ∈
@@ -2002,9 +2058,11 @@ private lemma coCartesianFibration_innerHorn_invertsAllEdges_of_restriction
       have hgt : 1 ≤ n := Nat.pos_of_ne_zero hnpos
       let m : Fin (n + 3) := if k.val = 1 then ⟨2, by omega⟩ else ⟨1, by omega⟩
       have hmk : m ≠ k := by
-        dsimp only [m]; split_ifs with h1 <;> (intro h; have hval := congrArg Fin.val h; simp at hval; omega)
+        dsimp only [m]
+        split_ifs with h1 <;> (intro h; have hval := congrArg Fin.val h; simp at hval; omega)
       have hm0 : m ≠ 0 := by
-        dsimp only [m]; split_ifs with h1 <;> (intro h; have hval := congrArg Fin.val h; simp at hval)
+        dsimp only [m]
+        split_ifs with h1 <;> (intro h; have hval := congrArg Fin.val h; simp at hval)
       have hmlast : m ≠ Fin.last (n + 2) := by
         dsimp only [m]; split_ifs with h1
         · intro h; have hval := congrArg Fin.val h; simp [Fin.last] at hval; omega
@@ -2109,8 +2167,10 @@ private lemma coCartesianFibration_innerHorn_invertsAllEdges_of_restriction
       let g0 : SSet.Edge (Q.obj.δ 0 (Q.obj.δ (2 : Fin 3) (F.app (op ⦋2⦌) σ)))
           (Q.obj.δ 0 (Q.obj.δ (0 : Fin 3) (F.app (op ⦋2⦌) σ))) :=
         ⟨Q.obj.δ (0 : Fin 3) (F.app (op ⦋2⦌) σ), by
-          change Q.obj.map (SimplexCategory.δ (1 : Fin 2)).op (Q.obj.map (SimplexCategory.δ (0 : Fin 3)).op _) =
-            Q.obj.map (SimplexCategory.δ (0 : Fin 2)).op (Q.obj.map (SimplexCategory.δ (2 : Fin 3)).op _)
+          change Q.obj.map (SimplexCategory.δ (1 : Fin 2)).op (Q.obj.map (SimplexCategory.δ (0 :
+            Fin 3)).op _) =
+            Q.obj.map (SimplexCategory.δ (0 : Fin 2)).op (Q.obj.map (SimplexCategory.δ (2 : Fin
+              3)).op _)
           rw [sset_map_comp_apply_fin, sset_map_comp_apply_fin]
           have hδ : (SimplexCategory.δ (0 : Fin 3)).op ≫ (SimplexCategory.δ (1 : Fin 2)).op =
               (SimplexCategory.δ (2 : Fin 3)).op ≫ (SimplexCategory.δ (0 : Fin 2)).op :=
@@ -2119,15 +2179,19 @@ private lemma coCartesianFibration_innerHorn_invertsAllEdges_of_restriction
       let h0 : SSet.Edge (Q.obj.δ 1 (Q.obj.δ (2 : Fin 3) (F.app (op ⦋2⦌) σ)))
           (Q.obj.δ 0 (Q.obj.δ (0 : Fin 3) (F.app (op ⦋2⦌) σ))) :=
         ⟨Q.obj.δ (1 : Fin 3) (F.app (op ⦋2⦌) σ), by
-          change Q.obj.map (SimplexCategory.δ (1 : Fin 2)).op (Q.obj.map (SimplexCategory.δ (1 : Fin 3)).op _) =
-            Q.obj.map (SimplexCategory.δ (1 : Fin 2)).op (Q.obj.map (SimplexCategory.δ (2 : Fin 3)).op _)
+          change Q.obj.map (SimplexCategory.δ (1 : Fin 2)).op (Q.obj.map (SimplexCategory.δ (1 :
+            Fin 3)).op _) =
+            Q.obj.map (SimplexCategory.δ (1 : Fin 2)).op (Q.obj.map (SimplexCategory.δ (2 : Fin
+              3)).op _)
           rw [sset_map_comp_apply_fin, sset_map_comp_apply_fin]
           have hδ : (SimplexCategory.δ (1 : Fin 3)).op ≫ (SimplexCategory.δ (1 : Fin 2)).op =
               (SimplexCategory.δ (2 : Fin 3)).op ≫ (SimplexCategory.δ (1 : Fin 2)).op :=
             congrArg Quiver.Hom.op (by ext t; have := Fin.eq_zero t; subst this; rfl)
           rw [hδ], by
-          change Q.obj.map (SimplexCategory.δ (0 : Fin 2)).op (Q.obj.map (SimplexCategory.δ (1 : Fin 3)).op _) =
-            Q.obj.map (SimplexCategory.δ (0 : Fin 2)).op (Q.obj.map (SimplexCategory.δ (0 : Fin 3)).op _)
+          change Q.obj.map (SimplexCategory.δ (0 : Fin 2)).op (Q.obj.map (SimplexCategory.δ (1 :
+            Fin 3)).op _) =
+            Q.obj.map (SimplexCategory.δ (0 : Fin 2)).op (Q.obj.map (SimplexCategory.δ (0 : Fin
+              3)).op _)
           rw [sset_map_comp_apply_fin, sset_map_comp_apply_fin]
           have hδ : (SimplexCategory.δ (1 : Fin 3)).op ≫ (SimplexCategory.δ (0 : Fin 2)).op =
               (SimplexCategory.δ (0 : Fin 3)).op ≫ (SimplexCategory.δ (0 : Fin 2)).op :=
@@ -2153,7 +2217,8 @@ private lemma coCartesianFibration_innerHorn_pullback_allEdges_mem_monomorphisms
     (monomorphisms SSet.{u}).rlp
       (allEdgesRelativePrecomp (pullback.snd (SSet.horn (n + 2) k).ι q) Q.obj) := by
   have : Mono (pullback.snd (SSet.horn (n + 2) k).ι q) := pullback.snd_of_mono
-  have hAmbIso : QCatIsofibration (internalHomPrecomp (pullback.snd (SSet.horn (n + 2) k).ι q) Q.obj) :=
+  have hAmbIso : QCatIsofibration (internalHomPrecomp (pullback.snd (SSet.horn (n +
+    2) k).ι q) Q.obj) :=
     qcatIsofibration_functorQCatRestriction _ Q
   have hAmbEq :=
     simplex_horn_pullback_coCartesianFibration_isBicategoricalEquivalence n k hk0 hkn q hcoCart Q
@@ -2176,7 +2241,8 @@ private lemma coCartesianFibration_innerHorn_pullback_allEdges_mem_monomorphisms
     rintro U _ ⟨s, rfl⟩
     refine (mem_fullSubcomplexOnVertices_iff _ _ _).2 fun idx ↦ ?_
     intro e _
-    refine edgeIsEquivalence_of_edge_eq_fin (e₁ := (SSet.Edge.mk' e).map _) (e₂ := SSet.Edge.mk' _) rfl
+    refine edgeIsEquivalence_of_edge_eq_fin (e₁ := (SSet.Edge.mk' e).map _) (e₂ :=
+      SSet.Edge.mk' _) rfl
       (coCartesianFibration_innerHorn_invertsAllEdges_of_restriction n k hk0 hkn q hcoCart Q
         (internalHomVertexMap E Q.obj (((ihom E).obj Q.obj).map
           (SimplexCategory.const ⦋0⦌ U.unop idx).op (l_amb.app U s))) ?_
@@ -2199,7 +2265,8 @@ private lemma coCartesianFibration_innerHorn_pullback_allEdges_mem_monomorphisms
       rw [hnat]
       exact congrArg (((ihom _).obj Q.obj).map (SimplexCategory.const ⦋0⦌ U.unop idx).op) hfac.symm
     rw [← hv_eq]
-    exact edgeIsEquivalence_of_edge_eq_fin (e₁ := SSet.Edge.mk' _) (e₂ := (SSet.Edge.mk' ePb).map _) rfl hres
+    exact edgeIsEquivalence_of_edge_eq_fin (e₁ := SSet.Edge.mk' _) (e₂ :=
+      (SSet.Edge.mk' ePb).map _) rfl hres
   let l : B ⟶ (relativeInternalHom (allEdges E) Q.obj : SSet.{u}) :=
     SSet.Subcomplex.lift l_amb hl_range
   refine ⟨⟨{
@@ -2208,7 +2275,8 @@ private lemma coCartesianFibration_innerHorn_pullback_allEdges_mem_monomorphisms
       apply (cancel_mono (relativeInternalHom (allEdges E) Q.obj).ι).1
       rw [Category.assoc, SSet.Subcomplex.lift_ι]; exact hsq_amb.fac_left
     fac_right := by
-      apply (cancel_mono (relativeInternalHom (allEdges (pullback (SSet.horn (n + 2) k).ι q)) Q.obj).ι).1
+      apply (cancel_mono (relativeInternalHom (allEdges (pullback (SSet.horn (n +
+        2) k).ι q)) Q.obj).ι).1
       rw [Category.assoc, allEdgesRelativePrecomp_comp_ι, ← Category.assoc, SSet.Subcomplex.lift_ι]
       exact hsq_amb.fac_right
   }⟩⟩
@@ -2233,11 +2301,13 @@ private lemma pullback_coCartesian_lifts {E B B' : SSet.{u}}
     change g.app (op ⦋0⦌) ((pullback.fst g p).app (op ⦋0⦌) x) = _
     rw [hx]
     exact NatTrans.naturality_apply g (SimplexCategory.δ (1 : Fin 2)).op e
-  obtain ⟨uE, huE_p, huE_d1, huE_co⟩ := hcoCart (g.app (op ⦋1⦌) e) ((pullback.snd g p).app (op ⦋0⦌) x) hpx
+  obtain ⟨uE, huE_p, huE_d1, huE_co⟩ :=
+    hcoCart (g.app (op ⦋1⦌) e) ((pullback.snd g p).app (op ⦋0⦌) x) hpx
   let uMap : (Δ[1] : SSet.{u}) ⟶ pullback g p :=
     pullback.lift (SSet.yonedaEquiv.symm e) (SSet.yonedaEquiv.symm uE) (by
       apply SSet.yonedaEquiv.injective
-      rw [SSet.yonedaEquiv_comp, SSet.yonedaEquiv_comp, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
+      rw [SSet.yonedaEquiv_comp, SSet.yonedaEquiv_comp, Equiv.apply_symm_apply,
+        Equiv.apply_symm_apply]
       exact huE_p.symm)
   let u : (pullback g p) _⦋1⦌ := SSet.yonedaEquiv uMap
   have hu_fst : (pullback.fst g p).app (op ⦋1⦌) u = e := by
@@ -2250,14 +2320,20 @@ private lemma pullback_coCartesian_lifts {E B B' : SSet.{u}}
     have h : SSet.yonedaEquiv.symm ((pullback g p).δ 1 u) = SSet.yonedaEquiv.symm x := by
       apply pullback.hom_ext
       · apply SSet.yonedaEquiv.injective
-        rw [SSet.yonedaEquiv_comp, SSet.yonedaEquiv_comp, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
-        change (pullback.fst g p).app (op ⦋0⦌) ((pullback g p).map (SimplexCategory.δ (1 : Fin 2)).op u) = _
-        rw [NatTrans.naturality_apply (pullback.fst g p) (SimplexCategory.δ (1 : Fin 2)).op u, hu_fst]
+        rw [SSet.yonedaEquiv_comp, SSet.yonedaEquiv_comp, Equiv.apply_symm_apply,
+          Equiv.apply_symm_apply]
+        change (pullback.fst g p).app (op ⦋0⦌) ((pullback g p).map (SimplexCategory.δ (1 : Fin
+          2)).op u) = _
+        rw [NatTrans.naturality_apply (pullback.fst g p) (SimplexCategory.δ (1 : Fin 2)).op u,
+          hu_fst]
         exact hx.symm
       · apply SSet.yonedaEquiv.injective
-        rw [SSet.yonedaEquiv_comp, SSet.yonedaEquiv_comp, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
-        change (pullback.snd g p).app (op ⦋0⦌) ((pullback g p).map (SimplexCategory.δ (1 : Fin 2)).op u) = _
-        rw [NatTrans.naturality_apply (pullback.snd g p) (SimplexCategory.δ (1 : Fin 2)).op u, hu_snd]
+        rw [SSet.yonedaEquiv_comp, SSet.yonedaEquiv_comp, Equiv.apply_symm_apply,
+          Equiv.apply_symm_apply]
+        change (pullback.snd g p).app (op ⦋0⦌) ((pullback g p).map (SimplexCategory.δ (1 : Fin
+          2)).op u) = _
+        rw [NatTrans.naturality_apply (pullback.snd g p) (SimplexCategory.δ (1 : Fin 2)).op u,
+          hu_snd]
         exact huE_d1
     exact SSet.yonedaEquiv.symm.injective h
   refine ⟨u, hu_fst, hu_d1, ?_⟩
@@ -2304,7 +2380,8 @@ private lemma pStarProdMap_qcatPointwiseCore_rightFibration_of_coCartesian
             · exact hklast rfl
         | succ n' =>
             have hkn : k < Fin.last (n' + 2) := lt_of_le_of_ne (Fin.le_last k) hklast
-            exact coCartesianFibration_innerHorn_pullback_allEdges_mem_monomorphisms_rlp n' k hk0 hkn
+            exact coCartesianFibration_innerHorn_pullback_allEdges_mem_monomorphisms_rlp n' k hk0
+              hkn
               (pullback.fst g p) hcoPb Q (SSet.boundary.{u} m).ι (monomorphisms.infer_property _)
 
 /-- **Properness of Every CoCartesian Fibration (Lurie HTT 4.1.2.15)**:
@@ -2379,7 +2456,8 @@ theorem cartesianFibration_smooth_leftAnodyne_allEdges_isWLocalizationEquivalenc
       have hδ : SSet.opObjEquiv (B.op.δ 1 e) = B.δ 0 e' := by
         change B.map (SimplexCategory.rev.map (SimplexCategory.δ (1 : Fin 2))).op e' =
           B.map (SimplexCategory.δ (0 : Fin 2)).op e'
-        have hd : SimplexCategory.rev.map (SimplexCategory.δ (1 : Fin 2)) = SimplexCategory.δ (0 : Fin 2) := by
+        have hd : SimplexCategory.rev.map (SimplexCategory.δ (1 : Fin 2)) =
+          SimplexCategory.δ (0 : Fin 2) := by
           ext t; have ht := Fin.eq_zero t; subst ht; rfl
         rw [hd]; rfl
       exact h1.trans hδ
@@ -2390,7 +2468,8 @@ theorem cartesianFibration_smooth_leftAnodyne_allEdges_isWLocalizationEquivalenc
       change p.app (op ⦋1⦌) uE = e'; exact huE_p
     · apply SSet.opObjEquiv.injective
       change E.map (SimplexCategory.rev.map (SimplexCategory.δ (1 : Fin 2))).op uE = y
-      have hd : SimplexCategory.rev.map (SimplexCategory.δ (1 : Fin 2)) = SimplexCategory.δ (0 : Fin 2) := by
+      have hd : SimplexCategory.rev.map (SimplexCategory.δ (1 : Fin 2)) =
+        SimplexCategory.δ (0 : Fin 2) := by
         ext t; have ht := Fin.eq_zero t; subst ht; rfl
       rw [hd]; exact huE_d0
     · -- `IsCartesianEdge p uE` dualizes to `IsCoCartesianEdge (SSet.opFunctor.map p) u`.
@@ -2401,7 +2480,8 @@ theorem cartesianFibration_smooth_leftAnodyne_allEdges_isWLocalizationEquivalenc
       let eOpB := SSet.opFunctorCompOpFunctorIso.app B
       have hnatOp : SSet.opFunctor.map (SSet.opFunctor.map p) ≫ eOpB.hom = eOpE.hom ≫ p :=
         SSet.opFunctorCompOpFunctorIso.hom.naturality p
-      have hsq' : (f ≫ eOpE.hom) ≫ p = (SSet.horn (m + 2) (Fin.last (m + 2))).ι ≫ (k ≫ eOpB.hom) := by
+      have hsq' : (f ≫ eOpE.hom) ≫ p = (SSet.horn (m + 2) (Fin.last (m + 2))).ι ≫ (k ≫
+        eOpB.hom) := by
         rw [Category.assoc, ← hnatOp, ← Category.assoc, hsq, Category.assoc]
       have hlast' : specialRightHornEdge (f ≫ eOpE.hom) = uE := by
         change eOpE.hom.app (op ⦋1⦌) (specialRightHornEdge f) = uE
@@ -2549,7 +2629,8 @@ private lemma coCartesianFibration_overSliceBasepoint_allEdges_isWLocalizationEq
   intro Q
   have hcomp := relativeInternalHomPrecompQCatOfMarking_comp
     (WX := allEdges (pullback (endpointVertex A.obj b) p))
-    (WY := allEdges (pullback (overSliceBasepointHom A.obj b ≫ overSliceEdgeSourceProjection A.obj b) p))
+    (WY := allEdges (pullback (overSliceBasepointHom A.obj b ≫
+      overSliceEdgeSourceProjection A.obj b) p))
     (WZ := allEdges (pullback (overSliceEdgeSourceProjection A.obj b) p))
     eDom.hom (fun _ _ ↦ trivial)
     (pullback.lift
@@ -2605,7 +2686,8 @@ private lemma cartesianFibration_underSliceBasepoint_allEdges_isWLocalizationEqu
   intro Q
   have hcomp := relativeInternalHomPrecompQCatOfMarking_comp
     (WX := allEdges (pullback (endpointVertex A.obj b) p))
-    (WY := allEdges (pullback (edgeSourceFiberBasepointHom A.obj b ≫ edgeSourceFiberTarget A.obj b) p))
+    (WY := allEdges (pullback (edgeSourceFiberBasepointHom A.obj b ≫
+      edgeSourceFiberTarget A.obj b) p))
     (WZ := allEdges (pullback (edgeSourceFiberTarget A.obj b) p))
     eDom.hom (fun _ _ ↦ trivial)
     (pullback.lift
@@ -2637,11 +2719,13 @@ private lemma pullback_cartesian_lifts {E B B' : SSet.{u}}
     change g.app (op ⦋0⦌) ((pullback.fst g p).app (op ⦋0⦌) y) = _
     rw [hy]
     exact NatTrans.naturality_apply g (SimplexCategory.δ (0 : Fin 2)).op e
-  obtain ⟨uE, huE_p, huE_d0, huE_cart⟩ := hCart (g.app (op ⦋1⦌) e) ((pullback.snd g p).app (op ⦋0⦌) y) hpy
+  obtain ⟨uE, huE_p, huE_d0, huE_cart⟩ :=
+    hCart (g.app (op ⦋1⦌) e) ((pullback.snd g p).app (op ⦋0⦌) y) hpy
   let uMap : (Δ[1] : SSet.{u}) ⟶ pullback g p :=
     pullback.lift (SSet.yonedaEquiv.symm e) (SSet.yonedaEquiv.symm uE) (by
       apply SSet.yonedaEquiv.injective
-      rw [SSet.yonedaEquiv_comp, SSet.yonedaEquiv_comp, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
+      rw [SSet.yonedaEquiv_comp, SSet.yonedaEquiv_comp, Equiv.apply_symm_apply,
+        Equiv.apply_symm_apply]
       exact huE_p.symm)
   let u : (pullback g p) _⦋1⦌ := SSet.yonedaEquiv uMap
   have hu_fst : (pullback.fst g p).app (op ⦋1⦌) u = e := by
@@ -2654,14 +2738,20 @@ private lemma pullback_cartesian_lifts {E B B' : SSet.{u}}
     have h : SSet.yonedaEquiv.symm ((pullback g p).δ 0 u) = SSet.yonedaEquiv.symm y := by
       apply pullback.hom_ext
       · apply SSet.yonedaEquiv.injective
-        rw [SSet.yonedaEquiv_comp, SSet.yonedaEquiv_comp, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
-        change (pullback.fst g p).app (op ⦋0⦌) ((pullback g p).map (SimplexCategory.δ (0 : Fin 2)).op u) = _
-        rw [NatTrans.naturality_apply (pullback.fst g p) (SimplexCategory.δ (0 : Fin 2)).op u, hu_fst]
+        rw [SSet.yonedaEquiv_comp, SSet.yonedaEquiv_comp, Equiv.apply_symm_apply,
+          Equiv.apply_symm_apply]
+        change (pullback.fst g p).app (op ⦋0⦌) ((pullback g p).map (SimplexCategory.δ (0 : Fin
+          2)).op u) = _
+        rw [NatTrans.naturality_apply (pullback.fst g p) (SimplexCategory.δ (0 : Fin 2)).op u,
+          hu_fst]
         exact hy.symm
       · apply SSet.yonedaEquiv.injective
-        rw [SSet.yonedaEquiv_comp, SSet.yonedaEquiv_comp, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
-        change (pullback.snd g p).app (op ⦋0⦌) ((pullback g p).map (SimplexCategory.δ (0 : Fin 2)).op u) = _
-        rw [NatTrans.naturality_apply (pullback.snd g p) (SimplexCategory.δ (0 : Fin 2)).op u, hu_snd]
+        rw [SSet.yonedaEquiv_comp, SSet.yonedaEquiv_comp, Equiv.apply_symm_apply,
+          Equiv.apply_symm_apply]
+        change (pullback.snd g p).app (op ⦋0⦌) ((pullback g p).map (SimplexCategory.δ (0 : Fin
+          2)).op u) = _
+        rw [NatTrans.naturality_apply (pullback.snd g p) (SimplexCategory.δ (0 : Fin 2)).op u,
+          hu_snd]
         exact huE_d0
     exact SSet.yonedaEquiv.symm.injective h
   refine ⟨u, hu_fst, hu_d0, ?_⟩
@@ -2742,7 +2832,8 @@ private theorem directDG_hcoCart_under0_lrrpe
       p.app (op ⦋0⦌) v = directDGHomotopyCoherentNerveQCat.obj.δ 1 e →
       ∃ u, p.app (op ⦋1⦌) u = e ∧
         (underSliceLeftRoof directDGHomotopyCoherentNerveQCat
-          (LeftRoofRightPullbackEquiv.saturatedEdgeMarking directDGCoherentNerveToLocalizedQCatMap) x).δ 1 u = v ∧
+          (LeftRoofRightPullbackEquiv.saturatedEdgeMarking directDGCoherentNerveToLocalizedQCatMap)
+            x).δ 1 u = v ∧
         IsCoCartesianEdge p u :=
   transport_underSlice_hcoCart_fin
     (saturatedEdgeMarking_eq_lrrpe_fin directDGCoherentNerveToLocalizedQCatMap)
@@ -2756,7 +2847,8 @@ private theorem directDG_hCart_over0_lrrpe
       p.app (op ⦋0⦌) v = directDGHomotopyCoherentNerveQCat.obj.δ 0 e →
       ∃ u, p.app (op ⦋1⦌) u = e ∧
         (overSliceRightRoof directDGHomotopyCoherentNerveQCat
-          (LeftRoofRightPullbackEquiv.saturatedEdgeMarking directDGCoherentNerveToLocalizedQCatMap) x).δ 0 u = v ∧
+          (LeftRoofRightPullbackEquiv.saturatedEdgeMarking directDGCoherentNerveToLocalizedQCatMap)
+            x).δ 0 u = v ∧
         IsCartesianEdge p u :=
   transport_overSlice_hCart_fin
     (saturatedEdgeMarking_eq_lrrpe_fin directDGCoherentNerveToLocalizedQCatMap)
@@ -2781,23 +2873,28 @@ private lemma directDG_hSmooth_under0
     IsWLocalizationEquivalence
       (allEdges (pullback (endpointVertex directDGHomotopyCoherentNerveQCat.obj b)
         (underSliceLeftRoofRightEval directDGHomotopyCoherentNerveQCat
-          (LeftRoofRightPullbackEquiv.saturatedEdgeMarking directDGCoherentNerveToLocalizedQCatMap) x)))
+          (LeftRoofRightPullbackEquiv.saturatedEdgeMarking directDGCoherentNerveToLocalizedQCatMap)
+            x)))
       (allEdges (pullback (overSliceEdgeSourceProjection directDGHomotopyCoherentNerveQCat.obj b)
         (underSliceLeftRoofRightEval directDGHomotopyCoherentNerveQCat
-          (LeftRoofRightPullbackEquiv.saturatedEdgeMarking directDGCoherentNerveToLocalizedQCatMap) x)))
+          (LeftRoofRightPullbackEquiv.saturatedEdgeMarking directDGCoherentNerveToLocalizedQCatMap)
+            x)))
       (pullback.lift
         (pullback.fst (endpointVertex directDGHomotopyCoherentNerveQCat.obj b)
           (underSliceLeftRoofRightEval directDGHomotopyCoherentNerveQCat
-            (LeftRoofRightPullbackEquiv.saturatedEdgeMarking directDGCoherentNerveToLocalizedQCatMap) x) ≫
+            (LeftRoofRightPullbackEquiv.saturatedEdgeMarking
+              directDGCoherentNerveToLocalizedQCatMap) x) ≫
           overSliceBasepointHom directDGHomotopyCoherentNerveQCat.obj b)
         (pullback.snd (endpointVertex directDGHomotopyCoherentNerveQCat.obj b)
           (underSliceLeftRoofRightEval directDGHomotopyCoherentNerveQCat
-            (LeftRoofRightPullbackEquiv.saturatedEdgeMarking directDGCoherentNerveToLocalizedQCatMap) x))
+            (LeftRoofRightPullbackEquiv.saturatedEdgeMarking
+              directDGCoherentNerveToLocalizedQCatMap) x))
         (by rw [Category.assoc, overSliceBasepointHom_comp_proj, pullback.condition]))
       (fun _ _ ↦ trivial) := by
   have : SSet.InnerFibration
       (underSliceLeftRoofRightEval directDGHomotopyCoherentNerveQCat
-        (LeftRoofRightPullbackEquiv.saturatedEdgeMarking directDGCoherentNerveToLocalizedQCatMap) x) :=
+        (LeftRoofRightPullbackEquiv.saturatedEdgeMarking directDGCoherentNerveToLocalizedQCatMap)
+          x) :=
     (underSliceLeftRoofRightEval_qcatIsofibration_saturated
       directDGCoherentNerveToLocalizedQCatMap x).innerFibration
   exact coCartesianFibration_overSliceBasepoint_allEdges_isWLocalizationEquivalence
@@ -2834,18 +2931,21 @@ private lemma directDG_hdA_under0
     (directDG_hSmooth_under0 x) (fun w _ ↦ ?_)
   have : SSet.InnerFibration
       (underSliceLeftRoofRightEval directDGHomotopyCoherentNerveQCat
-        (LeftRoofRightPullbackEquiv.saturatedEdgeMarking directDGCoherentNerveToLocalizedQCatMap) x) :=
+        (LeftRoofRightPullbackEquiv.saturatedEdgeMarking directDGCoherentNerveToLocalizedQCatMap)
+          x) :=
     (underSliceLeftRoofRightEval_qcatIsofibration_saturated
       directDGCoherentNerveToLocalizedQCatMap x).innerFibration
   have : SSet.InnerFibration
       (pullback.fst (SSet.yonedaEquiv.symm w)
         (underSliceLeftRoofRightEval directDGHomotopyCoherentNerveQCat
-          (LeftRoofRightPullbackEquiv.saturatedEdgeMarking directDGCoherentNerveToLocalizedQCatMap) x)) :=
+          (LeftRoofRightPullbackEquiv.saturatedEdgeMarking directDGCoherentNerveToLocalizedQCatMap)
+            x)) :=
     innerFibration_of_isPullback (IsPullback.of_hasPullback _ _)
   exact coCartesianFibration_over_deltaOne_fiberOne_isWLocalizationEquivalence
     (pullback.fst (SSet.yonedaEquiv.symm w)
       (underSliceLeftRoofRightEval directDGHomotopyCoherentNerveQCat
-        (LeftRoofRightPullbackEquiv.saturatedEdgeMarking directDGCoherentNerveToLocalizedQCatMap) x))
+        (LeftRoofRightPullbackEquiv.saturatedEdgeMarking directDGCoherentNerveToLocalizedQCatMap)
+          x))
     (pullback_coCartesian_lifts _ _ (directDG_hcoCart_under0_lrrpe x))
 
 private lemma directDG_hProper_over0
@@ -2853,23 +2953,28 @@ private lemma directDG_hProper_over0
     IsWLocalizationEquivalence
       (allEdges (pullback (endpointVertex directDGHomotopyCoherentNerveQCat.obj b)
         (overSliceRightRoofLeftEval directDGHomotopyCoherentNerveQCat
-          (LeftRoofRightPullbackEquiv.saturatedEdgeMarking directDGCoherentNerveToLocalizedQCatMap) x)))
+          (LeftRoofRightPullbackEquiv.saturatedEdgeMarking directDGCoherentNerveToLocalizedQCatMap)
+            x)))
       (allEdges (pullback (edgeSourceFiberTarget directDGHomotopyCoherentNerveQCat.obj b)
         (overSliceRightRoofLeftEval directDGHomotopyCoherentNerveQCat
-          (LeftRoofRightPullbackEquiv.saturatedEdgeMarking directDGCoherentNerveToLocalizedQCatMap) x)))
+          (LeftRoofRightPullbackEquiv.saturatedEdgeMarking directDGCoherentNerveToLocalizedQCatMap)
+            x)))
       (pullback.lift
         (pullback.fst (endpointVertex directDGHomotopyCoherentNerveQCat.obj b)
           (overSliceRightRoofLeftEval directDGHomotopyCoherentNerveQCat
-            (LeftRoofRightPullbackEquiv.saturatedEdgeMarking directDGCoherentNerveToLocalizedQCatMap) x) ≫
+            (LeftRoofRightPullbackEquiv.saturatedEdgeMarking
+              directDGCoherentNerveToLocalizedQCatMap) x) ≫
           edgeSourceFiberBasepointHom directDGHomotopyCoherentNerveQCat.obj b)
         (pullback.snd (endpointVertex directDGHomotopyCoherentNerveQCat.obj b)
           (overSliceRightRoofLeftEval directDGHomotopyCoherentNerveQCat
-            (LeftRoofRightPullbackEquiv.saturatedEdgeMarking directDGCoherentNerveToLocalizedQCatMap) x))
+            (LeftRoofRightPullbackEquiv.saturatedEdgeMarking
+              directDGCoherentNerveToLocalizedQCatMap) x))
         (by rw [Category.assoc, edgeSourceFiberBasepointHom_comp_target, pullback.condition]))
       (fun _ _ ↦ trivial) := by
   have : SSet.InnerFibration
       (overSliceRightRoofLeftEval directDGHomotopyCoherentNerveQCat
-        (LeftRoofRightPullbackEquiv.saturatedEdgeMarking directDGCoherentNerveToLocalizedQCatMap) x) :=
+        (LeftRoofRightPullbackEquiv.saturatedEdgeMarking directDGCoherentNerveToLocalizedQCatMap)
+          x) :=
     (overSliceRightRoofLeftEval_qcatIsofibration_saturated
       directDGCoherentNerveToLocalizedQCatMap x).innerFibration
   exact cartesianFibration_underSliceBasepoint_allEdges_isWLocalizationEquivalence
@@ -2906,18 +3011,21 @@ private lemma directDG_hdA_over0
     (directDG_hProper_over0 x) (fun w _ ↦ ?_)
   have : SSet.InnerFibration
       (overSliceRightRoofLeftEval directDGHomotopyCoherentNerveQCat
-        (LeftRoofRightPullbackEquiv.saturatedEdgeMarking directDGCoherentNerveToLocalizedQCatMap) x) :=
+        (LeftRoofRightPullbackEquiv.saturatedEdgeMarking directDGCoherentNerveToLocalizedQCatMap)
+          x) :=
     (overSliceRightRoofLeftEval_qcatIsofibration_saturated
       directDGCoherentNerveToLocalizedQCatMap x).innerFibration
   have : SSet.InnerFibration
       (pullback.fst (SSet.yonedaEquiv.symm w)
         (overSliceRightRoofLeftEval directDGHomotopyCoherentNerveQCat
-          (LeftRoofRightPullbackEquiv.saturatedEdgeMarking directDGCoherentNerveToLocalizedQCatMap) x)) :=
+          (LeftRoofRightPullbackEquiv.saturatedEdgeMarking directDGCoherentNerveToLocalizedQCatMap)
+            x)) :=
     innerFibration_of_isPullback (IsPullback.of_hasPullback _ _)
   exact cartesianFibration_over_deltaOne_fiberZero_isWLocalizationEquivalence
     (pullback.fst (SSet.yonedaEquiv.symm w)
       (overSliceRightRoofLeftEval directDGHomotopyCoherentNerveQCat
-        (LeftRoofRightPullbackEquiv.saturatedEdgeMarking directDGCoherentNerveToLocalizedQCatMap) x))
+        (LeftRoofRightPullbackEquiv.saturatedEdgeMarking directDGCoherentNerveToLocalizedQCatMap)
+          x))
     (pullback_cartesian_lifts _ _ (directDG_hCart_over0_lrrpe x))
 
 private lemma directDG_hArrowLoc :
@@ -3075,7 +3183,7 @@ noncomputable def hoDerivedQCatEquivHomotopyVerdierCategory :
 
 /-- Unconditional `IsTriangulated` structure on `OrdinaryCategory`, transported along
 `ordinaryCategoryEquivHomotopyVerdierCategory` from `HomotopyVerdierCategory`. -/
-noncomputable def ordinaryCategory_isTriangulated :
+theorem ordinaryCategory_isTriangulated :
     letI : Preadditive BoundedDerivedWithCycles.Metrizable.OrdinaryCategory :=
       DboundedWithCycles.preadditiveOfBoundedVerdierLocalizationInput
         MetrizableLCA.{0} metrizableBoundedVerdierLocalizationInput

@@ -11,7 +11,7 @@ fi
 offenders=()
 while IFS= read -r -d '' path; do
   case "$path" in
-    .lake/*|run/*|terminal_outcome/*|packets/*|__pycache__/*|manifest.json|*.pyc|*.log|*.exit|*.err|*.status|*.tsv|*.olean|*.ilean|*.c|*.o)
+    .lake/*|run/*|terminal_outcome/*|packets/*|__pycache__/*|*/__pycache__/*|manifest.json|*.pyc|*.log|*.exit|*.err|*.status|*.tsv|*.olean|*.olean.server|*.olean.private|*.ilean|*.trace|*.hash|*.c|*.o)
       offenders+=("$path")
       ;;
   esac
