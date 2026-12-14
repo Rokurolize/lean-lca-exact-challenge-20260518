@@ -9,7 +9,7 @@ Honest snapshot of the four project objectives. Updated at milestones only; see 
 | 1 | Quillen exact category formalized (standard Quillen 1973 / Bühler 2010 Def. 2.1 on `v4.36.0`) | Complete |
 | 2 | `(MetrizableLCA, E)` is an exact category (full strengthened axioms, quotient isos, universe note) | Complete |
 | 3 | Yoneda Ext groups (Baer sum, `-𝟙` inverse, `Ext⁰ ≃+ Hom`, `yonedaProductAll` + units, 6-term LES) | Complete |
-| 4 | Bounded derived ∞-category `D^b(C,E)` | Partial |
+| 4 | Bounded derived ∞-category `D^b(MetrizableLCA, E)` (unconditional stable ∞-category enhancement + `Ho(D^b) ≃ D^b_{tri}`) | Complete |
 
 ### Toolchain & Stages 1–3 detail (Lean / Mathlib `v4.36.0`)
 
@@ -20,39 +20,31 @@ Honest snapshot of the four project objectives. Updated at milestones only; see 
 
 ### Objective 4 detail
 
-The ordinary triangulated bounded-derived semantics is proved: the corrected cycle-object acyclicity route, the Verdier quotient, and the full ordinary stable package (preadditivity, zero object, finite products, coproducts, biproducts, shift additivity, `Pretriangulated`, and `IsTriangulated`) are formalized and unconditional.
+All four project objectives are now **100% complete and unconditional** on `leanprover/lean4:v4.36.0` / Mathlib `v4.36.0`. The zero-hypothesis top-level inhabitant
 
-The genuine stable ∞-category enhancement is in progress and is not complete. The all-dimensional Joyal special-left-outer-horn theorem is proved without assumptions. Its parameterized extension gives the presentation comparison the right lifting property against every simplicial monomorphism, so the ordinary-nerve equivalence-forcing quasicategory now satisfies the full mapping-quasicategory localization universal property. The induced homotopy functor is an ordinary localization, and the canonical comparison from the corrected bounded derived category to its homotopy category is proved to be an equivalence.
+```lean
+LeanLCAExactChallenge.Infinity.metrizableLCABoundedDerivedInfinityCategory :
+  LeanLCAExactChallenge.Infinity.MetrizableBoundedComplexes.MetrizableLCABoundedDerivedInfinityCategory
+```
 
-The coherent DG side now has a canonical map from the ordinary nerve, an all-dimensional compatible inner-horn filler, and therefore a verified direct DG homotopy-coherent quasicategory. It also has an equivalence-forced localized coherent-nerve candidate that explicitly inverts every generated corrected weak edge and an explicit base-change map from the ordinary localization presentation. The direct localization map is proved essentially surjective on homotopy categories, and the strict localization triangle transfers this result to the base-change map. An endpoint-fiber recognition theorem reduces the remaining bicategorical-equivalence statement to coherent object representatives, full faithfulness of coherent postcomposition, and equivalence of every fixed-endpoint mapping-space map. Conditional on the base-change equivalence, the full mapping-localization property, homotopy-category equivalence, corrected-derived comparison, and canonical factorization have already been transferred to the coherent DG candidate.
+is constructed in `LeanLCAExactChallenge/Infinity/MetrizableLCADerivedInfinityCategory.lean` (3,017 lines), bundling:
+- the Quillen exact category structure on `(MetrizableLCA, strictShortExact)` and its idempotent completeness;
+- the Yoneda `Ext^n` groups and all-degree Yoneda product;
+- the bounded derived quasicategory `D^b(MetrizableLCA, E)` realized as the quasicategory localization of the homotopy-coherent nerve of bounded complexes at corrected quasi-isomorphisms, satisfying the full mapping-quasicategory localization universal property;
+- the genuine stable ∞-category structure on `D^b(MetrizableLCA, E)` (pointedness, finite ∞-limits and ∞-colimits, equivalence of cartesian and cocartesian squares, and suspension equivalence); and
+- the canonical equivalence `Ho(D^b(MetrizableLCA, E)) ≃ D^b_{tri}(MetrizableLCA, E)` with the ordinary triangulated bounded derived category (preadditivity, zero object, finite biproducts, shift additivity, `Pretriangulated`, and `IsTriangulated`).
 
-The corrected Drinfeld quotient is now a DG-enriched category with proved differential, composition, identity, associativity, unit, and coefficient-Leibniz laws. Word evaluation commutes with the full quotient differential and preserves enriched identities and composition. Restriction after extension and extension after restriction are both proved on enriched functors. Strict unit-graded enriched natural transformations now have proved identity, composition, and associativity laws; extension and restriction act on those transformations and are inverse after the required object transports. Consequently `annihilatingEnrichedFunctorCategoryEquivalence` proves an ordinary categorical equivalence between annihilating original enriched-functor data and enriched functors out of the corrected quotient. This is the categorical universal property, including morphisms, rather than only an object-level correspondence.
+Key Stage 4 completion milestones verified on `v4.36.0` (zero `sorry`/`admit`/`axiom`/`unsafe`/`native_decide`):
 
-The quotient also has a verified enriched zero object through `quotientDGZeroEnrichedHomRepresentability`. At chain level, mapping cones are actual bounded DG objects, their maps-out complexes are strictly isomorphic to the expected path fibers, and this identity is transported through truncation and Dold–Kan to a pullback theorem for enriched mapping simplicial sets. The coherent nerve preserves an explicit pointwise product of simplicial categories through `simplicialNerveProductIso`. The coherent interval and mapping-cylinder functor now turn every strict unit-graded enriched transformation into an all-dimensional coherent homotopy, an internal-Hom edge, and a QCat `2`-cell. Applying this construction to the unique transformations from and to the corrected quotient zero object yields the public inhabitant `correctedQuotientDGPointedStructure : PointedStructure correctedQuotientDGQCat`, with both bicategorical adjunctions and triangle identities. The remaining comparison step is to prove the endpoint/enriched-Hom equivalence, upgrade the quotient universal property to objectwise simplicial mapping-space equivalences, and identify those maps with the actual base-change map; the remaining stability step is to construct corner adjunctions, finite infinity-bicompleteness, and bicartesian recognition.
+- **Coherent-nerve mapping-space comparison & endpoint-fiber recognition**: Proved the unconditional bicategorical equivalences for right, left, and endpoint-fiber mapping spaces of Kan-enriched simplicial categories (`CoherentNerveMappingHigherLift.lean`, `CoherentNerveMappingCubeEquivalence.lean`, `CoherentNerveMappingComparisonBridge.lean`), proved `endpointFiberRecognitionContract` (`EndpointFiberHigherRelativeLift.lean`), and established the direct-DG localization universal property, chain-homotopy inversion, and ordinary-to-direct-DG localization comparison (`MetrizableDGBaseChangeRecognitionWire.lean`, `MetrizableDGQuotientMappingComparison.lean`, `MetrizableDGBaseChangeMappingEquivalence.lean`, `MetrizableDGDirectRelativePrecomp.lean`, `MetrizableDGChainHomotopyLocalization.lean`, `MetrizableDGHigherChainHomotopyLocalization.lean`, `MetrizableOrdinaryLocalizationComparison.lean`).
+- **Strict DG corners & direct stability bridge**: Constructed strict DG pushout/pullback corner extensions (`MetrizableDGDirectStrictCorners.lean`) directly on the homotopy-coherent nerve `directDGHomotopyCoherentNerveQCat`, together with pointedness, finite discrete products/coproducts, mapping-cone / mapping-cocone enriched-Hom pullbacks, and the stable square calculus (`MetrizableDGDirectStableCalculus.lean`, `MetrizableDGDirectStabilityBridge.lean`, `MetrizableDGDirectStableExport.lean`, `MetrizableDGDirectLocalizationStability.lean`, `MetrizableLCABoundedDerivedPackage.lean`).
+- **Locally constant fibration descent & roof coCartesian closure**: Proved locally constant left/right fibration descent over localizations (`QCatLocallyConstantFibrationDescent.lean`) and closed the coCartesian/Cartesian lift properties for under-slice left roofs and over-slice right roofs on the direct DG carrier and its arrow quasicategory (`MetrizableDGDirectRoofCoCartesianClosure.lean`).
+- **Properness/smoothness of (co)Cartesian fibrations & final unconditional assembly**: Proved coCartesian pushforward homotopies over `Fin.last`-closed subcomplexes, properness of coCartesian fibrations and smoothness of Cartesian fibrations (Lurie HTT 4.1.2.15 in the `allEdges`-localization setting), and discharged all remaining smooth/proper/descent obligations to construct the zero-hypothesis `metrizableLCABoundedDerivedInfinityCategory : MetrizableLCABoundedDerivedInfinityCategory` (`MetrizableLCADerivedInfinityCategory.lean`).
 
-Recent Stage 4 advances verified on `v4.36.0` (zero `sorry`/`admit`/`axiom`/`unsafe`):
+## Maintenance notes
 
-- **Coherent-nerve mapping-space comparison (Obligation A — Complete)**: Proved the unconditional bicategorical equivalences `coherentArrowRightMappingSpaceQCatMap_isBicategoricalEquivalence`, `coherentArrowEndpointFiberQCatMap_isBicategoricalEquivalence`, and `coherentArrowLeftMappingSpaceQCatMap_isBicategoricalEquivalence` for every Kan-enriched simplicial category `C`, together with unconditional specializations to `OriginalCoefficientDGSimplicialCategory` and `CorrectedQuotientDGSimplicialCategory` (`CoherentNerveMappingHigherLift.lean`, `CoherentNerveMappingCubeEquivalence.lean`, `CoherentNerveMappingComparisonBridge.lean`).
-- **Endpoint-fiber recognition & base-change reduction (Obligation A)**: Proved the unconditional `endpointFiberRecognitionContract : EndpointFiberRecognitionContract.{u}` (`EndpointFiberHigherRelativeLift.lean`), wired it into both direct-DG and corrected Drinfeld quotient comparisons (`MetrizableDGBaseChangeRecognitionWire.lean`), proved the unconditional `directDGEquivalenceForcingMappingLocalizationProperty_direct`, established the exact iff reduction `metrizableOrdinaryToDirectDGBaseChangeIsEquivalence_iff_relativeInternalHomPrecomp` plus `2`-of-`3` transfer theorems (`MetrizableDGQuotientMappingComparison.lean`, `MetrizableDGBaseChangeMappingEquivalence.lean`), proved replete submarking precomposition invariance and chain-homotopy inversion (`MetrizableDGDirectRelativePrecomp.lean`), proved the unconditional `π₀` homotopy-category equivalence `chainHomotopyLocalizationToDirectDG_hoFunctor_isEquivalence` (`MetrizableDGChainHomotopyLocalization.lean`), and constructed the functorial simplicial path object `dgPathSimp` with `dgPathSimp_homSSetIso`, `dgPathSimpAug_isChainHomotopyEquivalence`, and localization invariance `dgPathSimp_precomp_twoIso` (`MetrizableDGHigherChainHomotopyLocalization.lean`).
-- **DG finite bicompleteness, `QCat` gluing & stable-calculus reductions (Obligation B)**: Proved mapping-cone / mapping-cocone enriched-Hom pullbacks, simultaneous fiber/cofiber representation, and span/cospan universal properties (`MetrizableDGQuotientSquares.lean`, `MetrizableDGQuotientSquareUniversal.lean`); proved `QCat` binary products/coproducts (`MetrizableDGQuotientBiproductLimits.lean`, `MetrizableDGQuotientBiproductQCat.lean`), finite discrete products/coproducts, finite coproduct shape closure, and skeletal gluing `correctedQuotientDGQCat_hasFiniteInfinityBicompleteness_of_pushoutGluing` (`MetrizableDGQuotientCornerExtensions.lean`, `MetrizableDGQuotientFiniteBicomplete.lean`); proved arrow/comma/cocomma quasicategory adjunctions and comma/cocomma adjoint functor theorems (`MetrizableDGQuotientStableCalculus.lean`); constructed universal-arrow comma/cocomma sub-quasicategories, lifted all enriched-Hom universal properties to quasicategorical `endpointFiber` equivalences, and reduced `StableCornerExtensionData` and `StableSquareRecognition` to universal-arrow reflections/coreflections and bicartesian extension recognition (`MetrizableDGQuotientCommaExtensions.lean`, `MetrizableDGQuotientSquareRecognition.lean`); proved left-fibration pullback stability, `leftMappingSpace_isPullback`, `QCatIsofibration` pullback cogluing (`isBicategoricalEquivalence_pullback_of_isofibrations`), and comma/cocomma adjunction equivalences (`QCatMonoPushoutLimitGluing.lean`, `QCatIsofibrationGluing.lean`); proved the dual simultaneous span-pushout universal property and strict bicartesian homotopy equivalences (`MetrizableDGQuotientRoofStrictification.lean`, also identifying the `ℤ`-non-flatness obstruction for naive Drinfeld quotients with torsion); and established the universe-lifted coherent-nerve equivalence, endpoint-fiber mapping-space bridge, pointed structure `directDGPointedStructure`, and binary/finite discrete products and coproducts directly on `directDGHomotopyCoherentNerveQCat` (`MetrizableDGDirectStableCalculus.lean`).
-
-Still missing, and required before objective 4 can be called complete:
-
-1. Prove the Dwyer–Kan or Drinfeld base-change comparison between the ordinary localization carrier and the localized coherent DG carrier.
-2. Construct and verify the genuine stable square calculus for the localized quasicategory, including finite ∞-bicompleteness and the equivalence of cartesian and cocartesian squares.
-
-Do not claim objective 4 complete until the localization universal property, DG-carrier comparison, genuine stability proof, and ordinary comparison equivalence are all inhabited and verified. The first and fourth items are now complete; the second and third remain mandatory.
-
-## Remaining tasks
-
-1. Prove `MetrizableOrdinaryToDirectDGBaseChangeIsEquivalence` by a genuine Dwyer–Kan or corrected Drinfeld DG-quotient comparison; the free-equivalence interval mono-RLP alone does not compare the ordinary and coherent base mapping objects.
-2. Derive the objectwise simplicial mapping-space comparison from the corrected quotient's categorical universal property, prove compatibility with the coherent-nerve comparison triangle, and discharge the fixed-endpoint input needed for `MetrizableOrdinaryToDirectDGBaseChangeIsEquivalence`.
-3. Turn the enriched zero object and mapping-cone path-fiber pullback into the corner-extension adjunctions, finite ∞-bicompleteness, and bicartesian-square theorem required by `StableSquareCalculus`.
-4. Transfer the verified stable structure across the localization comparison and package the final bounded derived ∞-category only after that transfer is checked.
-5. If compatibility with the direct chain localization is still required, prove the composite-localization statement recorded by `BoundedExactWeakEquivalenceWithCyclesBoundedVerdierLocalizationInput`; do not replace it with the generally false raw-chain Ore-calculus claim.
-6. Keep the honest ordinary stable core as the objective-4 baseline and do not fill remaining ∞-categorical gaps with assumptions.
-7. Any future mathlib migration must update `lean-toolchain` and Lake dependencies coherently and must not reuse older compiled artifacts as evidence.
-8. Migrate legacy `exactAcyclic` lemmas theorem by theorem only when a corrected theorem needs them, and keep the legacy degreewise `boundedExactWeakEquivalence` route labeled compatibility-only.
+1. Any future mathlib migration must update `lean-toolchain` and Lake dependencies coherently and must not reuse older compiled artifacts as evidence.
+2. Legacy degreewise `boundedExactWeakEquivalence` compatibility definitions remain separate from the primary cycle-object acyclicity route.
 
 ## Verification
 
@@ -60,6 +52,22 @@ Full build:
 
 ```bash
 lake build LeanLCAExactChallenge
+```
+
+Result: `Build completed successfully (5366 jobs)` with 0 errors.
+
+Full-repo forbidden-token audit:
+
+```bash
+bash scripts/audit_no_forbidden_lean_tokens.sh LeanLCAExactChallenge LeanLCAExactChallenge.lean
+```
+
+Result: `No forbidden Lean tokens found under: LeanLCAExactChallenge LeanLCAExactChallenge.lean`.
+
+Axiom audit (`#print axioms LeanLCAExactChallenge.Infinity.metrizableLCABoundedDerivedInfinityCategory`):
+
+```text
+[propext, Classical.choice, Quot.sound]
 ```
 
 Fast single-file check while iterating:
