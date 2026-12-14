@@ -25,7 +25,7 @@ unconditionally, we establish Lurie HTT 4.1.2.15 in the `allEdges`-localization 
 - Dually, every Cartesian fibration is smooth (pulling back any left anodyne map is an
   `allEdges`-localization equivalence).
 
-## Main Definition
+## Main Definitions
 
 - `LeanLCAExactChallenge.Infinity.metrizableLCABoundedDerivedInfinityCategory`:
   the unconditional (zero-hypothesis) `MetrizableLCABoundedDerivedInfinityCategory` package
@@ -34,6 +34,12 @@ unconditionally, we establish Lurie HTT 4.1.2.15 in the `allEdges`-localization 
   `LeanLCAExactChallenge.Infinity.metrizableEquivalenceForcingQCat_stableInfinityStructure`:
   unconditional transfer of the stable square calculus and stable infinity-category structure
   to the ordinary localization carrier `metrizableEquivalenceForcingQCat`.
+- `LeanLCAExactChallenge.Infinity.ordinaryCategoryEquivHomotopyVerdierCategory`,
+  `LeanLCAExactChallenge.Infinity.hoDerivedQCatEquivHomotopyVerdierCategory`, and
+  `LeanLCAExactChallenge.Infinity.ordinaryCategory_isTriangulated`:
+  unconditional equivalence `OrdinaryCategory ≌ HomotopyVerdierCategory`,
+  `Ho(D^b(MetrizableLCA, E)) ≌ HomotopyVerdierCategory`, and transported triangulated
+  category structure on `OrdinaryCategory`.
 -/
 
 universe u
@@ -3032,6 +3038,60 @@ noncomputable def metrizableEquivalenceForcingQCat_stableSquareCalculus :
 noncomputable def metrizableEquivalenceForcingQCat_stableInfinityStructure :
     StableInfinityStructure metrizableEquivalenceForcingQCat :=
   metrizableEquivalenceForcingQCat_stableSquareCalculus.toStableInfinityStructure
+
+/-- Unconditional composite bounded-Verdier localization input for `MetrizableLCA.{0}`,
+combining homotopy-equivalence invariance (`exactAcyclicWithCycles_of_homotopyEquiv`) with
+localization composition (`of_comp`). -/
+noncomputable def metrizableBoundedVerdierLocalizationInput :
+    BoundedExactWeakEquivalenceWithCyclesBoundedVerdierLocalizationInput MetrizableLCA.{0} :=
+  BoundedExactWeakEquivalenceWithCyclesBoundedVerdierLocalizationInput.ofHomotopy
+    MetrizableLCA.{0}
+    ⟨fun e hK ↦ exactAcyclicWithCycles_of_homotopyEquiv e hK⟩
+    (BoundedHomotopyExactWeakEquivalenceWithCyclesBoundedVerdierLocalizationInput.of_comp
+      MetrizableLCA.{0})
+
+/-- Unconditional equivalence between `OrdinaryCategory`
+(`DboundedWithCycles MetrizableLCA.{0}`) and the triangulated bounded homotopy Verdier
+quotient `HomotopyVerdierCategory`. -/
+noncomputable def ordinaryCategoryEquivHomotopyVerdierCategory :
+    BoundedDerivedWithCycles.Metrizable.OrdinaryCategory ≌
+      BoundedDerivedWithCycles.Metrizable.HomotopyVerdierCategory := by
+  let Φ := boundedExactWeakEquivalenceWithCyclesToBoundedExactAcyclicWithCyclesHomotopy_trW
+    MetrizableLCA.{0}
+  haveI : Φ.IsLocalizedEquivalence :=
+    boundedExactWeakEquivalenceWithCyclesToBoundedVerdier_isLocalizedEquivalence
+      MetrizableLCA.{0} metrizableBoundedVerdierLocalizationInput
+  exact (DboundedWithCycles.boundedVerdierLocalizedFunctorOfInput
+    MetrizableLCA.{0} metrizableBoundedVerdierLocalizationInput).asEquivalence
+
+/-- Unconditional equivalence between the homotopy category `Ho(D^b(MetrizableLCA, E))` of the
+bounded derived quasicategory and the triangulated bounded homotopy Verdier quotient
+`HomotopyVerdierCategory`. -/
+noncomputable def hoDerivedQCatEquivHomotopyVerdierCategory :
+    SSet.hoFunctor.obj directDGEquivalenceForcingQCat.obj ≌
+      BoundedDerivedWithCycles.Metrizable.HomotopyVerdierCategory :=
+  metrizableLCABoundedDerivedInfinityCategory.homotopyDerivedEquivalence.symm.trans
+    ordinaryCategoryEquivHomotopyVerdierCategory
+
+/-- Unconditional `IsTriangulated` structure on `OrdinaryCategory`, transported along
+`ordinaryCategoryEquivHomotopyVerdierCategory` from `HomotopyVerdierCategory`. -/
+noncomputable def ordinaryCategory_isTriangulated :
+    letI : Preadditive BoundedDerivedWithCycles.Metrizable.OrdinaryCategory :=
+      DboundedWithCycles.preadditiveOfBoundedVerdierLocalizationInput
+        MetrizableLCA.{0} metrizableBoundedVerdierLocalizationInput
+    letI : HasZeroObject BoundedDerivedWithCycles.Metrizable.OrdinaryCategory :=
+      DboundedWithCycles.hasZeroObjectOfBoundedVerdierLocalizationInput
+        MetrizableLCA.{0} metrizableBoundedVerdierLocalizationInput
+    letI : ∀ n : ℤ,
+        (shiftFunctor BoundedDerivedWithCycles.Metrizable.OrdinaryCategory n).Additive :=
+      DboundedWithCycles.shiftFunctor_additiveOfBoundedVerdierLocalizationInput
+        MetrizableLCA.{0} metrizableBoundedVerdierLocalizationInput
+    letI : Pretriangulated BoundedDerivedWithCycles.Metrizable.OrdinaryCategory :=
+      DboundedWithCycles.pretriangulatedOfBoundedVerdierLocalizationInput
+        MetrizableLCA.{0} metrizableBoundedVerdierLocalizationInput
+    IsTriangulated BoundedDerivedWithCycles.Metrizable.OrdinaryCategory :=
+  DboundedWithCycles.isTriangulatedOfBoundedVerdierLocalizationInput
+    MetrizableLCA.{0} metrizableBoundedVerdierLocalizationInput
 
 end Section3
 

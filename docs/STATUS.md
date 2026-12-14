@@ -32,7 +32,7 @@ is constructed in `LeanLCAExactChallenge/Infinity/MetrizableLCADerivedInfinityCa
 - the Yoneda `Ext^n` groups (`yonedaExtGroup`, `yonedaExtZeroIso`, `yonedaExtBaerSumEqAdd`; with `yonedaProductAll` and 6-term long exact sequences in `Ext/Yoneda.lean`);
 - the bounded derived quasicategory `D^b(MetrizableLCA, E)` realized as the quasicategory localization of the homotopy-coherent nerve of bounded complexes at corrected quasi-isomorphisms, satisfying the full mapping-quasicategory localization universal property;
 - the genuine stable ∞-category structure on `D^b(MetrizableLCA, E)` (pointedness, finite ∞-limits and ∞-colimits, and equivalence of cartesian and cocartesian squares) — transferred to both `directDGEquivalenceForcingQCat` and `metrizableEquivalenceForcingQCat`; and
-- the equivalence `OrdinaryCategory ≌ Ho(directDGEquivalenceForcingQCat)` together with the ordinary triangulated bounded derived category package (`Pretriangulated` and `IsTriangulated` on `HomotopyVerdierCategory`, with preadditivity, zero object, finite biproducts, and shift additivity).
+- the equivalences `OrdinaryCategory ≌ Ho(directDGEquivalenceForcingQCat)` and `OrdinaryCategory ≌ HomotopyVerdierCategory` (`ordinaryCategoryEquivHomotopyVerdierCategory`, `hoDerivedQCatEquivHomotopyVerdierCategory`), together with unconditional `IsTriangulated` structures on both `HomotopyVerdierCategory` and `OrdinaryCategory` (`ordinaryCategory_isTriangulated`).
 
 Key Stage 4 completion milestones verified on `v4.36.0` (zero `sorry`/`admit`/`axiom`/`unsafe`/`native_decide`):
 
@@ -64,7 +64,7 @@ bash scripts/audit_no_forbidden_lean_tokens.sh LeanLCAExactChallenge LeanLCAExac
 
 Result: `No forbidden Lean tokens found under: LeanLCAExactChallenge LeanLCAExactChallenge.lean`.
 
-Axiom audit (`#print axioms LeanLCAExactChallenge.Infinity.metrizableLCABoundedDerivedInfinityCategory`):
+Axiom audit (`#print axioms` on `metrizableLCABoundedDerivedInfinityCategory`, `metrizableEquivalenceForcingQCat_stableSquareCalculus`, `metrizableEquivalenceForcingQCat_stableInfinityStructure`, `ordinaryCategoryEquivHomotopyVerdierCategory`, `hoDerivedQCatEquivHomotopyVerdierCategory`, and `ordinaryCategory_isTriangulated`):
 
 ```text
 [propext, Classical.choice, Quot.sound]

@@ -9,7 +9,7 @@ All four project objectives are unconditionally formalized on Lean / Mathlib `v4
 - A local `QuillenExactCategory` interface and a strict exact-category instance for `MetrizableLCA`.
 - Pullback, pushout, cokernel, finite-colimit, and strict short exact sequence support for metrizable LCA groups.
 - A local Yoneda Ext construction over the exact-category interface, including Baer-sum and product-facing APIs.
-- The unconditional bounded derived stable infinity-category enhancement `D^b(MetrizableLCA, E)` (`LeanLCAExactChallenge.Infinity.metrizableLCABoundedDerivedInfinityCategory` and `metrizableEquivalenceForcingQCat_stableSquareCalculus`), together with the ordinary triangulated bounded-derived structure on `HomotopyVerdierCategory`.
+- The unconditional bounded derived stable infinity-category enhancement `D^b(MetrizableLCA, E)` (`LeanLCAExactChallenge.Infinity.metrizableLCABoundedDerivedInfinityCategory` and `metrizableEquivalenceForcingQCat_stableSquareCalculus`), together with unconditional `Ho(D^b(MetrizableLCA, E)) ≌ OrdinaryCategory ≌ HomotopyVerdierCategory` equivalences and triangulated structures (`ordinaryCategoryEquivHomotopyVerdierCategory`, `hoDerivedQCatEquivHomotopyVerdierCategory`, `ordinaryCategory_isTriangulated`).
 
 ## Useful Checks
 
