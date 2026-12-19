@@ -1,16 +1,23 @@
-# LeanLCAExactChallenge
+# Bounded derived ∞-categories of metrizable locally compact abelian groups in Lean
 
-This repository is a Lean/mathlib workspace for the exact-category and bounded-derived challenge around metrizable locally compact abelian groups.
+LeanLCAExactChallenge is a formalization in Lean 4 and Mathlib of Quillen exact categories, Yoneda Ext groups, and the bounded derived stable ∞-category of metrizable locally compact abelian (LCA) groups with their strict exact structure.
 
-All four project objectives are unconditionally formalized on Lean / Mathlib `v4.36.0` (with zero `sorry`, `admit`, custom axioms, `unsafe`, or `native_decide`); the full per-objective breakdown and verification summary live in `docs/STATUS.md`.
+The main construction realizes the bounded derived infinity-category as a quasicategory localization of the homotopy-coherent nerve of bounded complexes at quasi-isomorphisms defined using cycle-object acyclicity. It establishes the mapping-quasicategory localization universal property, stability, and an equivalence of its homotopy category with the ordinary bounded derived category obtained by Verdier localization.
 
-## What Is In Scope
+All four project objectives are formalized unconditionally on Lean / Mathlib `v4.36.0`. The reported full build, forbidden-token audit (including `sorry`, `admit` and custom axioms), and axiom checks for the main declarations are documented in [docs/STATUS.md](docs/STATUS.md).
 
-- A local `QuillenExactCategory` interface and a strict exact-category instance for `MetrizableLCA`.
-- Pullback, pushout, cokernel, finite-colimit, and strict short exact sequence support for metrizable LCA groups.
-- A local Yoneda Ext construction over the exact-category interface, including Baer-sum and product-facing APIs.
-- The unconditional bounded derived stable infinity-category enhancement `D^b(MetrizableLCA, E)` (`LeanLCAExactChallenge.Infinity.metrizableLCABoundedDerivedInfinityCategory` and `metrizableEquivalenceForcingQCat_stableSquareCalculus`), together with unconditional `Ho(D^b(MetrizableLCA, E)) ≌ OrdinaryCategory ≌ HomotopyVerdierCategory` equivalences and triangulated structures (`ordinaryCategoryEquivHomotopyVerdierCategory`, `hoDerivedQCatEquivHomotopyVerdierCategory`, `ordinaryCategory_isTriangulated`).
-- Fully faithful degree-0 heart embeddings `heartEmbeddingVerdier` / `heartEmbedding`, negative-degree `Ext` vanishing (`derivedHomNeg_eq_zero`), distinguished triangles for Quillen conflations (`shortExactTriangle_distinguished`), and Yoneda-to-derived `Ext` comparison homomorphisms (`yonedaExtToDerivedHom`, compatible with the Yoneda splice product and surjective in all degrees `n : ℕ`, with additive isomorphisms in degrees `0` and `1`: `yonedaExtZeroAddEquivDerivedHom`, `yonedaExtOneAddEquivDerivedHom`) in `LeanLCAExactChallenge/Derived/HeartAndExtComparison.lean`.
+## Main results
+
+- **Exact categories:** a [Quillen exact category interface](LeanLCAExactChallenge/ExactCategory/Basic.lean) and the [strict exact structure on metrizable LCA groups](LeanLCAExactChallenge/LCA/ExactCategory.lean), including idempotent completeness, kernel–cokernel pairs, pushouts, pullbacks and quotient isomorphisms.
+- **Yoneda Ext:** [extension groups and homological algebra](LeanLCAExactChallenge/Ext/Yoneda.lean), including the Baer sum, bifunctoriality, the all-degree Yoneda splice product, and covariant and contravariant six-term Hom–Ext¹ exact sequences.
+- **Bounded derived stable ∞-category:** the unconditional construction [`metrizableLCABoundedDerivedInfinityCategory`](LeanLCAExactChallenge/Infinity/MetrizableLCADerivedInfinityCategory.lean), with pointedness, finite ∞-limits and ∞-colimits, and equivalence of cartesian and cocartesian squares. The same file provides the homotopy-category equivalence with the Verdier derived category and the triangulated structure on the ordinary derived category.
+- **Derived Hom and Ext:** [fully faithful degree-zero embeddings and Yoneda-to-derived Ext comparison](LeanLCAExactChallenge/Derived/HeartAndExtComparison.lean), including negative-degree vanishing, distinguished triangles for strict short exact sequences, and product-compatible additive comparison maps that are surjective in all nonnegative degrees and isomorphisms in degrees 0 and 1.
+
+## Higher category theory infrastructure
+
+The construction also develops supporting formalizations in [`Infinity/`](LeanLCAExactChallenge/Infinity/): mapping spaces of homotopy-coherent nerves of Kan-enriched simplicial categories, differential graded (DG) localization and chain-homotopy inversion, stable square calculus, locally constant fibration descent, and properness and smoothness results for cocartesian and cartesian fibrations. These are potential starting points for other Lean formalizations of higher category theory.
+
+See [the project status](docs/STATUS.md) for precise declaration names, scope and verification details.
 
 ## Repository Layout
 
